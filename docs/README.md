@@ -18,6 +18,7 @@ the doc says so.
 | # | File | Answers |
 |---|---|---|
 | 00 | [00-architecture.md](00-architecture.md) | **Start here.** Layers, suggested file layout, flow of one palette extraction, main ⇄ worker message protocol, team checklist (definition of done). Summarizes and links 01–05 |
+| – | [expert-roster.md](expert-roster.md) | The agent team: 11 roles (orchestrator, meta, OpenCV.js, WebAssembly, IndexedDB, Sable UI, Wren UX, frontend, color science, QA, Netlify), one-line jobs, shared-skills matrix, phases |
 | 01 | [01-opencvjs-api-and-loading.md](01-opencvjs-api-and-loading.md) | Which OpenCV.js functions (imread / matFromImageData, cvtColor, resize, **kmeans**), their exact signatures and data shapes, how to load `opencv.js` and know when it is ready, a reference extraction pipeline |
 | 02 | [02-webassembly-memory-and-workers.md](02-webassembly-memory-and-workers.md) | Why Wasm makes OpenCV.js fast, linear memory, **why every `cv.Mat` must be `delete()`d**, running the heavy work in a **Web Worker** with a watchdog |
 | 03 | [03-indexeddb-storage.md](03-indexeddb-storage.md) | IndexedDB schema for palettes (RGB + HEX), settings and history, **versions/upgrades**, **transactions**, **storage limits**, persistence, eviction |
