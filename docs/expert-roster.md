@@ -14,19 +14,19 @@ UX designer (Wren).
 **Added because a browser-only app actually needs them (4):** frontend engineer, color-science expert,
 QA/test engineer, Netlify deploy engineer.
 
-| # | Agent id | Persona | Group | One-line job | Owns (docs / code) |
-|---|---|---|---|---|---|
-| 1 | `orchestrator` | – | Lead | Runs the team: splits the work into tasks, assigns them, enforces the definition of done, and merges results into one coherent app. | `00-architecture.md`, task board, release decisions |
-| 2 | `meta-agent` | – | Lead | Designs and maintains the agents themselves (prompts, skill files, roster, handoff templates) and fixes the team when an agent underperforms. | `expert-roster.md`, `agents/*.md` skill/prompt files |
-| 3 | `opencvjs-expert` | – | Compute | Owns the computer-vision pipeline: loading OpenCV.js 4.13.0 and turning pixels into a k-means palette with the right Mat types and constants. | `01-…md`, `worker/extract-palette.js`, `worker/color-convert.js` |
-| 4 | `webassembly-expert` | – | Compute | Makes the Wasm engine fast and safe: worker architecture, message protocol, Wasm heap/Mat memory discipline, load time and profiling. | `02-…md`, `cv.worker.js`, `js/compute/cv-client.js`, `protocol.js` |
-| 5 | `indexeddb-expert` | – | Data | Owns the palette library: schema, versioning and migrations, transactions, multi-tab safety, quota, persistence and export/import. | `03-…md`, `js/storage/*` |
-| 6 | `ui-designer-apple-liquid-glass` | **Sable** | Design | Designs the Apple-style "Liquid Glass" visual language (translucent materials, swatch cards, typography, motion, light/dark) and delivers it as CSS tokens and components. | `css/app.css` design tokens, component specs |
-| 7 | `ux-designer-apple-hig` | **Wren** | Design | Designs flows and interaction by Apple's Human Interface Guidelines (upload/camera, extract, save, library, error and recovery states) and owns accessibility. | User flows, state inventory, copy, a11y spec |
-| 8 | `frontend-engineer` | – | Build | Builds the app shell in vanilla ES modules: controller/state, image acquisition (file, drag & drop, webcam) and the UI views that wire Sable's and Wren's designs to the engine and the library. | `index.html`, `js/main.js`, `js/app/*`, `js/image/*`, `js/ui/*` |
-| 9 | `color-science-expert` | – | Compute | Guarantees palette quality: color spaces (RGB/Lab), HEX/RGB formatting, perceptual distance (ΔE), ordering, and handling of transparency and background colors. | `js/color/format.js`, color test fixtures, k/colorSpace defaults |
-| 10 | `qa-test-engineer` | – | Quality | Proves it works: Playwright end-to-end tests, known-answer fixtures, memory-leak, multi-tab and quota tests, performance budgets, and DevTools-based diagnosis. | `tests/*`, test reports |
-| 11 | `netlify-deploy-engineer` | – | Ship | Ships the static site: publish directory, `_headers`/`netlify.toml`, immutable caching of opencv.js, security headers, post-deploy checks. | `04-…md`, `netlify.toml`, `public/_headers`, deploy checklist |
+| # | Agent id | Persona | Required? | One-line job |
+|---|---|---|---|---|
+| 1 | `orchestrator` | – | Yes | Runs the team: splits the work into tasks, assigns them, enforces the definition of done, and merges results into one coherent app. |
+| 2 | `meta-agent` | – | Yes | Designs and maintains the agents themselves (prompts, skill files, roster, handoff templates) and fixes the team when an agent underperforms. |
+| 3 | `opencvjs-expert` | – | Yes | Owns the computer-vision pipeline: loading OpenCV.js 4.13.0 and turning pixels into a k-means palette with the right Mat types and constants. |
+| 4 | `webassembly-expert` | – | Yes | Makes the Wasm engine fast and safe: worker architecture, message protocol, Wasm heap/Mat memory discipline, load time and profiling. |
+| 5 | `indexeddb-expert` | – | Yes | Owns the palette library: schema, versioning and migrations, transactions, multi-tab safety, quota, persistence and export/import. |
+| 6 | `ui-designer-apple-liquid-glass` | **Sable** | Yes | Designs the Apple-style "Liquid Glass" visual language (translucent materials, swatch cards, typography, motion, light/dark) and delivers it as CSS tokens and components. |
+| 7 | `ux-designer-apple-hig` | **Wren** | Yes | Designs flows and interaction by Apple's Human Interface Guidelines (upload/camera, extract, save, library, error and recovery states) and owns accessibility. |
+| 8 | `frontend-engineer` | – | No (added) | Builds the app shell in vanilla ES modules: controller/state, image acquisition (file, drag & drop, webcam) and the UI views that wire Sable's and Wren's designs to the engine and the library. |
+| 9 | `color-science-expert` | – | No (added) | Guarantees palette quality: color spaces (RGB/Lab), HEX/RGB formatting, perceptual distance (ΔE), ordering, and handling of transparency and background colors. |
+| 10 | `qa-test-engineer` | – | No (added) | Proves it works: Playwright end-to-end tests, known-answer fixtures, memory-leak, multi-tab and quota tests, performance budgets, and DevTools-based diagnosis. |
+| 11 | `netlify-deploy-engineer` | – | No (added) | Ships the static site: publish directory, `_headers`/`netlify.toml`, immutable caching of opencv.js, security headers, post-deploy checks. |
 
 ### Deliberately **not** on the team
 
