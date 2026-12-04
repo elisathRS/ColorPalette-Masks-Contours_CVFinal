@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>Long task budget</title>
+<p id="status" role="status" aria-live="polite">Ready</p>
+<script>
+// Collect every main-thread long task (≥ 50 ms) from page start.
+window.longTasks = [];
+new PerformanceObserver((list) => { for (const e of list.getEntries()) longTasks.push({ name: e.name, start: Math.round(e.startTime), duration: Math.round(e.duration) }); })
+  .observe({ type: 'longtask', buffered: true });
+const worker = new Worker('busy.worker.js');
+window.extractInWorker = () => new Promise((resolve) => { worker.onmessage = () => resolve('done'); worker.postMessage({}); });
+window.extractOnMainThread = () => { const end = performance.now() + 400; let x = 0; while (performance.now() < end) x++; return 'done'; };  // the anti-pattern
+window.measure = async (fn) => {
+  await new Promise(r => setTimeout(r, 200));            // let page-load tasks settle
+  const from = performance.now(); const before = longTasks.length;
+  await window[fn]();
+  await new Promise(r => setTimeout(r, 200));            // observer callbacks are async
+  return longTasks.slice(before).filter(t => t.start >= from - 5);
+};
+</script>

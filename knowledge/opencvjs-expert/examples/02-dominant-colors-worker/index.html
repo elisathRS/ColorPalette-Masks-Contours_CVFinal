@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Dominant colors</title>
+<script type="module">
+  const w = new Worker('/cv.worker.js');
+  const ready = new Promise((res) => w.addEventListener('message', (e) => e.data.type === 'cv-ready' && res(), { once: false }));
+  let n = 0;
+  function call(msg, transfer = []) {
+    const id = String(++n);
+    return new Promise((res) => {
+      const on = (e) => { if (e.data.id === id) { w.removeEventListener('message', on); res(e.data); } };
+      w.addEventListener('message', on); w.postMessage({ ...msg, id }, transfer);
+    });
+  }
+  // Test image 200x100: columns 0-79 coral, 80-139 navy, 140-179 teal, 180-199 sand => 40/30/20/10 %
+  function testImage() {
+    const c = new OffscreenCanvas(200, 100), g = c.getContext('2d');
+    [['#E76F51', 0, 80], ['#264653', 80, 60], ['#2A9D8F', 140, 40], ['#E9C46A', 180, 20]].forEach(([col, x, w]) => { g.fillStyle = col; g.fillRect(x, 0, w, 100); });
+    return g.getImageData(0, 0, 200, 100);
+  }
+  window.extract = async (params) => { await ready; const img = testImage(); return call({ type: 'extract', width: img.width, height: img.height, buffer: img.data.buffer, params }, [img.data.buffer]); };
+  window.info = async () => { await ready; return call({ type: 'info' }); };
+</script>

@@ -1,0 +1,27 @@
+{
+  "phase": "Engine",
+  "parallel": [
+    { "agent": "opencvjs-expert",
+      "goal": "Implement extractPalette(imageData, params) in the worker: Lab k-means, float Lab→RGB for centers, frozen color object.",
+      "context": ["docs/01-opencvjs-api-and-loading.md", "knowledge/opencvjs-expert/", "knowledge/color-science-expert/docs/01-color-spaces-opencv.md"],
+      "owns": ["public/worker/extract-palette.js", "public/worker/color-convert.js"],
+      "frozen": ["worker message protocol (docs/00 §5)", "color object { rgb, hex, share }"],
+      "acceptance": ["4-color fixture within ±4 RGB and ±0.01 share", "every Mat deleted in finally; heap flat over 40 runs"],
+      "tests": ["tests/engine.spec.js: known-answer fixture", "tests/engine.spec.js: heap stability"] },
+    { "agent": "webassembly-expert",
+      "goal": "cv.worker.js loader + js/compute/cv-client.js with watchdog/respawn per protocol v1.",
+      "context": ["docs/00-architecture.md §5", "knowledge/webassembly-expert/"],
+      "owns": ["public/cv.worker.js", "public/js/compute/cv-client.js", "public/js/compute/protocol.js", "public/worker/protocol.js"],
+      "frozen": ["color object { rgb, hex, share }"],
+      "acceptance": ["cv-ready < 5 s", "hung job → TIMEOUT, respawn, next job works", "protocol.js files identical"],
+      "tests": ["tests/protocol-parity.spec.js", "tests/watchdog.spec.js"] },
+    { "agent": "qa-test-engineer",
+      "goal": "Playwright config + fixtures for the engine phase; long-task budget test.",
+      "context": ["knowledge/qa-test-engineer/"],
+      "owns": ["playwright.config.js", "tests/fixtures/*", "tests/budgets.spec.js"],
+      "frozen": ["worker message protocol (docs/00 §5)"],
+      "acceptance": ["npx playwright test --trace off runs green locally", "longtask observer around an extraction"],
+      "tests": ["tests/budgets.spec.js"] }
+  ],
+  "then": [ { "agent": "netlify-deploy-engineer", "after": ["webassembly-expert"], "goal": "Confirm cv-ready under the production _headers CSP." } ]
+}

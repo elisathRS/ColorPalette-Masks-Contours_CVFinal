@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><title>tab</title>
+<div id="banner" role="alert" hidden></div>
+<script>
+// One "tab" of the app. ?polite=1 → handles versionchange by closing; ?polite=0 → buggy tab that ignores it.
+const params = new URLSearchParams(location.search);
+const log = []; window.log = log;
+const banner = (text) => { const b = document.getElementById('banner'); b.textContent = text; b.hidden = false; };
+window.open1 = (version) => new Promise((resolve) => {
+  const req = indexedDB.open('two-tab-demo', version);
+  req.onupgradeneeded = (e) => {
+    log.push(`upgrade ${e.oldVersion}→${e.newVersion}`);
+    const db = req.result;
+    // MIGRATIONS[v] upgrades v → v+1. Run only up to the requested version, so v1 code never applies v2 steps.
+    const MIGRATIONS = [
+      (db) => db.createObjectStore('palettes', { keyPath: 'id' }),                       // 0 → 1
+      (db, tx) => tx.objectStore('palettes').createIndex('createdAt', 'createdAt'),      // 1 → 2
+    ];
+    for (let v = e.oldVersion; v < e.newVersion; v++) MIGRATIONS[v](db, req.transaction);
+  };
+  req.onblocked = (e) => { log.push(`blocked ${e.oldVersion}→${e.newVersion}`); banner('Close other tabs of this app to finish updating.'); };
+  req.onsuccess = () => {
+    const db = req.result; window.db = db; log.push(`open v${db.version}`);
+    db.onversionchange = (e) => {
+      log.push(`versionchange ${e.oldVersion}→${e.newVersion}`);
+      if (params.get('polite') === '1') { db.close(); banner('This app was updated in another tab. Reload to keep working.'); log.push('closed'); }
+    };
+    resolve(db.version);
+  };
+  req.onerror = () => { log.push('error ' + req.error.name); resolve(req.error.name); };
+});
+</script>

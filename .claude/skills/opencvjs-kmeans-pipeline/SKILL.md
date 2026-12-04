@@ -1,6 +1,6 @@
 ---
 name: opencvjs-kmeans-pipeline
-description: "OpenCV.js 4.13.0 palette pipeline for the Color Palette Extractor: matFromImageData, resize, cvtColor (RGBA2RGB, RGB2Lab), reshape to N×3, convertTo CV_32F, cv.kmeans, reading centers and labels. Use when writing or reviewing worker/extract-palette.js or any code that calls cv.*."
+description: "OpenCV.js 4.13.0 palette pipeline for the Color Palette Extractor: matFromImageData, resize, cvtColor (RGBA2RGB, RGB2Lab), N×3 CV_32F samples via data32F.set, cv.kmeans, reading centers and labels. Use when writing or reviewing worker/extract-palette.js or any code that calls cv.*."
 ---
 
 # OpenCV.js k-means palette pipeline (skill S1)
@@ -11,7 +11,8 @@ Source of truth: `docs/01-opencvjs-api-and-loading.md` (§4–§6) and `docs/00-
 - Input is **RGBA** (`CV_8UC4`). OpenCV.js uses RGBA order, **not BGR**.
 - In the worker use `cv.matFromImageData(imageData)`. **Never `cv.imread`** there: it references DOM classes and throws.
 - Pipeline order: `matFromImageData` → `cv.resize(..., cv.INTER_AREA)` to `maxSide` (default 200, max 400) →
-  `cv.cvtColor(COLOR_RGBA2RGB)` → optional `COLOR_RGB2Lab` → `reshape(1, rows*cols)` → `convertTo(CV_32F)` → `cv.kmeans`.
+  `cv.cvtColor(COLOR_RGBA2RGB)` → optional `COLOR_RGB2Lab` → `samples = new cv.Mat(rows*cols, 3, cv.CV_32F); samples.data32F.set(rgb.data)` → `cv.kmeans`.
+  **`Mat.reshape` does not exist in OpenCV.js 4.13.0** (verified).
 - `cv.kmeans(samples, K, labels, criteria, attempts, flags, centers)`:
   - samples **N×3 `CV_32F`**. Labels come back as **`CV_32S`** (`labels.data32S`). Centers are **K×3 `CV_32F`** (`centers.data32F`).
   - criteria: `new cv.TermCriteria(cv.TermCriteria_EPS + cv.TermCriteria_MAX_ITER, 20, 1.0)`.

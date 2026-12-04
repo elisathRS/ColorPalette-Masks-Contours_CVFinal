@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Quota</title>
+<p id="status" role="status" aria-live="polite">Ready</p>
+<script>
+const open = () => new Promise((res, rej) => { const r = indexedDB.open('palette-extractor', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('thumbnails', { keyPath: 'paletteId' });
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+// Save one ~256 KB "thumbnail"; resolve on commit, map quota failures to a user-facing state.
+window.saveThumb = async (i) => {
+  const db = await open();
+  const bytes = new Uint8Array(256 * 1024); crypto.getRandomValues(bytes.subarray(0, 65536)); for (let j = 65536; j < bytes.length; j += 65536) bytes.copyWithin(j, 0, 65536);
+  const blob = new Blob([bytes, String(i)], { type: 'image/webp' });
+  try {
+    await new Promise((res, rej) => { const tx = db.transaction('thumbnails', 'readwrite'); tx.objectStore('thumbnails').put({ paletteId: 'p' + i, blob });
+      tx.oncomplete = res; tx.onabort = () => rej(tx.error); });
+    return 'ok';
+  } catch (e) {
+    if (e?.name === 'QuotaExceededError') document.getElementById('status').textContent = 'Storage is full. Export your palettes or delete old ones.';
+    return e?.name ?? 'unknown';
+  } finally { db.close(); }
+};
+window.estimate = () => navigator.storage.estimate();
+</script>

@@ -1,0 +1,46 @@
+<!doctype html><meta charset="utf-8"><title>IndexedDB library</title>
+<p id="status" role="status">…</p>
+<script type="module">
+import * as repo from './palette-db.js';
+window.repo = repo;
+async function thumb() {                    // async prep BEFORE any transaction
+  const c = new OffscreenCanvas(64, 48); const g = c.getContext('2d');
+  g.fillStyle = '#E76F51'; g.fillRect(0, 0, 64, 48); g.fillStyle = '#264653'; g.fillRect(0, 24, 64, 24);
+  return c.convertToBlob({ type: 'image/webp', quality: 0.8 });
+}
+window.seed = async () => {
+  const db = await repo.openDB();
+  const colors = [{ rgb: [231, 111, 81], hex: '#E76F51', share: 0.5 }, { rgb: [38, 70, 83], hex: '#264653', share: 0.5 }];
+  const blob = await thumb();
+  const a = await repo.savePalette(db, { palette: { name: 'Sunset', colors, tags: ['warm', 'beach'], createdAt: 1000 }, thumbnail: blob });
+  const b = await repo.savePalette(db, { palette: { name: 'Forest', colors, tags: ['cool'], favorite: 1, createdAt: 2000 } });
+  db.close();
+  return { a: a.id, b: b.id, blobSize: blob.size, blobType: blob.type };
+};
+window.readBack = async (id) => {
+  const db = await repo.openDB();
+  const list = await repo.listPalettes(db);
+  const blob = await repo.getThumbnail(db, id);
+  const out = { names: list.map(p => p.name), warm: (await repo.byTag(db, 'warm')).map(p => p.name),
+    favs: (await repo.favorites(db)).map(p => p.name), history: await repo.countHistory(db),
+    blobIsBlob: blob instanceof Blob, blobSize: blob?.size, blobType: blob?.type, version: db.version,
+    stores: [...db.objectStoreNames] };
+  db.close(); return out;
+};
+window.booleanIndexGotcha = async () => {   // why favorite is 0|1, not true/false
+  const db = await repo.openDB({ name: 'bool-demo' });
+  const tx = db.transaction('palettes', 'readwrite');
+  tx.objectStore('palettes').put({ id: 'x', createdAt: 1, favorite: true, tags: [] });
+  tx.objectStore('palettes').put({ id: 'y', createdAt: 2, favorite: false, tags: [] });
+  await new Promise(r => tx.oncomplete = r);
+  const idx = db.transaction('palettes').objectStore('palettes').index('favorite');
+  const n = await new Promise(r => { const q = idx.count(); q.onsuccess = () => r(q.result); });
+  const stored = await new Promise(r => { const q = db.transaction('palettes').objectStore('palettes').count(); q.onsuccess = () => r(q.result); });
+  db.close(); return { stored, indexed: n };
+};
+window.olderVersion = async () => {          // a tab running old code asks for a lower version than the DB has
+  const up = await repo.openDB({ name: 'ver-demo', version: 2 }); up.close();
+  try { await repo.openDB({ name: 'ver-demo', version: 1 }); return 'opened?'; } catch (e) { return e.name; }
+};
+document.getElementById('status').textContent = 'ready';
+</script>

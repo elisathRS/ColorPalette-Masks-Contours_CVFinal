@@ -1,0 +1,11 @@
+import { execFileSync } from 'node:child_process';
+import { opencvPath, check, done } from '../../../_verify/lib.mjs';
+const out = JSON.parse(execFileSync(process.execPath, ['mat-basics.cjs', opencvPath()], { encoding: 'utf8', timeout: 120000 }).trim().split('\n').pop());
+console.log(JSON.stringify(out));
+check(out.type8UC3 && out.channels === 3 && out.firstPixel.join() === '10,20,30', 'Mat(rows, cols, CV_8UC3, Scalar) + ucharPtr');
+const [L, a, b] = out.redLab8;
+check(Math.abs(L - 136) <= 1 && Math.abs(a - 208) <= 1 && Math.abs(b - 195) <= 1, `RGB2Lab 8-bit scaling for pure red: [${out.redLab8}] ≈ [136,208,195]`);
+check(out.samplesShape.join() === '4,3,true' && out.samplesRow3.join() === '10,11,12', 'N×3 CV_32F samples built with data32F.set()');
+check(out.hasReshape === false, 'Mat.reshape is not available in OpenCV.js 4.13.0');
+check(out.allDeleted && out.heapStable, 'all Mats deleted (isDeleted) and heap size unchanged');
+done();

@@ -1,0 +1,15 @@
+/* Component: swatch. Content layer → solid true color, never glass. Tokens only (except the 1px hairline). */
+body { margin: 0; padding: var(--space-6); font-family: var(--font-ui); background: var(--bg); color: var(--text-primary); }
+.palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--space-3); list-style: none; padding: 0; margin: 0; }
+.swatch { display: grid; grid-template-rows: 96px auto; border-radius: var(--radius-md); overflow: hidden; background: var(--surface-solid);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .12); }   /* hairline keeps white/near-bg swatches visible (WCAG 1.4.11) */
+@media (prefers-color-scheme: dark) { .swatch { box-shadow: 0 0 0 1px rgb(255 255 255 / .18); } }
+.swatch__chip { all: unset; display: flex; align-items: end; padding: var(--space-2); background: var(--c); color: var(--on-c); cursor: pointer;
+  font: var(--weight-semibold) var(--text-sm)/1 var(--font-ui); font-variant-numeric: tabular-nums; min-height: 44px;
+  transition: filter var(--dur-fast) var(--ease-standard); }
+.swatch__chip:hover { filter: brightness(1.04); }
+.swatch__chip:active { filter: brightness(.96); }
+.swatch__chip:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
+.swatch__meta { padding: var(--space-2); font-size: var(--text-xs); color: var(--text-secondary); }
+.swatch__bar { height: 4px; border-radius: var(--radius-pill); background: var(--c); width: var(--share); margin-top: var(--space-1); }
+@media (prefers-reduced-motion: reduce) { .swatch__chip { transition: none; } }

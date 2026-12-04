@@ -1,0 +1,14 @@
+import fs from 'node:fs'; import path from 'node:path';
+import { REPO, check, done } from '../../../_verify/lib.mjs';
+import { lintPlan } from './lint-plan.mjs';
+const agents = path.join(REPO, '.claude/agents');
+const plan = JSON.parse(fs.readFileSync('plan.json', 'utf8'));
+const p = lintPlan(plan, agents); console.log(p.length ? p.join('\n') : 'plan OK');
+check(p.length === 0, 'engine-phase plan: 3 parallel task cards are complete, agents exist, no file owned twice');
+check(plan.parallel.map(t => t.agent).join() === 'opencvjs-expert,webassembly-expert,qa-test-engineer', 'parallel group matches CLAUDE.md (Iris ∥ Forge ∥ Vera)');
+const bad = structuredClone(plan); bad.parallel[1].owns.push('public/worker/extract-palette.js'); delete bad.parallel[2].tests; bad.parallel.push({ agent: 'css-wizard' });
+const q = lintPlan(bad, agents); console.log(q.join('\n'));
+check(q.some(x => /owned by both opencvjs-expert and webassembly-expert/.test(x)), 'detects two parallel tasks owning the same file');
+check(q.some(x => /missing "tests"/.test(x)), 'detects a task card without tests');
+check(q.some(x => /unknown agent css-wizard/.test(x)), 'detects an agent that is not in .claude/agents');
+done();

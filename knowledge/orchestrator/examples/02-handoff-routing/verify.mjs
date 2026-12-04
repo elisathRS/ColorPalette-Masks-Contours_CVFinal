@@ -1,0 +1,13 @@
+import fs from 'node:fs'; import path from 'node:path';
+import { REPO, check, done } from '../../../_verify/lib.mjs';
+import { parseHandoffs, route } from './route.mjs';
+const agents = fs.readdirSync(path.join(REPO, '.claude/agents')).map(f => f.replace(/\.md$/, ''));
+const [iris, forge] = parseHandoffs(fs.readFileSync('handoffs.md', 'utf8'));
+const a = route(iris, agents), b = route(forge, agents); console.log(JSON.stringify({ iris: a, forge: b }, null, 1));
+check(a.length === 1 && a[0].kind === 'spawn' && a[0].agent === 'color-science-expert', "Iris's Next: → Atlas spawns Alex with just that task (experts never call each other)");
+check(b.some(x => x.kind === 'not-done'), "Forge's failing test → not done, sent back (no merge)");
+check(b.some(x => x.kind === 'interface-review'), 'Forge touched the frozen protocol → interface review with the owner before anything merges');
+check(!b.some(x => x.kind === 'merge'), 'nothing is merged while tests fail or an interface change is unreviewed');
+check(route({ summary: 'x' }, agents)[0].kind === 'reject', 'a handoff without the six fields is rejected');
+check(route({ summary: 's', files: 'f', tests: 'run / 3 passed', interfaces: 'none', risks: 'none', next: 'none' }, agents)[0].kind === 'merge', 'complete, green, no interface change, no Next → merge');
+done();

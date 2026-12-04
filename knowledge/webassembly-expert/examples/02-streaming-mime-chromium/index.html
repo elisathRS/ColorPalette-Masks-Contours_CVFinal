@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>Streaming + MIME</title>
+<pre id="out">running…</pre>
+<script type="module">
+import { loadWasm } from './load-wasm.js';
+const results = {};
+async function attempt(name, fn) { try { results[name] = await fn(); } catch (e) { results[name] = { error: e.constructor.name, message: e.message }; } }
+await attempt('streamingGoodMime', async () => {
+  const r = await fetch('/good.wasm'); const type = r.headers.get('content-type');
+  const { instance } = await WebAssembly.instantiateStreaming(r); return { type, sum: instance.exports.add(2, 3) };
+});
+await attempt('streamingWrongMime', async () => {
+  const { instance } = await WebAssembly.instantiateStreaming(fetch('/wrong.wasm')); return { sum: instance.exports.add(2, 3) };
+});
+await attempt('compileStreamingWrongMime', async () => { await WebAssembly.compileStreaming(fetch('/wrong.wasm')); return 'ok'; });
+await attempt('fallbackWrongMime', async () => { const { instance, path } = await loadWasm('/wrong.wasm'); return { path, sum: instance.exports.add(20, 22) }; });
+await attempt('fallbackGoodMime', async () => { const { instance, path } = await loadWasm('/good.wasm'); return { path, sum: instance.exports.add(1, 1) }; });
+await attempt('compileErrorNotHidden', async () => { await loadWasm('/broken.wasm'); return 'ok'; });
+window.results = results; document.getElementById('out').textContent = JSON.stringify(results, null, 2);
+</script>

@@ -1,0 +1,12 @@
+import { check, done } from '../../../_verify/lib.mjs';
+import { run } from './memory-demo.mjs';
+const r = await run(); console.log(JSON.stringify(r));
+check(r.valid, 'hand-built module passes WebAssembly.validate');
+check(r.exportsDesc.join() === 'add:function,store:function,memory:memory', 'Module.exports lists add, store, memory');
+check(r.sum === 42, 'exported add(40, 2) === 42');
+check(r.readBeforeGrow === 0xC0FFEE && r.littleEndianLowByte === 0xEE, 'JS view sees what Wasm stored; memory is little-endian');
+check(r.oldPages === 1 && r.bytesBefore === 65536 && r.bytesAfter === 131072, 'grow(1) returns old page count; a page is 64 KiB');
+check(!r.sameBuffer && r.oldBufferByteLength === 0 && r.oldViewLength === 0, 'grow() detaches the previous ArrayBuffer (old view is empty)');
+check(r.oldViewRead === undefined && r.freshViewRead === 0xC0FFEE, 'stale view reads undefined; a fresh view still sees the data');
+check(r.growBeyondMax === 'RangeError', 'growing past the declared maximum throws RangeError');
+done();

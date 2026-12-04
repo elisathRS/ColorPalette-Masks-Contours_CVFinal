@@ -60,7 +60,7 @@ Loading notes:
   A 12 MP RGBA photo is ≈ 48 MB; its RGB and float32 copies are ≈ 36 MB and ≈ 144 MB. A few leaked
   runs exhaust the heap and you get an abort ("Cannot enlarge memory", "Out of memory")
   or a worker that stops responding.
-- Things that need `delete()`: `cv.Mat` (including results of `reshape`, `clone`, `roi`),
+- Things that need `delete()`: `cv.Mat` (including results of `clone` and `roi`),
   `cv.MatVector`, and Mats from `MatVector.get()`. `cv.Size`, `cv.Scalar`, `cv.Point` and the JS
   `cv.TermCriteria` are plain value objects.
 - 4.13.0 adds `cv.Mat.prototype[Symbol.dispose] = cv.Mat.prototype.delete` when the JS engine

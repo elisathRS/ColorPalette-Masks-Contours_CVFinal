@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Library</title>
+<h1>Library</h1>
+<ul id="list" aria-label="Saved palettes"></ul>
+<div id="toast" role="group" aria-label="Notification" hidden><span class="msg"></span> <button>Undo</button></div>
+<p id="status" role="status" aria-live="polite" style="position:absolute;left:-9999px"></p>
+<script type="module">
+import { createLibrary } from './library.js';
+window.lib = createLibrary({ list: document.getElementById('list'), toast: document.getElementById('toast'), status: document.getElementById('status'),
+  toastMs: Number(new URLSearchParams(location.search).get('toastMs') || 6000),
+  items: [{ id: 'a', name: 'Sunset' }, { id: 'b', name: 'Forest' }, { id: 'c', name: 'Harbor' }] });
+</script>

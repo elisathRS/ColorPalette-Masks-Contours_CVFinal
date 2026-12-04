@@ -222,7 +222,7 @@ double kmeans(InputArray data, int K, InputOutputArray bestLabels,
 ```
 
 - `data`: "An array of N-Dimensional points with **float** coordinates is needed", e.g.
-  `Mat points(count, 3, CV_32F)`. → reshape the image to **N rows × 3 cols, `CV_32F`**.
+  `Mat points(count, 3, CV_32F)`. → build **N rows × 3 cols, `CV_32F`**. Note: **`Mat.reshape` is not exposed in OpenCV.js 4.13.0** (verified by running), so use `new cv.Mat(N, 3, cv.CV_32F)` + `data32F.set(rgb.data)`.
 - `K`: number of clusters (palette size, e.g. 5–8).
 - `bestLabels`: output `CV_32S`, N×1, 0-based cluster index per sample.
 - `criteria`: stop after `maxCount` iterations and/or when every center moves < `epsilon`.
@@ -254,9 +254,9 @@ function extractPalette(imageData, k = 6, { maxSide = 200, useLab = true, attemp
     let space = rgb;
     if (useLab) { space = track(new cv.Mat()); cv.cvtColor(rgb, space, cv.COLOR_RGB2Lab); } // 8-bit Lab
     // 4) N x 3 float samples
-    const samples8 = track(space.reshape(1, space.rows * space.cols));  // N rows, 1 channel, 3 cols
-    const samples = track(new cv.Mat());
-    samples8.convertTo(samples, cv.CV_32F);
+    // (no Mat.reshape in OpenCV.js 4.13.0) build N x 3 CV_32F directly from the continuous 8-bit data
+    const samples = track(new cv.Mat(space.rows * space.cols, 3, cv.CV_32F));
+    samples.data32F.set(space.data);
     // 5) k-means
     const labels = track(new cv.Mat()), centers = track(new cv.Mat());
     const type = cv.TermCriteria_EPS + cv.TermCriteria_MAX_ITER;
@@ -283,7 +283,7 @@ function extractPalette(imageData, k = 6, { maxSide = 200, useLab = true, attemp
 ```
 
 Notes:
-- `reshape` returns a new Mat header that shares data. It still needs `delete()`.
+- Verified end to end in `knowledge/opencvjs-expert/examples/02-dominant-colors-worker` (real opencv.js 4.13.0 in Chromium).
 - `lab8ToRgb`: build a 1×1 `CV_8UC3` Mat with the rounded center, `cvtColor(..., COLOR_Lab2RGB)`,
   read `data`, delete. Or keep samples in float Lab (`CV_32F` + `COLOR_RGB2Lab` on a float RGB image
   scaled to 0..1) and invert that. Both are valid; **be consistent**.
@@ -317,6 +317,6 @@ Notes:
   embedded build information; inspected statically, not executed).
 - MDN `MediaDevices.getUserMedia()`.
 
-*Not verified by execution:* the binary was inspected but not run in this research session. The
-team should run a smoke test (load → `cv.kmeans` on a 4-color synthetic image → expect 4 centers)
-as the first automated test.
+*Verified by execution (later):* `knowledge/opencvjs-expert/examples/02-dominant-colors-worker` runs the official binary in a Chromium
+worker. On a 4-color synthetic image it recovers the 4 colors (RGB exact, Lab within ±2, shares ±0.01), and the heap stays flat over 40 runs. Running
+it also showed that `Mat.reshape` doesn't exist in 4.13.0 (fixed in §5 above).

@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>Webcam one frame</title>
+<video id="v" width="320" height="240"></video>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module">
+import { openCamera, captureFrame } from './camera.js';
+const v = document.getElementById('v'), status = document.getElementById('status');
+window.run = async () => {
+  status.textContent = 'Waiting for camera permission…';
+  try {
+    const stream = await openCamera(v, { timeoutMs: 5000 });
+    const tracks = stream.getTracks();
+    const { imageData, source } = await captureFrame(v, stream);
+    status.textContent = 'Photo taken';
+    let nonBlack = 0; for (let i = 0; i < imageData.data.length; i += 4) if (imageData.data[i] + imageData.data[i + 1] + imageData.data[i + 2] > 30) nonBlack++;
+    return { ok: true, w: imageData.width, h: imageData.height, source, nonBlackShare: nonBlack / (imageData.width * imageData.height),
+      trackStates: tracks.map(t => t.readyState), srcCleared: v.srcObject === null };
+  } catch (e) { status.textContent = e.message; return { ok: false, code: e.code, message: e.message }; }
+};
+</script>

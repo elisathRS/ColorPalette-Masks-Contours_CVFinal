@@ -45,7 +45,7 @@
 | **L1 UI** | Render swatches (HEX, RGB, share bars), library grid, settings form, loading/error states, copy-HEX buttons | Main thread | `js/ui/*.js`, `index.html`, `css/app.css` | Call OpenCV or IndexedDB directly | – |
 | **L2 Controller** | Turn user intents (upload, capture, save, delete) into calls on L3/L4/L5. Hold app state. Show errors. Enforce one extraction at a time | Main thread | `js/main.js`, `js/app/controller.js`, `js/app/state.js` | Block on a promise without a timeout | 05 §1 |
 | **L3 Acquisition** | `File` → `createImageBitmap` → canvas → downscaled `ImageData` (≤ `maxSide`). Webcam: `getUserMedia` → one frame → stop tracks. Make the thumbnail `Blob` | Main thread | `js/image/load-file.js`, `js/image/webcam.js`, `js/image/prepare.js` | Send full-resolution pixels to the worker | 01 §4.1, 02 §3.3 |
-| **L4 Compute** | Load OpenCV once. Run the pipeline resize → RGBA2RGB → (Lab) → reshape → `CV_32F` → `kmeans`. Return plain JSON | Classic Web Worker | `js/compute/cv-client.js` (main side), `cv.worker.js`, `worker/extract-palette.js`, `worker/color-convert.js` | Touch the DOM, use `cv.imread`, leak a Mat, `await cv` | 01, 02 |
+| **L4 Compute** | Load OpenCV once. Run the pipeline resize → RGBA2RGB → (Lab) → N×3 `CV_32F` samples → `kmeans`. Return plain JSON | Classic Web Worker | `js/compute/cv-client.js` (main side), `cv.worker.js`, `worker/extract-palette.js`, `worker/color-convert.js` | Touch the DOM, use `cv.imread`, leak a Mat, `await cv` | 01, 02 |
 | **L5 Persistence** | Open DB v1, run migrations, CRUD for palettes, settings and history, quota checks, `persist()`, JSON export/import | Main thread | `js/storage/db.js`, `palettes-repo.js`, `settings-repo.js`, `history-repo.js`, `export-import.js` | Await non-IDB work inside a transaction. Store `cv.Mat`s or heap views | 03 |
 | **L6 Delivery** | Serve static files with correct headers and caching | Netlify | `public/_headers`, `netlify.toml`, `public/vendor/opencv-4.13.0/opencv.js` | Add a SPA catch-all rewrite. Hot-link docs.opencv.org | 04 |
 
@@ -145,7 +145,7 @@ User        UI(L1)          Controller(L2)        Image(L3)            CvClient/
  │           │                   │ extract(imageData, params) ──────────────────▶│ postMessage(transfer)    │
  │           │                   │   (watchdog 20 s)   │                         │ matFromImageData         │
  │           │                   │                     │                         │ RGBA2RGB → RGB2Lab       │
- │           │                   │                     │                         │ reshape N×3 → CV_32F     │
+ │           │                   │                     │                         │ N×3 CV_32F (data32F.set) │
  │           │                   │                     │                         │ kmeans(K, PP, attempts)  │
  │           │                   │                     │                         │ copy centers/labels out  │
  │           │                   │                     │                         │ delete all Mats (finally)│
@@ -177,7 +177,7 @@ without cluttering the library. The `history` store records `extract`, `save`, `
 ### 4.3 Palette record produced by the flow
 
 As specified in 03 §2: `{ id, schema:1, name, createdAt, updatedAt, source:{kind,fileName,width,height},
-params:{k,colorSpace,maxSide,attempts,opencv:'4.13.0'}, colors:[{rgb,hex,share}], compactness, favorite, tags }`.
+params:{k,colorSpace,maxSide,attempts,opencv:'4.13.0'}, colors:[{rgb,hex,share}], compactness, favorite (0|1), tags }`.
 The worker supplies `colors`, `compactness` and `sampled`. The controller adds everything else.
 
 ## 5. Message protocol (proposal)
@@ -265,7 +265,7 @@ A feature or PR is done when every applicable box is checked.
 - [ ] `opencv.js` loaded only in the worker, from `/vendor/opencv-4.13.0/opencv.js`. `cv-ready` arrives on a cold load over HTTPS.
 - [ ] No `await cv` / `resolve(cv)` / late `cv.onRuntimeInitialized =` anywhere (grep in CI).
 - [ ] `TermCriteria` type asserted non-zero at startup.
-- [ ] Every `new cv.Mat`, `reshape`, `clone` and `MatVector` is deleted in `finally`. Running 50 extractions in a row leaves `heapBytes` flat (± one growth step).
+- [ ] Every `new cv.Mat`, `matFromImageData`, `clone` and `MatVector` is deleted in `finally`. Running 50 extractions in a row leaves `heapBytes` flat (± one growth step).
 - [ ] Smoke test: `tests/fixtures/four-colors.png` with k=4 gives 4 colors within ΔE < 3 (or ±4 per RGB channel) of the known values, with shares ≈ 0.25.
 - [ ] Inputs never exceed `maxSide`. `k` is clamped to 2–12 and `attempts` to 1–5.
 

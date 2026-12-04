@@ -1,0 +1,16 @@
+import { serve, browser, check, done } from '../../../_verify/lib.mjs';
+const srv = await serve({ root: '.' });
+const b = await browser(); const page = await b.newPage();
+await page.goto(srv.url + '/index.html');
+await page.waitForFunction(() => window.results, null, { timeout: 15000 });
+const r = await page.evaluate(() => window.results); console.log(JSON.stringify(r));
+check(r.transfer.before === 800 && r.transfer.after === 0, 'transferring ImageData.data.buffer detaches it on the sender (byteLength 800 → 0)');
+check(r.transfer.hex === '#E76F51', 'worker received the pixels and replied with protocol v1 result');
+check(r.pong === 'pong', 'ping → pong');
+check(r.hang.code === 'TIMEOUT' && r.hang.ms >= 900 && r.hang.ms < 3000, `a hung job rejects with TIMEOUT after ~1 s (got ${r.hang.ms} ms)`);
+check(r.restarts === 1 && r.afterRestart === '#264653', 'worker was terminated + respawned and the next job succeeds');
+check(r.badInput === 'BAD_INPUT', 'worker errors come back as typed error codes');
+check(/Engine crashed/.test(r.crash), 'a worker script error rejects ready (no infinite spinner)');
+check(/did not start in time/.test(r.slow), 'a worker that never sends cv-ready hits the ready timeout');
+check(await page.textContent('#status') === 'Done', 'page finished');
+await b.close(); await srv.close(); done();

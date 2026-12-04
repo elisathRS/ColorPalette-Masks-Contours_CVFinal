@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><title>Watchdog + transfer</title>
+<p id="status" role="status" aria-live="polite">Running…</p>
+<script type="module">
+import { CvClient } from './cv-client.js';
+const out = {};
+const img = (w, h, rgba) => { const d = new ImageData(w, h); for (let i = 0; i < d.data.length; i += 4) d.data.set(rgba, i); return d; };
+
+const c = new CvClient('fake-engine.worker.js', { readyMs: 3000, jobMs: 1000, pingMs: 500 });
+const a = img(20, 10, [231, 111, 81, 255]);
+const before = a.data.buffer.byteLength;
+const r1 = await c.extract(a, { k: 1 });
+out.transfer = { before, after: a.data.buffer.byteLength, detached: a.data.buffer.detached ?? null, hex: r1.colors[0].hex };
+out.pong = (await c.ping()).type;
+
+const t0 = performance.now();
+try { await c.extract(img(4, 4, [0, 0, 0, 255]), { k: 1, hang: true }); out.hang = 'resolved?!'; }
+catch (e) { out.hang = { code: e.code, ms: Math.round(performance.now() - t0) }; }
+out.restarts = c.restarts;
+out.afterRestart = (await c.extract(img(2, 2, [38, 70, 83, 255]), { k: 1 })).colors[0].hex;   // new worker serves the next job
+
+const bad = new ImageData(4, 4);
+try { await c.request({ type: 'extract', width: 9, height: 9, buffer: bad.data.buffer, params: {} }, [bad.data.buffer]); }
+catch (e) { out.badInput = e.code; }
+
+try { await new CvClient('crashing.worker.js', { readyMs: 3000 }).ready; out.crash = 'resolved?!'; }
+catch (e) { out.crash = e.message; }
+const s = new CvClient('slow-start.worker.js', { readyMs: 300 });
+try { await s.ping(); out.slow = 'resolved?!'; } catch (e) { out.slow = e.message; }
+
+window.results = out; document.getElementById('status').textContent = 'Done';
+</script>

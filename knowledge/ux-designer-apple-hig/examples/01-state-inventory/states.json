@@ -1,0 +1,24 @@
+{
+  "_doc": "Every state the user can see. kind: idle | waiting | success | error | blocked. Every waiting state needs timeoutMs and onTimeout. Every error/blocked state needs an action. 'announce' is what the polite live region says.",
+  "states": [
+    { "id": "empty-library", "kind": "idle", "where": "home", "copy": "Choose a photo to extract its colors", "actions": ["Choose photo", "Use camera"], "announce": null },
+    { "id": "engine-loading", "kind": "waiting", "where": "inline under the Extract button", "copy": "Preparing color engine…", "timeoutMs": 30000, "onTimeout": "engine-failed", "announce": "Preparing color engine", "blocksUI": false },
+    { "id": "engine-failed", "kind": "error", "where": "inline banner", "copy": "The color engine didn’t start. Reload the page to try again.", "actions": ["Reload"], "announce": "The color engine didn’t start" },
+    { "id": "decoding", "kind": "waiting", "where": "photo area", "copy": "Reading photo…", "timeoutMs": 10000, "onTimeout": "decode-failed", "announce": "Reading photo", "blocksUI": false },
+    { "id": "decode-failed", "kind": "error", "where": "photo area", "copy": "Can’t read this photo. Try a JPEG, PNG or WebP image.", "actions": ["Choose another photo"], "announce": "Can’t read this photo" },
+    { "id": "extracting", "kind": "waiting", "where": "palette area", "copy": "Finding colors…", "timeoutMs": 20000, "onTimeout": "extract-timeout", "announce": "Finding colors", "blocksUI": false },
+    { "id": "extract-timeout", "kind": "error", "where": "palette area", "copy": "This took too long. Try fewer colors or a smaller size.", "actions": ["Try again", "Settings"], "announce": "Extraction took too long" },
+    { "id": "palette-ready", "kind": "success", "where": "palette area", "copy": "6 colors found", "actions": ["Save", "Copy all"], "announce": "6 colors found" },
+    { "id": "saved", "kind": "success", "where": "toast", "copy": "Saved to library", "actions": ["View"], "announce": "Saved to library" },
+    { "id": "storage-full", "kind": "error", "where": "inline, palette stays on screen", "copy": "Storage is full. Export your library or delete old palettes, then save again.", "actions": ["Export", "Open library"], "announce": "Storage is full" },
+    { "id": "db-blocked", "kind": "blocked", "where": "banner", "copy": "Close other tabs of this app to finish updating.", "actions": ["Try again"], "timeoutMs": 10000, "onTimeout": "repair", "announce": "Close other tabs to finish updating" },
+    { "id": "db-outdated", "kind": "blocked", "where": "banner", "copy": "This app was updated in another tab. Reload to keep working.", "actions": ["Reload"], "announce": "Reload to keep working" },
+    { "id": "repair", "kind": "error", "where": "sheet", "copy": "The library can’t open. Export what you can, then reset the library.", "actions": ["Export", "Reset library", "Close"], "announce": "The library can’t open" },
+    { "id": "camera-asking", "kind": "waiting", "where": "camera view", "copy": "Waiting for camera permission…", "timeoutMs": 20000, "onTimeout": "camera-no-answer", "announce": "Waiting for camera permission", "blocksUI": false },
+    { "id": "camera-no-answer", "kind": "error", "where": "camera view", "copy": "The camera didn’t respond. Choose a photo instead.", "actions": ["Choose photo", "Try again"], "announce": "The camera didn’t respond" },
+    { "id": "camera-denied", "kind": "error", "where": "camera view", "copy": "Camera access is off. Turn it on in your browser’s site settings, or choose a photo instead.", "actions": ["Choose photo"], "announce": "Camera access is off" },
+    { "id": "deleted", "kind": "success", "where": "toast, 6 s", "copy": "Deleted “Sunset”", "actions": ["Undo"], "announce": "Deleted Sunset. Undo available" },
+    { "id": "restored", "kind": "success", "where": "library, tile focused", "copy": "Restored “Sunset”", "actions": [], "announce": "Restored Sunset" },
+    { "id": "copied", "kind": "success", "where": "toast, 2 s", "copy": "Copied #E76F51", "actions": [], "announce": "Copied #E76F51" }
+  ]
+}

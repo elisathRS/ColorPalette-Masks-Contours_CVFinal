@@ -12,6 +12,7 @@ as a palette (RGB, HEX, share). Every palette is saved in a library in **Indexed
 | `docs/00-architecture.md` | Layers, file layout, extraction flow, **message protocol (§5)**, definition of done (§7) |
 | `docs/expert-roster.md` | The team, the 22 skills, and who shares them |
 | `docs/01`–`docs/05` | Research: OpenCV.js, Wasm & workers, IndexedDB, Netlify, troubleshooting |
+| `knowledge/<agent>/` | Each agent's own knowledge: `docs/` (notes from official docs, with sources) and `examples/` (verified, runnable). Agents read it **before answering**. Results: `knowledge/_verify/RESULTS.md` |
 
 ## The team
 Agents live in `.claude/agents/`. Skills live in `.claude/skills/<skill-name>/SKILL.md` and are preloaded into each agent through its `skills:` field.

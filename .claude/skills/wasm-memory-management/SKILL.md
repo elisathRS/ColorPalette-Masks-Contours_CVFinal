@@ -12,7 +12,7 @@ Source of truth: `docs/02-webassembly-memory-and-workers.md` §2.
 The 4.13.0 link flags are `TOTAL_MEMORY=128MB`, `WASM_MEM_MAX=1GB` and `ALLOW_MEMORY_GROWTH=1`. Leaks add up until the heap aborts.
 
 ## Rules
-- Every `new cv.Mat`, `cv.matFromImageData`, `mat.reshape`, `mat.clone`, `mat.roi`, `new cv.MatVector` and `vec.get(i)` must be deleted.
+- Every `new cv.Mat`, `cv.matFromImageData`, `mat.clone`, `mat.roi`, `new cv.MatVector` and `vec.get(i)` must be deleted.
 - Use the tracker pattern:
   ```js
   const mats = []; const track = (m) => (mats.push(m), m);

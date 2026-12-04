@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Load OpenCV.js in a worker</title>
+<p id="status" role="status" aria-live="polite">Loading engine…</p>
+<script type="module">
+  // Main side: wait for cv-ready with a timeout; never spin forever.
+  const status = document.getElementById('status');
+  const worker = new Worker('/cv.worker.js'); // classic worker (importScripts needs it)
+  window.engine = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('OpenCV load timeout')), 30000);
+    worker.onmessage = ({ data }) => {
+      clearTimeout(timer);
+      if (data.type === 'cv-ready') { status.textContent = 'Ready'; resolve(data); }
+      else { status.textContent = 'Engine failed to load'; reject(new Error(data.message)); }
+    };
+    worker.onerror = (e) => { clearTimeout(timer); reject(new Error(e.message)); };
+  });
+</script>

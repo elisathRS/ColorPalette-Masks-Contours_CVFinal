@@ -17,6 +17,8 @@ Source of truth: `docs/03-indexeddb-storage.md` §2–§3.
 
 Palette record: `{ id, schema:1, name, createdAt, updatedAt, source:{kind:'upload'|'webcam',fileName,width,height},
 params:{k,colorSpace,maxSide,attempts,opencv:'4.13.0'}, colors:[{rgb,hex,share}], compactness, favorite, tags }`.
+**`favorite` is `0 | 1`**, never `true/false`: booleans are not valid IndexedDB keys, so they never appear in the `favorite` index (verified).
+A fall-through `switch` runs every later case: add `case N` only together with bumping `DB_VERSION` to N+1, or loop `for (v = oldVersion; v < newVersion; v++)`.
 
 ## Rules
 - Structure changes happen **only** in `onupgradeneeded`. Use a fall-through `switch (event.oldVersion)` with one `case` per version.

@@ -63,10 +63,13 @@ Palette record (store plain data only; no class instances, no `cv.Mat`, no typed
     // …
   ],
   compactness: 123456.7,
-  favorite: false,
+  favorite: 0,                       // 0 | 1 — NOT true/false: booleans are not valid IndexedDB keys, so they never appear in the index
   tags: ['warm', 'beach']
 }
 ```
+
+**`favorite` is `0 | 1`.** Booleans are not valid IndexedDB keys, so records with `true/false` are stored but silently left out of the
+`favorite` index (`index('favorite').count()` = 0). Verified in `knowledge/indexeddb-expert/examples/01-open-migrate-save-list`.
 
 Store both `rgb` and `hex`. HEX is derived, but storing it makes export and search trivial, and it is tiny.
 
@@ -98,6 +101,9 @@ export function openDB() {
         // case 1: { tx.objectStore('palettes').createIndex('name', 'name'); }   // future v2
         // case 2: { /* migrate records with a cursor on tx.objectStore(...) */ } // future v3
       }
+      // Caveat: a fall-through switch runs EVERY later case. Add `case N` only in the same change that bumps DB_VERSION to N+1,
+      // or use the bounded form: for (let v = oldVersion; v < newVersion; v++) MIGRATIONS[v](db, tx);
+      // (verified: knowledge/indexeddb-expert/examples/02-two-tabs-blocked-versionchange)
     };
 
     req.onblocked = () => {

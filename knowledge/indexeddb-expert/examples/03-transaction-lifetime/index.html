@@ -1,0 +1,55 @@
+<!doctype html><meta charset="utf-8"><title>Transaction lifetime</title>
+<script type="module">
+const open = () => new Promise((res, rej) => {
+  const r = indexedDB.open('tx-demo', 1);
+  r.onupgradeneeded = () => { r.result.createObjectStore('palettes', { keyPath: 'id' }); r.result.createObjectStore('thumbnails', { keyPath: 'paletteId' }); };
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+const req2p = (q) => new Promise((res, rej) => { q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+const done = (tx) => new Promise((res, rej) => { tx.oncomplete = () => res('complete'); tx.onabort = () => rej(tx.error ?? new DOMException('aborted', 'AbortError')); });
+const makeThumb = () => { const c = new OffscreenCanvas(8, 8); c.getContext('2d').fillRect(0, 0, 8, 8); return c.convertToBlob({ type: 'image/png' }); };   // async, non-IDB work
+const count = async (db, s) => req2p(db.transaction(s).objectStore(s).count());
+const db = await open(); const out = {};
+
+// BAD: await non-IDB work inside the transaction → it auto-commits, the next request throws
+try {
+  const tx = db.transaction(['palettes', 'thumbnails'], 'readwrite');
+  tx.objectStore('palettes').put({ id: 'bad' });
+  const blob = await makeThumb();                          // returns to the event loop with nothing pending
+  tx.objectStore('thumbnails').put({ paletteId: 'bad', blob });
+  out.bad = 'no error?!';
+} catch (e) { out.bad = e.name; out.badMsg = e.message; }
+out.badHalfSaved = await count(db, 'palettes') === 1 && await count(db, 'thumbnails') === 0;
+
+// BAD: setTimeout inside a transaction
+try {
+  const tx = db.transaction('palettes', 'readwrite');
+  await new Promise(r => setTimeout(r, 0));
+  tx.objectStore('palettes').put({ id: 'late' }); out.timer = 'no error?!';
+} catch (e) { out.timer = e.name; out.timerMsg = e.message; }
+
+// INACTIVE but not finished: a request is still pending, yet we're outside its callbacks (in a task)
+await new Promise((resolve) => {
+  const tx = db.transaction('palettes', 'readwrite');
+  for (let i = 0; i < 200; i++) tx.objectStore('palettes').get('x' + i);     // keep requests pending
+  setTimeout(() => { try { tx.objectStore('palettes').put({ id: 'inactive' }); out.inactive = 'no error?!'; }
+                     catch (e) { out.inactive = e.name; out.inactiveMsg = e.message; } resolve(); }, 0);
+});
+
+// GOOD: prepare first, then one transaction; awaiting IDB requests themselves is fine
+const blob = await makeThumb();
+const tx = db.transaction(['palettes', 'thumbnails'], 'readwrite');
+const existing = await req2p(tx.objectStore('palettes').get('good'));     // awaiting an IDB request keeps the tx alive
+tx.objectStore('palettes').put({ id: 'good', existed: !!existing });
+tx.objectStore('thumbnails').put({ paletteId: 'good', blob });
+out.good = await done(tx);
+
+// ATOMIC: one failing request aborts everything in the transaction
+const tx2 = db.transaction(['palettes', 'thumbnails'], 'readwrite');
+tx2.objectStore('thumbnails').put({ paletteId: 'atomic', blob });
+tx2.objectStore('palettes').add({ id: 'good' });                          // add() on an existing key → ConstraintError
+try { await done(tx2); out.atomic = 'committed?!'; } catch (e) { out.atomic = e.name; }
+out.atomicRolledBack = !(await req2p(db.transaction('thumbnails').objectStore('thumbnails').get('atomic')));
+out.counts = { palettes: await count(db, 'palettes'), thumbnails: await count(db, 'thumbnails') };
+window.results = out;
+</script>

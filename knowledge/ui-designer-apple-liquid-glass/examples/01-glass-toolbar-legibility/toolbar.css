@@ -1,0 +1,11 @@
+body { margin: 0; font-family: var(--font-ui); background: var(--bg); color: var(--text-primary); }
+.photo { position: fixed; inset: 0; background: var(--photo, #fff); }
+.toolbar { position: fixed; left: 50%; bottom: var(--space-6); transform: translateX(-50%); display: flex; gap: var(--space-2);
+  padding: var(--space-2); border-radius: var(--radius-pill); }
+.btn { min-height: 44px; min-width: 44px; padding: 0 var(--space-5); border-radius: calc(var(--radius-pill)); border: 0;   /* concentric: pill in pill */
+  font: var(--weight-semibold) var(--text-lg)/1 var(--font-ui); color: var(--text-primary); background: transparent;
+  transition: transform var(--dur-fast) var(--ease-standard); }
+.btn:active { transform: scale(.97); }
+.btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.btn--primary { background: var(--accent); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:active { transform: none; } }

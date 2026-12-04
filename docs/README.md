@@ -35,7 +35,7 @@ Full version: [00-architecture.md](00-architecture.md).
 │  • <input type=file> / getUserMedia → 1 frame       • self.Module = {onRuntimeInitialized}│
 │  • createImageBitmap + canvas → downscale ≤400px    • importScripts(opencv-4.13.0/opencv.js)
 │  • postMessage(ImageData.buffer, [transfer]) ─────▶ • matFromImageData → resize → RGBA2RGB │
-│  • watchdog timeout → terminate() + respawn         │   → (RGB2Lab) → reshape N×3 → CV_32F │
+│  • watchdog timeout → terminate() + respawn         │   → (RGB2Lab) → N×3 CV_32F samples   │
 │  • render swatches (HEX/RGB, share)       ◀──────── │   → cv.kmeans(K, PP_CENTERS)         │
 │  • IndexedDB "palette-extractor" v1                 • delete() every Mat in finally       │
 │      palettes · thumbnails · settings · history                                           │
@@ -84,7 +84,8 @@ Full version: [00-architecture.md](00-architecture.md).
 | WebAssembly / Workers / IndexedDB / quotas | webassembly.org and MDN pages (fetched 2026-12-04) |
 | DevTools steps | developer.chrome.com DevTools pages (fetched 2026-12-04) |
 | Netlify headers, caching, deploys | docs.netlify.com pages (fetched 2026-12-04) |
-| **Not verified by execution** | `cv.kmeans` was not run during research (running the downloaded binary was not permitted in this session). Netlify's handling of the 11 MB file and its compression were not tested on a live deploy. **First tasks for the build team:** a k-means smoke test and the deploy checklist in 04 §5. |
+| **Verified by execution later** | `knowledge/*/examples/` run the official opencv.js 4.13.0 in Chromium and Node (k-means fixture, Lab, heap, CSP), IndexedDB, workers, webcam and headers. See `knowledge/_verify/RESULTS.md`. They corrected three claims here: no `Mat.reshape` in 4.13.0, `favorite` must be `0\|1`, and the opencv.js worker needs `'unsafe-eval'` in its CSP |
+| **Still not verified** | Netlify's handling of the 11 MB file and its compression on a live deploy. Run `knowledge/netlify-deploy-engineer/examples/03-post-deploy-check/check-deploy.mjs` on the first deploy |
 
 ## Conventions for the agent team
 

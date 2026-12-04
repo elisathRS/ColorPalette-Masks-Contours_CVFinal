@@ -1,0 +1,8 @@
+{
+  "name": "knowledge-verify",
+  "private": true,
+  "type": "module",
+  "description": "Runs every worked example in knowledge/*/examples/*/verify.mjs",
+  "scripts": { "verify": "node run-all.mjs" },
+  "devDependencies": { "@playwright/test": "1.63.0", "playwright": "1.63.0" }
+}

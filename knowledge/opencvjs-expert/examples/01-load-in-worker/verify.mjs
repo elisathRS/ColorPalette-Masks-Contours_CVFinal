@@ -1,0 +1,16 @@
+import { serve, browser, opencvPath, check, done } from '../../../_verify/lib.mjs';
+const srv = await serve({ root: '.', mounts: { '/vendor/opencv-4.13.0/opencv.js': opencvPath() } });
+const b = await browser(); const page = await b.newPage();
+await page.goto(srv.url + '/index.html');
+const msg = await page.evaluate(() => window.engine);
+console.log(JSON.stringify(msg));
+const p = msg.probe;
+check(msg.type === 'cv-ready', 'worker posted cv-ready');
+check(p.version === '4.13.0', 'build information reports 4.13.0');
+check(p.matIsFunction && p.kmeansIsFunction, 'cv.Mat and cv.kmeans exist');
+check(!p.cvIsPromise && p.cvHasThen, 'cv is a thenable, not a Promise (never await it)');
+check(p.TermCriteria_EPS === 2 && p.TermCriteria_MAX_ITER === 1, 'TermCriteria_EPS=2, TermCriteria_MAX_ITER=1');
+check(p.TERM_CRITERIA_EPS === 'undefined', 'cv.TERM_CRITERIA_EPS is undefined in 4.13.0');
+check(p.KMEANS_PP_CENTERS === 2, 'KMEANS_PP_CENTERS=2');
+check(await page.textContent('#status') === 'Ready', 'UI status updated');
+await b.close(); await srv.close(); done();

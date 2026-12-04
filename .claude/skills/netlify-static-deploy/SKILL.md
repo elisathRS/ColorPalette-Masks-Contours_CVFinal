@@ -15,19 +15,14 @@ Source of truth: `docs/04-netlify-deployment.md`.
 - Deploys are atomic. Files are uploaded by SHA1, so an unchanged opencv.js isn't re-uploaded.
 
 ## Required config
-```
-# public/_headers
-/vendor/opencv-4.13.0/*
-  Cache-Control: public, max-age=31536000, immutable
-  Content-Type: application/javascript; charset=utf-8
-/vendor/*/*.wasm
-  Content-Type: application/wasm
-  Cache-Control: public, max-age=31536000, immutable
-/*
-  X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(self), microphone=()
-```
+Use the verified file `knowledge/netlify-deploy-engineer/examples/01-headers-file-checked/_headers` as `public/_headers`. It contains:
+- `/vendor/opencv-4.13.0/*` → `Cache-Control: public, max-age=31536000, immutable`
+- `/`, `/index.html`, `/cv.worker.js`, `/js/*` → `Cache-Control: public, max-age=0, must-revalidate` (`/` needs its own rule)
+- a strict page CSP on `/` and `/index.html`; `/cv.worker.js` → `Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-eval'`
+  (opencv.js 4.13.0 uses `new Function`, verified). Never put CSP on `/*`, because two policies stack.
+- `/*` → `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(self), microphone=(), geolocation=()`
+- A split build (separate `.wasm`) would also need `Content-Type: application/wasm` for it.
+Run `node knowledge/netlify-deploy-engineer/examples/03-post-deploy-check/check-deploy.mjs https://<site>` after every deploy.
 `netlify.toml`: `[build] publish = "public"` (no build command needed).
 
 ## Rules

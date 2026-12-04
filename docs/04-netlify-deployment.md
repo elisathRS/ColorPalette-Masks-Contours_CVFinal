@@ -53,6 +53,10 @@ publish dir (e.g. dist/ or public/)
 
 ## 3. Recommended `_headers` (place in the publish directory)
 
+> **Superseded by the verified file** `knowledge/netlify-deploy-engineer/examples/01-headers-file-checked/_headers`. It adds the CSP: a strict
+> page policy on `/` and `/index.html`, and `script-src 'self' 'unsafe-eval'` for `/cv.worker.js` only, because opencv.js 4.13.0 calls `new Function`
+> (embind). Proven in Chromium by `examples/02-opencv-under-csp`. It also sets `Cache-Control` on `/` itself, not just `/index.html`.
+
 ```
 # OpenCV: never changes for a given version → cache forever in the browser.
 /vendor/opencv-4.13.0/*

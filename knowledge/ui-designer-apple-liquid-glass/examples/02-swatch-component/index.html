@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Swatches</title>
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="swatch.css">
+<body>
+<h1 style="font-size:var(--text-2xl)">Palette</h1>
+<ul class="palette" id="palette" aria-label="Palette"></ul>
+<p role="status" aria-live="polite" id="status"></p>
+<script type="module">
+import { renderPalette } from './swatch.js';
+const colors = [
+  { rgb: [231, 111, 81], hex: '#E76F51', share: 0.4 }, { rgb: [38, 70, 83], hex: '#264653', share: 0.3 },
+  { rgb: [255, 255, 255], hex: '#FFFFFF', share: 0.15 }, { rgb: [128, 128, 128], hex: '#808080', share: 0.1 }, { rgb: [0, 0, 255], hex: '#0000FF', share: 0.05 }];
+renderPalette(document.getElementById('palette'), colors, { onCopy: (hex) => { document.getElementById('status').textContent = `Copied ${hex}`; } });
+window.colors = colors;
+</script>

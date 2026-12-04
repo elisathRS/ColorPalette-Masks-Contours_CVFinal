@@ -47,7 +47,7 @@ also have the skill, because they build or check things that depend on it.
 
 | # | Skill | What it covers (for this app) | Lead | Shared with |
 |---|---|---|---|---|
-| S1 | **OpenCV.js API & k-means pipeline** | `matFromImageData`, `cvtColor`, `resize`, `reshape`, `convertTo(CV_32F)`, `cv.kmeans` (N×3 `CV_32F`, `CV_32S` labels, `TermCriteria_EPS + TermCriteria_MAX_ITER`, `KMEANS_PP_CENTERS`), RGBA order | opencvjs-expert | webassembly-expert, color-science-expert, qa-test-engineer |
+| S1 | **OpenCV.js API & k-means pipeline** | `matFromImageData`, `cvtColor`, `resize`, N×3 `CV_32F` samples via `data32F.set` (no `reshape` in 4.13.0), `cv.kmeans` (N×3 `CV_32F`, `CV_32S` labels, `TermCriteria_EPS + TermCriteria_MAX_ITER`, `KMEANS_PP_CENTERS`), RGBA order | opencvjs-expert | webassembly-expert, color-science-expert, qa-test-engineer |
 | S2 | **OpenCV.js loading & readiness** | `self.Module.onRuntimeInitialized` before `importScripts`, the 4.13.0 thenable trap (never `await cv`), load timeout, build info | opencvjs-expert | webassembly-expert, frontend-engineer, netlify-deploy-engineer |
 | S3 | **Wasm memory management** | `cv.Mat`/`MatVector` `delete()` in `finally`, 128 MB → 1 GB heap, detached views after `grow()`, leak detection | webassembly-expert | opencvjs-expert, qa-test-engineer |
 | S4 | **Web Worker architecture & message protocol** | Classic worker, transfer of `ImageData.buffer`, versioned envelope, request ids, watchdog → `terminate()` + respawn, error codes | webassembly-expert | frontend-engineer, opencvjs-expert, orchestrator |
