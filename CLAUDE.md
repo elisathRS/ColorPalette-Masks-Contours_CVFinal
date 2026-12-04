@@ -1,100 +1,93 @@
-# Color Palette Extractor: team guide for Claude Code
+# CLAUDE.md: Color Palette Extractor (CV final project)
 
-Computer Vision final project. The user uploads a photo or takes one with the webcam. **OpenCV.js 4.13.0**
-(OpenCV compiled to **WebAssembly**) runs **k-means** on the pixels inside a **Web Worker** and returns the main colors
-as a palette (RGB, HEX, share). Every palette is saved in a library in **IndexedDB** that survives a page refresh.
+## What this project is
+A **Color Palette Extractor** that runs 100% in the browser. The user uploads a photo (or takes one with the webcam). **OpenCV.js 4.13.0**
+(OpenCV compiled to WebAssembly) runs **k-means** on the pixels inside a **Web Worker** and returns the photo's main colors as a palette:
+RGB, HEX and the share of the image each color covers. **IndexedDB** keeps every palette in a library that survives a refresh.
 
-**Fixed decision:** everything runs in the browser. The app is deployed on **Netlify as a static site**: no servers, no API keys.
+## Fixed decisions (don't re-litigate)
+- **Static site on Netlify.** No servers, no backend, no API keys, no build step, no third-party runtime origins. All app files live in `public/`.
+- **OpenCV.js** is vendored at `public/vendor/opencv-4.13.0/opencv.js` (the official single-file build from `https://docs.opencv.org/4.13.0/opencv.js`).
+  It is loaded **only inside the classic Web Worker** (`public/cv.worker.js`). The main thread never calls `cv.*`.
+  - Never `await cv` or resolve a Promise with `cv` (it is a thenable). Wait for `Module.onRuntimeInitialized`, then post `cv-ready`.
+  - Use `cv.TermCriteria_EPS + cv.TermCriteria_MAX_ITER` (not `TERM_CRITERIA_*`). 4.13.0 has no `Mat.reshape`: build the N×3 `CV_32F` samples with
+    `data32F.set(...)`.
+- **Every `cv.Mat` / `cv.MatVector` is deleted in `try/finally`.** Images are downscaled to ≤ 200–400 px before k-means.
+- **IndexedDB** database `palette-extractor`, version 1, stores `palettes`, `thumbnails` (Blob previews), `settings` and `history`. `favorite` is stored as
+  `0|1` (booleans aren't valid keys). One `readwrite` transaction per save; never await non-IndexedDB work inside it. Handles `onblocked` and
+  `onversionchange`. The Repair screen offers restart engine, export and reset library.
+- **Every wait in the UI has a timeout and an error state.** No infinite spinners.
+- **Apple-style UX (HIG) and UI (Liquid Glass on controls and chrome only).** The photo and the swatches stay solid and true-color.
+  No Apple logos, SF font files or other trademarked assets.
+- **Security headers:** the page CSP has no `eval`. Only `/cv.worker.js` gets `script-src 'self' 'unsafe-eval'`, which opencv.js 4.13.0 needs. The verified
+  `_headers` is in `knowledge/netlify-deploy-engineer/examples/01-headers-file-checked/`.
 
-## Read first
-| Doc | What it is |
-|---|---|
-| `docs/00-architecture.md` | Layers, file layout, extraction flow, **message protocol (§5)**, definition of done (§7) |
-| `docs/expert-roster.md` | The team, the 22 skills, and who shares them |
-| `docs/agent-brains.md` | Each agent's model (opus / sonnet / haiku), why, and its personality |
-| `docs/01`–`docs/05` | Research: OpenCV.js, Wasm & workers, IndexedDB, Netlify, troubleshooting |
-| `knowledge/<agent>/` | Each agent's own knowledge: `docs/` (notes from official docs, with sources) and `examples/` (verified, runnable). Agents read it **before answering**. Results: `knowledge/_verify/RESULTS.md` |
+### Frozen interfaces (change only through Atlas + the owner)
+| Interface | Where | Owner |
+|---|---|---|
+| Worker message protocol (both `protocol.js` files identical) | `docs/00-architecture.md` §5 | Forge |
+| IndexedDB schema `palette-extractor` v1 | `docs/03-indexeddb-storage.md` §2 | Ledger |
+| Design token names | `design-tokens-components` skill | Sable |
+| Color object `{ rgb:[r,g,b], hex:'#RRGGBB', share }`, sorted by share | `docs/00-architecture.md` | Alex |
 
 ## The team
-Agents live in `.claude/agents/`. Skills live in `.claude/skills/<skill-name>/SKILL.md` and are preloaded into each agent through its `skills:` field.
+Project subagents live in `.claude/agents/`, skills in `.claude/skills/`, and knowledge in `knowledge/<agent>/{docs,examples}`.
 
-| Agent (`name`) | Persona | Model | Role |
+| Agent | Persona | Model | Owns |
 |---|---|---|---|
-| `orchestrator` | **Atlas** | opus | Runs the team: plans, assigns, runs experts in parallel, routes handoffs, enforces done, merges |
-| `meta-agent` | **Quill** | sonnet | Builds and maintains the agents, skills, this file and the roster |
-| `opencvjs-expert` | **Iris** | opus | OpenCV.js loading and the k-means palette pipeline |
-| `webassembly-expert` | **Forge** | opus | Worker architecture, message protocol, Wasm memory, performance |
-| `indexeddb-expert` | **Ledger** | sonnet | Palette library: schema, migrations, transactions, multi-tab, quota |
-| `ui-designer-apple-liquid-glass` | **Sable** | sonnet | Apple-style Liquid Glass visual design, tokens, components |
-| `ux-designer-apple-hig` | **Wren** | sonnet | Apple HIG flows, states, copy, accessibility |
-| `frontend-engineer` | **Loom** | sonnet | App shell, controller, image input, UI wiring |
-| `color-science-expert` | **Alex** | sonnet | Palette quality, color spaces, HEX/RGB, ΔE |
-| `qa-test-engineer` | **Vera** | sonnet | Playwright and unit tests, budgets, DevTools diagnosis |
-| `netlify-deploy-engineer` | **Harbor** | haiku | `netlify.toml`, `_headers`, caching, security headers, deploy checks |
+| `orchestrator` | Atlas | opus | Plan, task cards, parallel runs, hand-offs, definition of done, merge and push to `main` |
+| `meta-agent` | Quill | sonnet | Agent, skill and knowledge files; this file; roster and agent-brains docs |
+| `opencvjs-expert` | Iris | opus | Vision pipeline: `worker/extract-palette.js`, `worker/color-convert.js` |
+| `webassembly-expert` | Forge | opus | `cv.worker.js`, `cv-client.js`, both `protocol.js`, Wasm memory, performance |
+| `indexeddb-expert` | Ledger | sonnet | `js/storage/*`: schema, migrations, repos, quota, export/import, reset |
+| `ux-designer-apple-hig` | Wren | sonnet | Flows, the state inventory, copy, accessibility, Repair screen |
+| `ui-designer-apple-liquid-glass` | Sable | sonnet | Visual style, design tokens, `css/app.css` |
+| `frontend-engineer` | Loom | sonnet | HTML shell, main-thread wiring, image input and camera, UI views |
+| `color-science-expert` | Alex | sonnet | Palette quality, Lab ↔ RGB, HEX, ΔE, swatch contrast, color fixtures |
+| `qa-test-engineer` | Vera | sonnet | Real-browser and unit tests, budgets, DevTools diagnosis |
+| `netlify-deploy-engineer` | Harbor | haiku | `netlify.toml`, `public/_headers`, vendored OpenCV, deploy checks |
+
+Details: `docs/expert-roster.md` (roles and skill matrix) and `docs/agent-brains.md` (models and personalities).
 
 ## How the team works
-
-### The orchestrator runs the experts, in parallel
-- Start the team with the orchestrator as the main session agent:
+- **The orchestrator (Atlas) is the entry point.** Start it as the main session:
   ```bash
   claude --agent orchestrator --model opus
   ```
-  As the main thread, its `tools: Agent(...)` allowlist lets it spawn exactly the ten experts. From a normal session you can also say
-  "use the orchestrator agent to …". It then runs as a subagent and spawns the experts as nested subagents.
-- The orchestrator **runs independent experts in parallel**, with several Agent calls in one turn. Examples:
-  - **Design:** Wren ∥ Sable ∥ Alex
-  - **Engine:** Iris ∥ Forge ∥ Vera
-  - **Library:** Ledger ∥ Vera
-  - **Deploy:** Harbor ∥ Vera
+- **Experts run in parallel.** Atlas launches every expert whose inputs are ready at the same time (several Agent calls in one message) and waits only
+  when one expert needs another's output. Typical groups: Design = Wren ∥ Sable ∥ Alex, Engine = Iris ∥ Forge ∥ Vera, Library = Ledger ∥ Vera,
+  Deploy = Harbor ∥ Vera. Phases and gates: `docs/expert-roster.md` §3. Atlas doesn't pass `model` on the Agent call, so each expert keeps its own.
+- **Agents hand work to each other through the orchestrator, never directly.** Experts have no `Agent` or `SendMessage` tool. An expert returns a
+  hand-off to Atlas, and Atlas gives the next expert a task card with just the context it needs.
+  - Task card: `Goal · Context to read · Files you own · Interfaces you must not change · Acceptance criteria · Tests to add/run`
+  - Hand-off: `Summary · Files · Tests · Interfaces (should be "none") · Risks · Next: <agent-id> needs …`
+- **Only Atlas** merges work, changes a frozen interface (after agreement with its owner) and pushes to `main`.
+- **Every agent reads its knowledge folder first, plus this file,** and prefers them over memory.
+- **Done means done:** a change isn't finished without its tests and its doc update (checklist in `docs/00-architecture.md` §7).
 
-  It runs work in sequence only when one task needs another's output. Phases and gates are in `docs/expert-roster.md` §3.
-
-### Agents hand work to each other through the orchestrator
-- Experts **cannot spawn or message each other**: their `tools` lists don't include `Agent` or `SendMessage`. This is deliberate.
-- When an expert needs another expert, it finishes its own part and lists the need under `Next:` in its handoff.
-  The orchestrator then starts that expert with a task card holding just the context it needs.
-- Only the orchestrator merges work, changes shared interfaces after agreement, and pushes to `main`.
-
-### Task card (orchestrator → expert)
-`Goal · Context to read · Files you own for this task · Interfaces you must not change · Acceptance criteria · Tests to add/run`
-
-### Handoff (expert → orchestrator), always this shape, kept short
-```
-Summary:      what was done (2–5 lines)
-Files:        paths changed/created
-Tests:        added / run / result
-Interfaces:   protocol, DB schema or token names touched? (should be "none" unless agreed)
-Risks:        open issues, unverified assumptions
-Next:         <agent-id> needs … (or "none")
-```
-
-## Frozen interfaces (change only through the orchestrator + owning lead)
-- **Worker message protocol:** `docs/00-architecture.md` §5. Owner: Forge. Both `protocol.js` files must stay identical.
-- **IndexedDB schema** (`palette-extractor` v1): `docs/03-indexeddb-storage.md` §2. Owner: Ledger.
-- **Design token names:** the `design-tokens-components` skill. Owner: Sable.
-- **Color object:** `{ rgb:[r,g,b], hex:'#RRGGBB', share }`, sorted by share. Owner: Alex.
-
-## Hard rules for every agent
-- Browser-only, static files in `public/`. No servers, no API keys, no third-party runtime origins.
-- OpenCV.js is loaded **only in the classic worker** from `/vendor/opencv-4.13.0/opencv.js`. Never `await cv` or resolve a Promise with `cv`.
-  Use `cv.TermCriteria_EPS + cv.TermCriteria_MAX_ITER` (not `TERM_CRITERIA_*`).
-- **Delete every `cv.Mat`** in `finally`. Downscale to ≤ 200–400 px before k-means.
-- Never await non-IndexedDB work inside an IndexedDB transaction. Handle `blocked` and `versionchange`.
-- **Every wait in the UI has a timeout and an error state.** No infinite spinners.
-- A change isn't done without its tests and its doc update (`docs/00-architecture.md` §7).
-
-## Commands
-```bash
-npx http-server public -p 8080
-```
-Serve the app locally. Workers and IndexedDB need http(s), not `file://`.
-
-```bash
-npx playwright test --trace off
-```
-Run the test suite (uses the pre-installed Chromium).
-
-```bash
-claude plugin validate .claude/agents
-```
-Check that the agent files parse. Run the same command on `.claude/skills` for the skills.
+## Conventions
+- Plain HTML, CSS and native ES modules. The OpenCV worker is a classic script (it uses `importScripts`).
+- Test locally with a static server, never `file://` (workers and IndexedDB need http):
+  ```bash
+  npx http-server public -p 8080
+  ```
+- Browser tests use Playwright with the pre-installed Chromium (`require('playwright')`). Don't run `playwright install`. Use `--trace off`:
+  ```bash
+  npx playwright test --trace off
+  ```
+- Rerun the knowledge examples (results go to `knowledge/_verify/RESULTS.md`). Install their dependencies once:
+  ```bash
+  cd knowledge/_verify && npm install
+  ```
+  Then, from the repo root:
+  ```bash
+  OPENCV_JS=/path/to/opencv.js node knowledge/_verify/run-all.mjs
+  ```
+- Check the agent and skill files after editing them:
+  ```bash
+  claude plugin validate .claude/agents
+  ```
+  ```bash
+  claude plugin validate .claude/skills
+  ```
+- Research notes: `docs/00-architecture.md` … `docs/05-troubleshooting-hangs-devtools.md`.
