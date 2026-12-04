@@ -16,17 +16,17 @@ QA/test engineer, Netlify deploy engineer.
 
 | # | Agent id | Persona | Required? | One-line job |
 |---|---|---|---|---|
-| 1 | `orchestrator` | – | Required | Runs the team: splits the work into tasks, assigns them, enforces the definition of done, and merges results into one coherent app. |
-| 2 | `meta-agent` | – | Requested | Designs and maintains the agents themselves (prompts, skill files, roster, handoff templates) and fixes the team when an agent underperforms. |
-| 3 | `opencvjs-expert` | – | Required | Owns the computer-vision pipeline: loading OpenCV.js 4.13.0 and turning pixels into a k-means palette with the right Mat types and constants. |
-| 4 | `webassembly-expert` | – | Required | Makes the Wasm engine fast and safe: worker architecture, message protocol, Wasm heap/Mat memory discipline, load time and profiling. |
-| 5 | `indexeddb-expert` | – | Required | Owns the palette library: schema, versioning and migrations, transactions, multi-tab safety, quota, persistence and export/import. |
+| 1 | `orchestrator` | **Atlas** | Required | Runs the team: splits the work into tasks, assigns them, enforces the definition of done, and merges results into one coherent app. |
+| 2 | `meta-agent` | **Quill** | Requested | Designs and maintains the agents themselves (prompts, skill files, roster, handoff templates) and fixes the team when an agent underperforms. |
+| 3 | `opencvjs-expert` | **Iris** | Required | Owns the computer-vision pipeline: loading OpenCV.js 4.13.0 and turning pixels into a k-means palette with the right Mat types and constants. |
+| 4 | `webassembly-expert` | **Forge** | Required | Makes the Wasm engine fast and safe: worker architecture, message protocol, Wasm heap/Mat memory discipline, load time and profiling. |
+| 5 | `indexeddb-expert` | **Ledger** | Required | Owns the palette library: schema, versioning and migrations, transactions, multi-tab safety, quota, persistence and export/import. |
 | 6 | `ui-designer-apple-liquid-glass` | **Sable** | Requested | Designs the Apple-style "Liquid Glass" visual language (translucent materials, swatch cards, typography, motion, light/dark) and delivers it as CSS tokens and components. |
 | 7 | `ux-designer-apple-hig` | **Wren** | Requested | Designs flows and interaction by Apple's Human Interface Guidelines (upload/camera, extract, save, library, error and recovery states) and owns accessibility. |
-| 8 | `frontend-engineer` | – | Needed | Builds the app shell in vanilla ES modules: controller/state, image acquisition (file, drag & drop, webcam) and the UI views that wire Sable's and Wren's designs to the engine and the library. |
-| 9 | `color-science-expert` | – | Needed | Guarantees palette quality: color spaces (RGB/Lab), HEX/RGB formatting, perceptual distance (ΔE), ordering, and handling of transparency and background colors. |
-| 10 | `qa-test-engineer` | – | Needed | Proves it works: Playwright end-to-end tests, known-answer fixtures, memory-leak, multi-tab and quota tests, performance budgets, and DevTools-based diagnosis. |
-| 11 | `netlify-deploy-engineer` | – | Needed | Ships the static site: publish directory, `_headers`/`netlify.toml`, immutable caching of opencv.js, security headers, post-deploy checks. |
+| 8 | `frontend-engineer` | **Loom** | Needed | Builds the app shell in vanilla ES modules: controller/state, image acquisition (file, drag & drop, webcam) and the UI views that wire Sable's and Wren's designs to the engine and the library. |
+| 9 | `color-science-expert` | **Alex** | Needed | Guarantees palette quality: color spaces (RGB/Lab), HEX/RGB formatting, perceptual distance (ΔE), ordering, and handling of transparency and background colors. |
+| 10 | `qa-test-engineer` | **Vera** | Needed | Proves it works: Playwright end-to-end tests, known-answer fixtures, memory-leak, multi-tab and quota tests, performance budgets, and DevTools-based diagnosis. |
+| 11 | `netlify-deploy-engineer` | **Harbor** | Needed | Ships the static site: publish directory, `_headers`/`netlify.toml`, immutable caching of opencv.js, security headers, post-deploy checks. |
 
 ### Deliberately **not** on the team
 
@@ -72,7 +72,7 @@ also have the skill, because they build or check things that depend on it.
 
 ### Skill matrix (L = lead, ● = shared)
 
-| Skill | orch | meta | opencv | wasm | idb | Sable (UI) | Wren (UX) | frontend | color | qa | netlify |
+| Skill | Atlas (orch) | Quill (meta) | Iris (opencv) | Forge (wasm) | Ledger (idb) | Sable (UI) | Wren (UX) | Loom (frontend) | Alex (color) | Vera (qa) | Harbor (netlify) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | S1 OpenCV.js & k-means | | | **L** | ● | | | | | ● | ● | |
 | S2 OpenCV loading/readiness | | | **L** | ● | | | | ● | | | ● |
