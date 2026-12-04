@@ -25,6 +25,7 @@ extraction with the saved defaults, and the name field is pre-filled so Save wor
                                                                     #view-library ◀── toast "Saved to library"  [View]
                                                                        │  grid of tiles: open · favorite · rename · delete (Undo)
                                                                        └─ Export · Import   (and #sheet-repair → Export / Reset app data; #sheet-settings → Reset app data)
+ Leaving a SAVED result (rule 3a) clears it: the Extract tab afterwards shows #view-start, never the old result.
 ```
 
 Rules:
@@ -34,6 +35,12 @@ Rules:
    itself when the engine is ready (same 30 s limit). Browsing the library never waits for the engine.
 3. Leaving an unsaved result (Library tab, "Choose another photo", closing the tab) never shows a confirmation alert. The unsaved palette is cheap to
    recreate. Instead, the result view keeps Save visible, and the tab bar shows nothing special. (HIG: no alerts for common, recoverable actions.)
+3a. **A saved result does not linger (Extract starts fresh).** Right after Save succeeds, the result stays on screen so the person sees the confirmation
+   (button "Saved", toast "Saved to library" with View). Once a result has been saved, leaving the Extract view clears it: the Library tab, the toast's
+   View, and opening any palette all release the photo and the palette. When the person comes back, the Extract tab shows `#view-start` (Choose photo / Use
+   camera), not the old result. Pressing the Extract tab while already on the saved result is not leaving, so nothing is cleared. The saved palette is still in
+   the library. This rule applies only to a result that has been saved; an unsaved result keeps rule 3 (kept when leaving, no confirmation). Showing
+   `#view-start` this way follows the normal `#view-start` focus rules (6.2); no extra announcement.
 4. **Update palette** (re-run with a different number of colors) reuses the prepared photo that is still in memory. It is a secondary button next to a
    "Colors" stepper (2 to 12). It changes the number for this photo only and does not change the Settings default.
 5. Default palette name: the file name without its extension (max 60 characters), or "Camera photo, 4 Dec 2026" for the camera. The user can edit it before
@@ -172,7 +179,7 @@ If the photo has fewer distinct colors than the number requested, show the color
 | id | kind | Trigger | User sees (where) | Copy | Recovery | Timeout → next | Announce |
 |---|---|---|---|---|---|---|---|
 | `saving` | waiting | Save tapped | The Save button shows "Saving…" and is `aria-disabled`. Nothing else blocks | T: Saving… | – | 10 s → `save-error` | Saving |
-| `saved` | success | Transaction complete | Toast with View. Save button becomes "Saved"; "Choose another photo" becomes primary | T: Saved to library · Btn: View | View opens `#view-library` with the new tile focused | – | Saved to library |
+| `saved` | success | Transaction complete | Toast with View. Save button becomes "Saved"; "Choose another photo" becomes primary | T: Saved to library · Btn: View | View opens `#view-library` with the new tile focused. Exit: leaving the Extract view (Library tab, View, opening any palette) clears the saved result (photo and palette released), and the Extract tab then shows `#view-start`; the palette stays in the library (rule 3a). Pressing the Extract tab while on the result does not clear it. "Choose another photo" starts a new photo as before | – | Saved to library |
 | `save-error` | error | Any save problem other than quota (rare) | Inline under the Save button. The palette stays on screen | T: Couldn’t save this palette. Try again. · Btn: Try again, Open Repair | Try again | – | Couldn’t save this palette (assertive) |
 | `storage-full` | error | `QuotaExceededError` on save or import | Inline under the Save button (palette stays on screen), plus an estimate line when known: "Using 4.8 MB of 5 MB." | T: Storage is full. Export your library or delete old palettes, then save again. · Btn: Export, Open library | Export downloads the backup. Open library lets the user delete old palettes, then come back and save (the unsaved palette is kept in memory while the app stays open) | – | Storage is full (assertive) |
 | `library-loading` | waiting | App start, opening the DB | `#library-loading` in the library view. Extraction is not blocked | T: Loading library… | – | 10 s → `db-open-failed` | – (not announced; fast in practice) |

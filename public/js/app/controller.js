@@ -61,9 +61,20 @@ function clearSavedView() {
   if (savedUrl) { URL.revokeObjectURL(savedUrl); savedUrl = null; }
 }
 
+/** A result that was saved is done: once the user leaves Extract, release the photo and start fresh next time. */
+function dropSavedDraft() {
+  const r = store.get().result;
+  if (!r || r.mode !== 'unsaved' || r.saveStatus !== 'saved') return;
+  jobSeq++;
+  releasePhoto();                                  // revokes the preview URL, drops prepared ImageData and thumbnail
+  held = null;
+  store.set({ result: null, job: { phase: 'idle', error: null } });
+}
+
 async function route({ focus = false, focusId } = {}) {
   const h = currentHash();
   if (h !== '#/camera') stopCamera();
+  if (h === '#/library' || h === '#/start' || h === '#/camera' || h.startsWith('#/palette/')) dropSavedDraft();
   if (h.startsWith('#/palette/')) return showSaved(decodeURIComponent(h.slice(10)), { focus });
   if (h === '#/library') { clearSavedView(); return showLibrary({ focus, focusId }); }
   if (h === '#/camera') {
@@ -225,6 +236,7 @@ function retryExtract() { runExtract(++jobSeq); }
 function updatePalette() {
   const r = store.get().result;
   if (!r || r.mode !== 'unsaved' || !photo?.prepared) return;
+  if (r.saveStatus === 'saved') setResult({ saveStatus: 'idle' });          // a changed palette is unsaved again (kept when leaving)
   runExtract(++jobSeq, { k: r.k });
 }
 function retryEngineAndExtract() {
@@ -260,7 +272,6 @@ async function save() {
     const rec = await dbCall(() => savePalette(record, photo.thumb), TIMEOUTS.saveMs, 'SAVE_TIMEOUT');
     setResult({ saveStatus: 'saved', id: rec.id, name: rec.name });
     library.markLibraryDirty();
-  store.set({ settings: { ...DEFAULT_SETTINGS } });
     showToast({ text: COPY.saved, ms: TIMEOUTS.toastLongMs, action: { label: 'View', id: 'toast-view', onClick: () => go('#/library', { focus: true, focusId: rec.id }) } });
     announce(COPY.saved);
     if (!store.get().settings.persistAsked) requestPersist().then(() => store.set({ settings: { ...store.get().settings, persistAsked: true } }), () => {});
@@ -464,7 +475,7 @@ function afterReset() {
 function scheduleRender() {
   if (scheduleRender.q) return;
   scheduleRender.q = true;
-  queueMicrotask(() => { scheduleRender.q = false; const s = store.get(); if (s.result) renderResult(s, resultUi); });
+  queueMicrotask(() => { scheduleRender.q = false; renderResult(store.get(), resultUi); });
 }
 const resultUi = {
   ...resultHandlers,
