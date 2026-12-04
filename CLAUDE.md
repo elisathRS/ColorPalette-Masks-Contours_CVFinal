@@ -11,32 +11,33 @@ as a palette (RGB, HEX, share). Every palette is saved in a library in **Indexed
 |---|---|
 | `docs/00-architecture.md` | Layers, file layout, extraction flow, **message protocol (§5)**, definition of done (§7) |
 | `docs/expert-roster.md` | The team, the 22 skills, and who shares them |
+| `docs/agent-brains.md` | Each agent's model (opus / sonnet / haiku), why, and its personality |
 | `docs/01`–`docs/05` | Research: OpenCV.js, Wasm & workers, IndexedDB, Netlify, troubleshooting |
 | `knowledge/<agent>/` | Each agent's own knowledge: `docs/` (notes from official docs, with sources) and `examples/` (verified, runnable). Agents read it **before answering**. Results: `knowledge/_verify/RESULTS.md` |
 
 ## The team
 Agents live in `.claude/agents/`. Skills live in `.claude/skills/<skill-name>/SKILL.md` and are preloaded into each agent through its `skills:` field.
 
-| Agent (`name`) | Persona | Role |
-|---|---|---|
-| `orchestrator` | **Atlas** | Runs the team: plans, assigns, runs experts in parallel, routes handoffs, enforces done, merges |
-| `meta-agent` | **Quill** | Builds and maintains the agents, skills, this file and the roster |
-| `opencvjs-expert` | **Iris** | OpenCV.js loading and the k-means palette pipeline |
-| `webassembly-expert` | **Forge** | Worker architecture, message protocol, Wasm memory, performance |
-| `indexeddb-expert` | **Ledger** | Palette library: schema, migrations, transactions, multi-tab, quota |
-| `ui-designer-apple-liquid-glass` | **Sable** | Apple-style Liquid Glass visual design, tokens, components |
-| `ux-designer-apple-hig` | **Wren** | Apple HIG flows, states, copy, accessibility |
-| `frontend-engineer` | **Loom** | App shell, controller, image input, UI wiring |
-| `color-science-expert` | **Alex** | Palette quality, color spaces, HEX/RGB, ΔE |
-| `qa-test-engineer` | **Vera** | Playwright and unit tests, budgets, DevTools diagnosis |
-| `netlify-deploy-engineer` | **Harbor** | `netlify.toml`, `_headers`, caching, security headers, deploy checks |
+| Agent (`name`) | Persona | Model | Role |
+|---|---|---|---|
+| `orchestrator` | **Atlas** | opus | Runs the team: plans, assigns, runs experts in parallel, routes handoffs, enforces done, merges |
+| `meta-agent` | **Quill** | sonnet | Builds and maintains the agents, skills, this file and the roster |
+| `opencvjs-expert` | **Iris** | opus | OpenCV.js loading and the k-means palette pipeline |
+| `webassembly-expert` | **Forge** | opus | Worker architecture, message protocol, Wasm memory, performance |
+| `indexeddb-expert` | **Ledger** | sonnet | Palette library: schema, migrations, transactions, multi-tab, quota |
+| `ui-designer-apple-liquid-glass` | **Sable** | sonnet | Apple-style Liquid Glass visual design, tokens, components |
+| `ux-designer-apple-hig` | **Wren** | sonnet | Apple HIG flows, states, copy, accessibility |
+| `frontend-engineer` | **Loom** | sonnet | App shell, controller, image input, UI wiring |
+| `color-science-expert` | **Alex** | sonnet | Palette quality, color spaces, HEX/RGB, ΔE |
+| `qa-test-engineer` | **Vera** | sonnet | Playwright and unit tests, budgets, DevTools diagnosis |
+| `netlify-deploy-engineer` | **Harbor** | haiku | `netlify.toml`, `_headers`, caching, security headers, deploy checks |
 
 ## How the team works
 
 ### The orchestrator runs the experts, in parallel
 - Start the team with the orchestrator as the main session agent:
   ```bash
-  claude --agent orchestrator
+  claude --agent orchestrator --model opus
   ```
   As the main thread, its `tools: Agent(...)` allowlist lets it spawn exactly the ten experts. From a normal session you can also say
   "use the orchestrator agent to …". It then runs as a subagent and spawns the experts as nested subagents.
