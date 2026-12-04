@@ -11,7 +11,7 @@
 - A skill can ship supporting files (scripts, templates) next to `SKILL.md`.
 
 ## Our conventions
-- One skill per reusable competence (22 skills, matrix in `docs/expert-roster.md`). Each is shared by every agent that needs it, via `skills:`.
+- One skill per reusable competence (23 skills, matrix in `docs/expert-roster.md`). Each is shared by every agent that needs it, via `skills:`.
 - Descriptions start with the capability, then "Use when …". Keep them well under 1,536 characters.
 - No skill uses `disable-model-invocation` (they're all preloaded).
 - Verified by running: `examples/02-skill-and-wiring-check` checks every `skills:` entry of every agent resolves to a folder, ≤ 32 per agent, and that every

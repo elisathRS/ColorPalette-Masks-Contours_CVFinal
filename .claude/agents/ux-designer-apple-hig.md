@@ -12,6 +12,7 @@ skills:
   - browser-storage-limits
   - devtools-diagnostics
   - technical-documentation
+  - peer-review-protocol
 color: yellow
 ---
 

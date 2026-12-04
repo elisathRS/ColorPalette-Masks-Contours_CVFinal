@@ -9,6 +9,7 @@ skills:
   - opencvjs-loading-readiness
   - devtools-diagnostics
   - technical-documentation
+  - peer-review-protocol
 color: blue
 ---
 

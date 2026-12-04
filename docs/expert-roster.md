@@ -69,6 +69,7 @@ also have the skill, because they build or check things that depend on it.
 | S20 | **Planning & definition of done** | Task breakdown by layer, dependency order, acceptance criteria (00 §7), review gates, release go/no-go | orchestrator | meta-agent |
 | S21 | **Agent design & team governance** | Writing agent prompts and skill files, scoping each agent to its layer, handoff templates, measuring and correcting agent output | meta-agent | orchestrator |
 | S22 | **Technical documentation** | Keeping `docs/00–05` and the protocol/schema sections current. Every interface change is documented in the same PR | orchestrator | meta-agent, and every agent for the doc it owns |
+| S23 | **Peer review protocol** | A different expert reviews each deliverable before acceptance: reviewer pairings, verdict format, two rounds at most, reviews in parallel, `docs/handoff-log.md` | orchestrator | every agent (each one reviews others' work) |
 
 ### Skill matrix (L = lead, ● = shared)
 
@@ -96,6 +97,7 @@ also have the skill, because they build or check things that depend on it.
 | S20 Planning & DoD | **L** | ● | | | | | | | | | |
 | S21 Agent design | ● | **L** | | | | | | | | | |
 | S22 Documentation | **L** | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| S23 Peer review | **L** | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 
 Most-shared skills, which make good pairing points for handoffs:
 - **S4 Worker & protocol**: the contract between frontend-engineer (main thread) and webassembly-expert/opencvjs-expert (worker).
@@ -122,6 +124,6 @@ Rules of engagement:
 2. Each layer has **one lead**. Changes to someone else's files go through that lead's review.
 3. **Interface changes** (message protocol, DB schema, design tokens) are made by the lead, documented in
    `00-architecture.md` in the same change, and announced to every agent that shares the skill.
-4. Nothing is "done" without its test (S16) and its doc update (S22).
+4. Nothing is "done" without its test (S16), its doc update (S22) and a peer review by a different expert (S23), logged in `docs/handoff-log.md`.
 5. Hard constraints for every agent: no servers, no API keys, no third-party runtime origins, and every wait in
    the UI has a timeout.

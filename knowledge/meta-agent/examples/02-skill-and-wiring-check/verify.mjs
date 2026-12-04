@@ -21,7 +21,7 @@ for (const s of skills) {
 }
 console.log(problems.join('\n') || `${skills.length} skills, all wired`);
 console.log([...used].map(([s, a]) => `${s}: ${a.join(', ')}`).join('\n'));
-check(skills.length === 22, '22 skills exist as .claude/skills/<name>/SKILL.md');
+check(skills.length === 23, '23 skills exist as .claude/skills/<name>/SKILL.md');
 check(problems.length === 0, 'every skills: entry resolves, ≤ 32 per agent, descriptions present and < 1,536 chars, none orphaned or un-preloadable');
 const run = promisify(execFile);
 const v = await run('claude', ['plugin', 'validate', S], { timeout: 60000 }).then(r => r.stdout + r.stderr, e => (e.stdout || '') + (e.stderr || '') || 'no-cli');

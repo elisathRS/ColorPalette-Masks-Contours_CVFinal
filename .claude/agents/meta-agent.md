@@ -7,6 +7,7 @@ skills:
   - agent-design-governance
   - planning-definition-of-done
   - technical-documentation
+  - peer-review-protocol
 color: pink
 ---
 

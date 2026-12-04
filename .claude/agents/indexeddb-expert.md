@@ -10,6 +10,7 @@ skills:
   - automated-testing
   - devtools-diagnostics
   - technical-documentation
+  - peer-review-protocol
 color: green
 ---
 

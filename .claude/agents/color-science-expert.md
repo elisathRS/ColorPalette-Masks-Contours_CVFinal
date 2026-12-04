@@ -8,6 +8,7 @@ skills:
   - opencvjs-kmeans-pipeline
   - automated-testing
   - technical-documentation
+  - peer-review-protocol
 color: yellow
 ---
 

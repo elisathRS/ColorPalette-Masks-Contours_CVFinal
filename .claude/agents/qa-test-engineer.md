@@ -15,6 +15,7 @@ skills:
   - accessibility-wcag
   - netlify-static-deploy
   - technical-documentation
+  - peer-review-protocol
 color: green
 ---
 

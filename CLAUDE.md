@@ -50,20 +50,21 @@ Project subagents live in `.claude/agents/`, skills in `.claude/skills/`, and kn
 Details: `docs/expert-roster.md` (roles and skill matrix) and `docs/agent-brains.md` (models and personalities).
 
 ## How the team works
-- **The orchestrator (Atlas) is the entry point.** Start it as the main session:
-  ```bash
-  claude --agent orchestrator --model opus
-  ```
-- **Experts run in parallel.** Atlas launches every expert whose inputs are ready at the same time (several Agent calls in one message) and waits only
-  when one expert needs another's output. Typical groups: Design = Wren ∥ Sable ∥ Alex, Engine = Iris ∥ Forge ∥ Vera, Library = Ledger ∥ Vera,
-  Deploy = Harbor ∥ Vera. Phases and gates: `docs/expert-roster.md` §3. Atlas doesn't pass `model` on the Agent call, so each expert keeps its own.
-- **Agents hand work to each other through the orchestrator, never directly.** Experts have no `Agent` or `SendMessage` tool. An expert returns a
-  hand-off to Atlas, and Atlas gives the next expert a task card with just the context it needs.
-  - Task card: `Goal · Context to read · Files you own · Interfaces you must not change · Acceptance criteria · Tests to add/run`
-  - Hand-off: `Summary · Files · Tests · Interfaces (should be "none") · Risks · Next: <agent-id> needs …`
-- **Only Atlas** merges work, changes a frozen interface (after agreement with its owner) and pushes to `main`.
-- **Every agent reads its knowledge folder first, plus this file,** and prefers them over memory.
-- **Done means done:** a change isn't finished without its tests and its doc update (checklist in `docs/00-architecture.md` §7).
+1. **The orchestrator (Atlas) is the only entry point.** The user talks to Atlas:
+   ```bash
+   claude --agent orchestrator --model opus
+   ```
+2. **Experts run in parallel.** Atlas launches every expert whose inputs are ready at the same time (several Agent calls in one message) and only waits
+   when one expert needs another's output. Peer reviews also run in parallel. Typical groups: Design = Wren ∥ Sable ∥ Alex, Engine = Iris ∥ Forge ∥ Vera,
+   Library = Ledger ∥ Vera, Deploy = Harbor ∥ Vera (phases and gates: `docs/expert-roster.md` §3). Atlas doesn't pass `model` on the Agent call.
+3. **Agents hand work to each other through the orchestrator, never directly.** Experts have no `Agent` or `SendMessage` tool. An expert returns a
+   hand-off report to Atlas (`Summary · Files · Tests · Interfaces · Risks · Next`). Atlas passes the files and summary to the next expert in a task card
+   (`Goal · Context to read · Files you own · Interfaces you must not change · Acceptance criteria · Tests to add/run`).
+4. **Peer review before acceptance.** Atlas asks a different expert to review each deliverable (`peer-review-protocol` skill: who reviews whom, the
+   verdict format, at most two rounds). The reviewer doesn't edit; changes go back through Atlas to the author. Only Atlas accepts work, changes a
+   frozen interface (with its owner) and pushes to `main`. Nothing is accepted without its tests and doc update (`docs/00-architecture.md` §7).
+5. **Every agent reads its knowledge folder first, plus this file,** and prefers them over memory.
+6. **Hand-offs and review verdicts are logged in `docs/handoff-log.md`.** Only Atlas writes there.
 
 ## Conventions
 - Plain HTML, CSS and native ES modules. The OpenCV worker is a classic script (it uses `importScripts`).

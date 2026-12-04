@@ -10,6 +10,7 @@ skills:
   - accessibility-wcag
   - color-science
   - technical-documentation
+  - peer-review-protocol
 color: cyan
 ---
 

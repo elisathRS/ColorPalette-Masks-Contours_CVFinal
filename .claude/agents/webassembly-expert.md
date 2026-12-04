@@ -13,6 +13,7 @@ skills:
   - devtools-diagnostics
   - netlify-static-deploy
   - technical-documentation
+  - peer-review-protocol
 color: orange
 ---
 

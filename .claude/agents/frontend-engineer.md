@@ -18,6 +18,7 @@ skills:
   - automated-testing
   - static-site-security
   - technical-documentation
+  - peer-review-protocol
 color: red
 ---
 

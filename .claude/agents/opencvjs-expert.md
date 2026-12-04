@@ -13,6 +13,7 @@ skills:
   - browser-image-acquisition
   - automated-testing
   - technical-documentation
+  - peer-review-protocol
 color: blue
 ---
 
