@@ -54,6 +54,7 @@ export function initSettings() {
     fillSettings({ ...store.get().settings, ...d });
     await applySetting(d);
   });
+  $('btn-settings-reset-data').addEventListener('click', (e) => openReset({ opener: e.currentTarget }));
   $('btn-settings-done').addEventListener('click', () => closeDialog(dlg));
 }
 
@@ -179,11 +180,11 @@ function setResetStep(step) {
   const dlg = $('dialog-reset'), n = resetCtx.count;
   dlg.dataset.step = String(step);
   const known = n != null;
-  $('reset-title').textContent = step === 1 ? COPY.reset1Title : known ? COPY.reset2Title(n) : COPY.resetCountUnknown;
-  $('reset-body').textContent = step === 1 ? (known ? COPY.reset1Body(n) : COPY.reset2Body) : COPY.reset2Body;
+  $('reset-title').textContent = step === 1 ? COPY.reset1Title : COPY.reset2Title();
+  $('reset-body').textContent = step === 1 ? COPY.reset1Body() : COPY.reset2Body;
   $('reset-message').hidden = true;
   resetCtx.mode = 'confirm';
-  $('btn-reset-confirm').textContent = 'Delete all palettes';
+  $('btn-reset-confirm').textContent = COPY.resetConfirm;
   for (const id of ['btn-reset-export', 'btn-reset-continue', 'btn-reset-cancel', 'btn-reset-confirm']) $(id).disabled = false;
   if (step !== 1 || resetStepAnnounce) announce($('reset-title').textContent);
 }
@@ -213,8 +214,8 @@ export function initReset() {
       await withTimeout(resetLibrary({ deleteDb: true }), TIMEOUTS.resetMs + 1000, 'RESET_TIMEOUT');
       try { await withTimeout(getDB(), TIMEOUTS.dbOpenMs, 'DB_OPEN_TIMEOUT'); } catch { /* reopened lazily by the next call */ }
       flags.resetting = false;
-      closeDialog(dlg); closeDialog($('sheet-repair'));
-      resetCtx.onDone?.();
+      closeDialog(dlg);                                  // focus returns to the button that opened it (Settings or Repair)
+      resetCtx.onDone?.(); fillSettings(store.get().settings); if (repairOpen) refreshRepair();
       showToast({ text: COPY.resetDone, ms: TIMEOUTS.toastLongMs });
       announce(COPY.resetDone);
     } catch (e) {
