@@ -1,0 +1,225 @@
+# 03 · IndexedDB: storing palettes, settings and history
+
+> Scope: a schema for the palette library, versioning/upgrades, transactions, and storage limits.
+> Data must survive a page refresh. IndexedDB is per-origin, persistent, and available in
+> both the page and workers.
+
+## 1. Key facts (MDN *IndexedDB API*, *Using IndexedDB*, *Basic terminology*)
+
+- **Opening & versions.** `indexedDB.open(name, version)`. If the DB doesn't exist, or the version
+  is higher than the stored one, `onupgradeneeded` fires. It is "**the only place where you can
+  alter the structure of the database**" (create/delete object stores and indexes). Versions are
+  integers: "2.1 and 2.4 are both rounded to 2. Attempting to upgrade between numbers that round to
+  the same integer will not fire an onupgradeneeded event."
+- **Object stores & keys.** A store has an optional **key path** (in-line keys) and/or **key generator**
+  (`autoIncrement`). "If the object store has a key path, it is using in-line keys; otherwise, it is
+  using out-of-line keys." A key path is a JS identifier, dotted path, or array of them, without spaces.
+  "Generators are not shared between stores."
+- **Values** can be anything structured-cloneable: booleans, numbers, strings, dates, objects, arrays,
+  typed arrays, **Blobs/Files**. Functions, DOM nodes and class instances with methods can't be stored.
+- **Transactions** have three modes: `readonly`, `readwrite`, `versionchange`. "By default, where no mode
+  is specified, transactions open in readonly mode." "You can concurrently run multiple readonly
+  transactions with overlapping scopes, but you can have only one readwrite transaction for an object
+  store." Scope transactions to the stores you need.
+- **Auto-commit / lifetime.** "Transactions are tied very closely to the event loop. If you make a
+  transaction and return to the event loop without using it then the transaction will become inactive.
+  **The only way to keep the transaction active is to make a request on it.**"
+  → Don't `await fetch()`, `await worker result`, `await setTimeout` etc. *inside* a transaction. Do the
+  slow work first, then open the transaction and issue all requests. Otherwise you get
+  `TransactionInactiveError`.
+- **Durability.** `complete` may fire after the OS was told to write but before a disk flush. That is
+  fine for this app.
+- **Reading many**: `store.getAll()`, `index.getAll(range, count)`, or cursors
+  (`openCursor()` → `cursor.continue()`; result is `undefined` at the end). Use cursors with
+  direction `'prev'` on a `createdAt` index to list "newest first" and page through a large library.
+- **Same-origin.** The database belongs to the origin (scheme + host + port). A Netlify deploy-preview
+  URL and the production domain are **different origins with separate libraries**.
+
+## 2. Schema for the Color Palette Extractor
+
+Database **`palette-extractor`**, current version **1**.
+
+| Store | Key | Indexes | Purpose |
+|---|---|---|---|
+| `palettes` | keyPath `id` (UUID string from `crypto.randomUUID()`) | `createdAt`; `favorite`; `tags` (`multiEntry: true`) | The library |
+| `thumbnails` | keyPath `paletteId` | – | Small JPEG/WebP `Blob` preview (≈ 20–60 KB). Kept separate so listing palettes stays fast |
+| `settings` | keyPath `key` | – | `{ key: 'k', value: 6 }`, `colorSpace`, `maxSide`, `attempts`, `theme`, `persistAsked` … |
+| `history` | `autoIncrement: true` (out-of-line) | `at` | Event log: `{ at, type: 'extract'|'rename'|'delete'|'export'|'import', paletteId }` |
+
+Palette record (store plain data only; no class instances, no `cv.Mat`, no typed-array views into the Wasm heap):
+
+```js
+{
+  id: 'b1f0…',                       // UUID
+  schema: 1,                         // record format version (independent of DB version)
+  name: 'Sunset at the pier',
+  createdAt: 1764815400000,          // Date.now(); index for sorting
+  updatedAt: 1764815400000,
+  source: { kind: 'upload' | 'webcam', fileName: 'IMG_2041.jpg', width: 4032, height: 3024 },
+  params: { k: 6, colorSpace: 'lab', maxSide: 200, attempts: 3, opencv: '4.13.0' },
+  colors: [                          // sorted by share, dominant first
+    { rgb: [231, 111, 81], hex: '#E76F51', share: 0.31 },
+    { rgb: [ 38,  70, 83], hex: '#264653', share: 0.22 },
+    // …
+  ],
+  compactness: 123456.7,
+  favorite: false,
+  tags: ['warm', 'beach']
+}
+```
+
+Store both `rgb` and `hex`. HEX is derived, but storing it makes export and search trivial, and it is tiny.
+
+## 3. Open + upgrade code (with version migrations)
+
+```js
+const DB_NAME = 'palette-extractor';
+const DB_VERSION = 1;
+
+export function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+
+    req.onupgradeneeded = (event) => {
+      const db = req.result;
+      const tx = req.transaction;                 // the versionchange transaction
+      // Fall-through migrations: each step upgrades from the previous version.
+      switch (event.oldVersion) {
+        case 0: {
+          const p = db.createObjectStore('palettes', { keyPath: 'id' });
+          p.createIndex('createdAt', 'createdAt');
+          p.createIndex('favorite', 'favorite');
+          p.createIndex('tags', 'tags', { multiEntry: true });
+          db.createObjectStore('thumbnails', { keyPath: 'paletteId' });
+          db.createObjectStore('settings', { keyPath: 'key' });
+          const h = db.createObjectStore('history', { autoIncrement: true });
+          h.createIndex('at', 'at');
+        }
+        // case 1: { tx.objectStore('palettes').createIndex('name', 'name'); }   // future v2
+        // case 2: { /* migrate records with a cursor on tx.objectStore(...) */ } // future v3
+      }
+    };
+
+    req.onblocked = () => {
+      // Another tab still has an older connection open and has not closed it.
+      // Show UI: "Close other tabs of this app to finish updating." Do NOT spin forever.
+      window.dispatchEvent(new CustomEvent('db-blocked'));
+    };
+
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onversionchange = () => {               // a newer tab wants to upgrade: let it
+        db.close();
+        window.dispatchEvent(new CustomEvent('db-outdated')); // "A new version is ready, please reload"
+      };
+      resolve(db);
+    };
+    req.onerror = () => reject(req.error);       // e.g. VersionError if this code is older than the DB
+  });
+}
+```
+
+From MDN, on version changes while the app is open in another tab: "When you call open() with a
+greater version than the actual version of the database, all other open databases must explicitly
+acknowledge the request before you can start making changes to the database (an `onblocked` event is
+fired until they are closed or reloaded)." … "Make sure to add a handler to be notified if another
+page requests a version change. We must close the database … **If you don't do this then the upgrade
+won't happen until the user closes the tab.**" Also handle **`VersionError`**: an old cached copy of the
+app opening a DB that a newer deploy already upgraded.
+
+## 4. Transaction helpers
+
+```js
+const tx = (db, stores, mode = 'readonly') => db.transaction(stores, mode);
+const done = (t) => new Promise((res, rej) => {
+  t.oncomplete = () => res();
+  t.onabort = () => rej(t.error || new DOMException('Aborted', 'AbortError'));
+  t.onerror = () => rej(t.error);
+});
+const reqP = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+
+// Save palette + thumbnail + history atomically (all or nothing)
+export async function savePalette(db, palette, thumbBlob) {
+  // thumbnail Blob must already exist BEFORE opening the transaction (no awaits of non-IDB work inside)
+  const t = tx(db, ['palettes', 'thumbnails', 'history'], 'readwrite');
+  t.objectStore('palettes').put(palette);
+  if (thumbBlob) t.objectStore('thumbnails').put({ paletteId: palette.id, blob: thumbBlob });
+  t.objectStore('history').add({ at: Date.now(), type: 'extract', paletteId: palette.id });
+  return done(t);
+}
+
+export async function listPalettes(db, limit = 50) {
+  const idx = tx(db, ['palettes']).objectStore('palettes').index('createdAt');
+  const out = [];
+  return new Promise((res, rej) => {
+    const r = idx.openCursor(null, 'prev');      // newest first
+    r.onsuccess = () => { const c = r.result; if (c && out.length < limit) { out.push(c.value); c.continue(); } else res(out); };
+    r.onerror = () => rej(r.error);
+  });
+}
+
+export async function deletePalette(db, id) {
+  const t = tx(db, ['palettes', 'thumbnails', 'history'], 'readwrite');
+  t.objectStore('palettes').delete(id);
+  t.objectStore('thumbnails').delete(id);
+  t.objectStore('history').add({ at: Date.now(), type: 'delete', paletteId: id });
+  return done(t);
+}
+
+export const getSetting = async (db, key, fallback) =>
+  (await reqP(tx(db, ['settings']).objectStore('settings').get(key)))?.value ?? fallback;
+export const setSetting = (db, key, value) => {
+  const t = tx(db, ['settings'], 'readwrite'); t.objectStore('settings').put({ key, value }); return done(t);
+};
+```
+
+Notes:
+- Use **one connection per page**, opened at startup and reused. Don't open/close per operation.
+- Use `put` for upserts and `add` when a duplicate key must fail (`ConstraintError`).
+- Keep the **history** store bounded (e.g. trim to the last 500 entries with a cursor on `at`).
+- An **export/import JSON** feature (palettes without thumbnails) is cheap insurance against
+  "Clear site data" and eviction.
+
+## 5. Storage limits, persistence and eviction (MDN *Storage quotas and eviction criteria*)
+
+- Quotas apply **per origin**. Data is **best-effort** by default. It persists "as long as the origin is
+  below its quota, the device has enough storage space, and the user doesn't choose to delete the
+  data". **Persistent** data "is only evicted … if the user chooses to".
+- **Chrome/Chromium**: "an origin can store up to **60% of the total disk size** in both persistent and
+  best-effort modes." Firefox: best-effort is the smaller of 10% of disk or 10 GiB (group limit);
+  persistent is up to 50%. Safari (macOS 14 / iOS 17+): ~60% for browser apps.
+- **Eviction** happens under storage pressure, with LRU order across origins (persistent origins are
+  skipped), or when total browser storage exceeds its cap (Chrome uses at most 80% of the disk).
+  Safari also evicts proactively for origins that aren't used regularly.
+- **Private/Incognito**: different quotas apply, and data is usually deleted when the session ends.
+  Tell users their library will not survive Incognito.
+- Check usage: `const { usage, quota } = await navigator.storage.estimate();` The values are
+  approximate ("between compression, deduplication, and obfuscation … they will be imprecise").
+- Request persistence (page only, HTTPS only; Chrome decides silently based on engagement):
+
+  ```js
+  if (navigator.storage?.persist && !(await navigator.storage.persisted())) {
+    const granted = await navigator.storage.persist();   // true/false
+    await setSetting(db, 'persistGranted', granted);
+  }
+  ```
+
+- **Quota errors**: a write over quota fails with `QuotaExceededError`, which surfaces as the
+  transaction's `abort`. Catch it in `done(t)`, then show "Storage full – delete old palettes or
+  export your library", plus the `estimate()` numbers.
+- Size budgeting: a palette record is < 2 KB. A thumbnail Blob is ~20–60 KB. **Never store the original
+  photo** (multi-MB) unless the user explicitly opts in. With thumbnails, 1,000 palettes ≈ 50 MB,
+  which is well inside quota.
+
+## 6. Debugging in Chrome
+
+Application panel → IndexedDB → `palette-extractor` (shows origin and version) → click a store to see
+entries. The view does **not** live-update, so click **Refresh**. Details and the delete/clear steps are in
+[05-troubleshooting-hangs-devtools.md](05-troubleshooting-hangs-devtools.md).
+
+## Sources
+
+- MDN: *IndexedDB API*, *Using IndexedDB*, *IndexedDB key characteristics and basic terminology*,
+  `IDBOpenDBRequest: blocked event`, `IDBDatabase: versionchange event`,
+  *Storage quotas and eviction criteria*, `StorageManager.estimate()`, `StorageManager.persist()`.
+- Chrome DevTools: *View and change IndexedDB data*.
