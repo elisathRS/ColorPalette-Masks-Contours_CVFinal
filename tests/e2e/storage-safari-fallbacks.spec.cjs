@@ -1,4 +1,4 @@
-// Safari/WebKit fallbacks for js/storage/*: hung first open retried once, storage-disabled mapping, raw cause on every failure.
+// Safari/WebKit fallbacks for js/storage/*: hung first open retried (3 s soft timeout, up to 3 attempts in 10 s), storage-disabled mapping, raw cause on every failure.
 const { test, expect } = require('@playwright/test');
 const { openStoragePage, samplePalette } = require('./helpers/storage.cjs');
 
@@ -30,7 +30,7 @@ test.describe('storage: Safari fallbacks', () => {
         calls++;
         if (calls > 1) return orig.apply(this, a);
         const fake = {}; const self = this;
-        // after the 4 s soft timeout and the retry have started, deliver the first request's success to the abandoned handlers
+        // after the 3 s soft timeout and the retry have started, deliver the first request's success to the abandoned handlers
         setTimeout(() => {
           const real = orig.apply(self, a);
           Object.defineProperty(fake, 'result', { get: () => real.result });
@@ -208,5 +208,197 @@ test.describe('storage: Safari fallbacks', () => {
       return { fallbackK: fallback.k, savedK: (await window.S.getSettings()).k };
     });
     expect(r).toEqual({ fallbackK: 6, savedK: 9 });
+  });
+
+  // ---- ITP hypotheses: each optional API is stubbed to hang or reject; none may block or fail the open ----
+  test('(h1) navigator.storage.persist/persisted/estimate that never answer do not delay or fail the open', async ({ context }) => {
+    const { page } = await openStoragePage(context);
+    const r = await page.evaluate(async () => {
+      // NOTE: `index.js?itpN` / `db.js?name` query strings give each test a fresh module instance (own connection, trace and
+      // generation state), but the origin's IndexedDB is shared, and the page's own window.S instance may hold a connection too.
+      const calls = { persist: 0, persisted: 0, estimate: 0 };
+      const never = (k) => () => { calls[k]++; return new Promise(() => {}); };
+      Object.defineProperty(navigator, 'storage', { configurable: true, value: { persist: never('persist'), persisted: never('persisted'), estimate: never('estimate') } });
+      const S = await import('/js/storage/index.js?itp1');
+      const t = performance.now();
+      const db = await S.getDB();
+      const callsAtOpen = { ...calls };   // deterministic spy: nothing optional ran before or during the open
+      const s = await S.getSettings();
+      const openMs = performance.now() - t;
+      const t2 = performance.now(); const est = await S.estimate(); const estMs = performance.now() - t2;
+      return { openMs, k: s.k, stores: db.objectStoreNames.length, est, estMs, callsAtOpen };
+    });
+    expect(r.callsAtOpen).toEqual({ persist: 0, persisted: 0, estimate: 0 });
+    expect(r.openMs).toBeLessThan(1500);
+    expect(r).toMatchObject({ k: 6, stores: 4, est: null });
+    expect(r.estMs).toBeLessThan(4000);
+  });
+
+  test('(h2) persist() rejecting (NotAllowedError) resolves null and still records persistAsked; estimate() rejecting gives null', async ({ context }) => {
+    const { page } = await openStoragePage(context);
+    const r = await page.evaluate(async () => {
+      const rej = () => Promise.reject(new DOMException('no', 'NotAllowedError'));
+      Object.defineProperty(navigator, 'storage', { configurable: true, value: { persist: rej, persisted: () => Promise.resolve(false), estimate: rej } });
+      const S = await import('/js/storage/index.js?itp2');
+      const granted = await S.requestPersist();
+      return { granted, asked: (await S.getSettings()).persistAsked, est: await S.estimate() };
+    });
+    expect(r).toEqual({ granted: null, asked: true, est: null });
+  });
+
+  test('(h3) indexedDB.databases() and the durability option are never touched by the open path', async ({ context }) => {
+    const { page } = await openStoragePage(context);
+    const r = await page.evaluate(async () => {
+      let databases = 0, tx = 0;
+      IDBFactory.prototype.databases = function () { databases++; return new Promise(() => {}); };
+      const o = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (...a) { if (a[2]) tx++; return o.apply(this, a); };
+      const S = await import('/js/storage/index.js?itp3');
+      await S.getDB(); await S.getSettings();
+      IDBDatabase.prototype.transaction = o;
+      return { databases, durabilityOnRead: tx };
+    });
+    expect(r).toEqual({ databases: 0, durabilityOnRead: 0 });
+  });
+
+  test('(h4) two silent first opens, third answers: the library opens within the 10 s budget; the open trace says what happened', async ({ context }) => {
+    test.setTimeout(30_000);
+    const { page } = await openStoragePage(context);
+    const r = await page.evaluate(async () => {
+      const orig = IDBFactory.prototype.open; let calls = 0;
+      IDBFactory.prototype.open = function (...a) { calls++; return calls <= 2 ? {} : orig.apply(this, a); };
+      const S = await import('/js/storage/index.js?itp4');
+      const t = performance.now(); const db = await S.getDB(); const ms = performance.now() - t;
+      IDBFactory.prototype.open = orig;
+      return { calls, ms, stores: db.objectStoreNames.length, trace: S.getOpenTrace().join('\n') };
+    });
+    expect(r.calls).toBe(3);
+    expect(r.ms).toBeLessThan(9000);
+    expect(r.stores).toBe(4);
+    expect(r.trace).toMatch(/open#1 start secure=true framed=false/);
+    expect(r.trace).toMatch(/open#2 silent/);
+    expect(r.trace).toMatch(/open#3 success/);
+  });
+
+  // ---- one 10 s budget for all attempts (the controller wraps the open in 12 s) ----
+  test('(i1) attempt 1 silent, attempt 2 blocked -> BLOCKED within the 10 s budget (not ~13 s)', async ({ context }) => {
+    test.setTimeout(30_000);
+    const { page } = await openStoragePage(context);
+    const r = await page.evaluate(async () => {
+      const orig = IDBFactory.prototype.open; let calls = 0;
+      IDBFactory.prototype.open = function () {
+        calls++;
+        if (calls === 1) return {};                                   // silent
+        const fake = {}; setTimeout(() => fake.onblocked?.(), 50); return fake;   // blocked, never answers
+      };
+      const S = await import('/js/storage/db.js?budgetblocked');
+      const t = performance.now();
+      const code = await S.getDB().then(() => 'resolved', (e) => e.code);
+      IDBFactory.prototype.open = orig;
+      return { code, calls, ms: performance.now() - t };
+    });
+    expect(r.code).toBe('BLOCKED');
+    expect(r.calls).toBe(2);
+    expect(r.ms).toBeLessThan(10500);
+  });
+
+  test('(i2) three silent attempts -> OPEN_TIMEOUT after exactly 3 calls within the 10 s budget', async ({ context }) => {
+    test.setTimeout(30_000);
+    const { page } = await openStoragePage(context);
+    const r = await page.evaluate(async () => {
+      const orig = IDBFactory.prototype.open; let calls = 0;
+      IDBFactory.prototype.open = function () { calls++; return {}; };
+      const S = await import('/js/storage/db.js?budgetsilent');
+      const t = performance.now();
+      const e = await S.getDB().then(() => null, (x) => ({ code: x.code, cm: x.cause?.message }));
+      IDBFactory.prototype.open = orig;
+      return { e, calls, ms: performance.now() - t };
+    });
+    expect(r.e.code).toBe('OPEN_TIMEOUT');
+    expect(r.e.cm).toMatch(/after 3 attempts/);
+    expect(r.calls).toBe(3);
+    expect(r.ms).toBeLessThan(10500);
+  });
+
+  test('(i3) a getDB() that resolves after closeDB() closes its own connection, gets ABORT with openAborted, and does not become the shared one', async ({ context }) => {
+    const { page } = await openStoragePage(context);
+    const r = await page.evaluate(async () => {
+      const S = await import('/js/storage/db.js?generation');
+      const origClose = IDBDatabase.prototype.close; const closed = [];
+      IDBDatabase.prototype.close = function () { closed.push(this); return origClose.call(this); };
+      const origOpen = IDBFactory.prototype.open; let aborted = null;
+      IDBFactory.prototype.open = function (...a) { const q = origOpen.apply(this, a); if (!aborted) { aborted = q; q.addEventListener('success', () => { aborted = q.result; }, { once: true }); } return q; };
+      const pending = S.getDB().then(() => 'resolved', (e) => ({ code: e.code, flag: e.openAborted }));
+      S.closeDB();                                                    // before the open finished
+      const first = await pending;
+      const fresh = await S.getDB();                                  // a later getDB opens a new, usable connection
+      IDBDatabase.prototype.close = origClose; IDBFactory.prototype.open = origOpen;
+      return { first, abortedClosed: closed.includes(aborted), freshClosed: closed.includes(fresh), usable: !!fresh.transaction('settings').objectStore('settings') };
+    });
+    expect(r.first).toEqual({ code: 'ABORT', flag: true });
+    expect(r.abortedClosed).toBe(true);                               // the aborted connection itself was closed
+    expect(r.freshClosed).toBe(false);
+    expect(r.usable).toBe(true);
+  });
+
+  test('(i4) attempt 2 upgrading, then a late UnknownError at ~9.5 s: no attempt 3, the open still ends by 10.5 s', async ({ context }) => {
+    test.setTimeout(30_000);
+    const { page } = await openStoragePage(context);
+    const r = await page.evaluate(async () => {
+      const orig = IDBFactory.prototype.open; let calls = 0;
+      IDBFactory.prototype.open = function () {
+        calls++; const fake = {};
+        if (calls === 1) return fake;                                 // silent -> abandoned at 3 s
+        if (calls === 2) {                                            // progress, then connection lost late
+          setTimeout(() => fake.onupgradeneeded?.({ oldVersion: 1 }), 50);
+          setTimeout(() => { Object.defineProperty(fake, 'error', { value: new DOMException('Connection to Indexed Database server lost', 'UnknownError') }); fake.onerror?.({}); }, 6200);
+          return fake;
+        }
+        setTimeout(() => fake.onblocked?.(), 50); return fake;        // attempt 3 would be blocked (and overrun)
+      };
+      const S = await import('/js/storage/db.js?lateunknown');
+      const t = performance.now();
+      const e = await S.getDB().then(() => null, (x) => ({ code: x.code, cn: x.cause?.name }));
+      IDBFactory.prototype.open = orig;
+      return { e, calls, ms: performance.now() - t };
+    });
+    expect(r.calls).toBe(2);
+    expect(r.e.code).toBe('UNAVAILABLE');
+    expect(r.ms).toBeLessThan(10500);
+  });
+
+  test('(i5) hung open, closeDB(), getDB() at once: old caller ABORT + openAborted, no error event, new connection resolves', async ({ context }) => {
+    test.setTimeout(30_000);
+    const { page } = await openStoragePage(context);
+    const r = await page.evaluate(async () => {
+      const orig = IDBFactory.prototype.open; let calls = 0;
+      IDBFactory.prototype.open = function (...a) { calls++; return calls === 1 ? {} : orig.apply(this, a); };
+      const S = await import('/js/storage/db.js?concurrent');
+      const events = []; S.onDbEvent((e) => events.push(e.type));
+      const old = S.getDB().then(() => 'resolved', (e) => ({ code: e.code, flag: e.openAborted, causeCode: e.cause?.code }));
+      S.closeDB();
+      const fresh = S.getDB().then((db) => [...db.objectStoreNames].length, (e) => e.code);
+      const res = { old: await old, fresh: await fresh, events: events.filter((t) => t === 'error') };
+      IDBFactory.prototype.open = orig;
+      return res;
+    });
+    expect(r.old).toMatchObject({ code: 'ABORT', flag: true, causeCode: 'OPEN_TIMEOUT' });
+    expect(r.events).toEqual([]);
+    expect(r.fresh).toBe(4);
+  });
+
+  test('(i6) a timeout after upgradeneeded says "upgrade did not finish" with the total time', async ({ context }) => {
+    test.setTimeout(30_000);
+    const { page } = await openStoragePage(context);
+    const r = await page.evaluate(async () => {
+      const orig = IDBFactory.prototype.open; let calls = 0;
+      IDBFactory.prototype.open = function () { calls++; const f = {}; if (calls === 1) setTimeout(() => f.onupgradeneeded?.({ oldVersion: 1 }), 50); return f; };
+      const S = await import('/js/storage/db.js?upgradetimeout');
+      const e = await S.getDB().then(() => null, (x) => ({ code: x.code, cm: x.cause?.message }));
+      IDBFactory.prototype.open = orig;
+      return e;
+    });
+    expect(r.code).toBe('OPEN_TIMEOUT');
+    expect(r.cm).toMatch(/upgrade did not finish in 10\d{3} ms/);
   });
 });

@@ -310,6 +310,7 @@ Sections, in this order (least to most destructive):
    - Button **Restart engine** → `engine-restarting` → `engine-restarted`. Explanation: "Fixes a stuck or slow color engine. Your saved palettes are not touched."
 2. **Library** (`#repair-library`)
    - "12 palettes saved in this browser." Button **Export library** (same as `#btn-export`, JSON without previews). Explanation: "Makes a backup file you can import later."
+   - **Safari note** (`#repair-safari`, section 4.2). Hidden unless the library error is visible.
 3. **Storage** (`#repair-storage`)
    - Used: "Using 4.8 MB of 2.0 GB" (`navigator.storage.estimate()`, approximate; say "about").
    - Persistence (`navigator.storage.persisted()`):
@@ -338,6 +339,42 @@ Initial focus: the Restart engine button, or in the `repair` state the Export li
 >    saved palettes for this site. Export first if you can.
 >
 > Your library lives only in this browser on this device. No copy exists on a server.
+
+### 4.2 Safari note: "The library can't open" in Safari on a Mac (added 2026-12-05, fallback if the code fix does not hold)
+
+**Where it lives (decision).** A separate note, **not** a step in 4.1. Reasons: (1) it only applies to one browser and one error, so it should not
+lengthen the 7 steps everyone reads; (2) 4.1 is mirrored word for word on How it works and checked by a test, and a separate block leaves that
+test and the 7-step list untouched; (3) a person with the error sees the fix next to Export library, not hidden in a closed "Need more help?" disclosure.
+Step 7 "Still stuck?" is unchanged (it is Chrome-only and destructive; this note is neither).
+
+**Repair sheet.** Markup: `div.callout#repair-safari[role=group][aria-labelledby=repair-safari-title]` (it reuses the callout look), inside section 2
+(Library), after the Export library explanation and **outside** `#repair-help-body` (the parity test reads the first and last `p` of that element).
+The title is `p#repair-safari-title` with a `strong` inside (the id is on the `p`), followed by the intro `p` and an `ol.step-list` with 3 `li`.
+The `hidden` attribute sits on `#repair-safari` itself and is derived from the banner state: it is not hidden only when `#banner-db` has
+`data-state` `db-open-failed` or `repair` (the library can't open). It stays hidden for `db-blocked`, `db-outdated` or `db-version-error`.
+No browser sniffing: the title names the browser, so other browsers can skip it. Not announced separately (the banner already announces the error).
+Inside the dialog the title is a `p` with `strong`, not a heading, so the sheet's heading order stays unchanged. In the Repair sheet both lists
+(the recovery help list and the Safari list) have `class="step-list"`.
+
+**How it works.** Always visible (static HTML). The Safari block goes **last in section 6**, after the "Open the app" link `p`, so the general link
+paragraph does not fall under the Safari subsection: `h3#safari`, one intro `p`, one `ol.step-list` with 3 `li`. Same words as the Repair note.
+
+**Copy (final).** Menu path is Apple's wording: Safari → Settings… → Privacy → “Prevent cross-site tracking”.
+
+> **If the library can’t open in Safari** (title)
+> This can happen in Safari on a Mac. Try these in order. (intro)
+> 1. **Reload the page.** Then check the library again.
+> 2. **Export what you can.** Choose Export library in Repair. This makes a backup file.
+> 3. **Test one setting, only if you want to.** Choose Safari → Settings… → Privacy, untick “Prevent cross-site tracking” and reload the page. If the
+>    library opens, that setting was the cause. Tick it again afterward, because it protects your privacy on every website.
+
+Rules: presented as an optional, temporary test and never as a recommendation (the setting protects every site, so the note says to turn it back on).
+Reload and Export come first. No "we". Title and step leads follow section 5 (sentence case, full sentences end with a period). On How it works the steps
+say "Choose Export library in Repair", the same words, because the page is outside the app. The privacy line stays true: nothing leaves the device
+either way. Unverified: no WebKit here, so the cause and the menu names are from the owner's report and Apple's Safari Settings wording; Vera or the
+owner should confirm on a real Mac.
+
+**Constants for `copy.js`:** `SAFARI_TITLE`, `SAFARI_INTRO`, `SAFARI_STEPS` (array of `[bold lead, text]`, as `RECOVER_STEPS`).
 
 ## 5. Copy guidelines
 
@@ -447,7 +484,7 @@ differ, this section wins.
 | 3 | OpenCV.js section, with its Lab sub-section | `h2`, 2 `p`, `ol.step-list` (4 `li`), 1 `p` note, `h3`, 1 `p` | `#opencv`, `#kmeans` (on step 2 `li`), `#lab` |
 | 4 | WebAssembly section, with 2 sub-sections | `h2`, 2 `p`, `h3` + `p`, `h3` + `p` | `#wasm`, `#worker`, `#memory` |
 | 5 | IndexedDB section: what is saved, "What this means for you" callout, updates | `h2`, 2 `p`, `aside.callout`, `h3` + 2 `p` | `#indexeddb`, `#privacy` (on the `aside`), `#privacy-title` (its `h3`), `#updates` |
-| 6 | When something goes wrong | `h2`, bold intro `p`, `ol.step-list` (7 `li`), outro `p`, link `p` | `#recover` |
+| 6 | When something goes wrong | `h2`, bold intro `p`, `ol.step-list` (7 `li`), outro `p`, link `p`, then the Safari block (`h3`, `p`, `ol.step-list` with 3 `li`) | `#recover` |
 | 7 | Where it runs | `h2`, 1 `p` | `#where` |
 | 8 | Accessibility | `h2`, 1 `p` | `#a11y` |
 | 9 | Credits | `h2`, 1 `p` | `#credits` |
@@ -520,6 +557,8 @@ Copy section 4.1 word for word (it is also `RECOVER_INTRO`, `RECOVER_STEPS` and 
 - Steps: `ol.step-list` with the 7 steps from 4.1; the bold part of each step is its `strong`.
 - Outro: `p` with the last line of 4.1.
 - Link `p`: **Open the app** (link to `/`) and choose Repair (the wrench button at the top) to restart the engine, export your library or reset app data.
+- Safari block (4.2), **last in the section, after the link `p`**: `h3#safari` (title), `p` (intro), `ol.step-list` with 3 `li` (bold lead in `strong`).
+  Same words as 4.2; this block is not part of the 4.1 parity check.
 
 **7. Where it runs** (`h2#where`): Where it runs
 - `p`: The app is a small set of ordinary files published on Netlify. Netlify only hands those files to your browser. It never sees your photos, because all the color work happens on your device. The site sets strict security rules and loads nothing from other companies’ servers while you use it.
@@ -546,7 +585,7 @@ previews (3.5).
 ### 7.3 Accessibility and states for this page
 
 - **Headings:** one `h1`, then 7 `h2` in the order above, then `h3` under the section they belong to: `#lab` under `#opencv`; `#worker` and `#memory` under
-  `#wasm`; `#privacy-title` and `#updates` under `#indexeddb` (5 `h3`). No level is skipped.
+  `#wasm`; `#privacy-title` and `#updates` under `#indexeddb`; `#safari` under `#recover` (6 `h3`). No level is skipped.
 - **Names:** `ol.journey` has `aria-label="The journey of one photo"` and `role="list"` (list styles are removed). `aside.callout#privacy` is named by its `h3`
   through `aria-labelledby="privacy-title"`. The callout `ul` has `role="list"`. The closing `nav` has `aria-label="Where to next"`. `ol.step-list` keeps native
   numbers and needs no role. The back link and toolbar are as on the other content pages.
@@ -575,7 +614,8 @@ previews (3.5).
 | Order inside `main#page-how` | `.page__back`, `h1`, `.page__lede`, `.page__intro`, `ol.journey`, then the `h2` sections |
 | `ol.journey li.journey__step` | 4, with `role=list` and the `aria-label` above |
 | `h2` ids in order | `opencv`, `wasm`, `indexeddb`, `recover`, `where`, `a11y`, `credits` (7) |
-| `h3` ids | `lab`, `worker`, `memory`, `privacy-title`, `updates` (5) |
+| `h3` ids | `lab`, `worker`, `memory`, `privacy-title`, `updates`, `safari` (6) |
+| Safari block | Last in section 6, after the link paragraph: `h3#safari`, `p`, `ol.step-list` with 3 `li`. Text equals `SAFARI_*` in `copy.js` and 4.2. In the app, `#repair-safari` (`div.callout[role=group]`, title `p#repair-safari-title`) has `hidden` on itself unless `#banner-db` is `db-open-failed` or `repair`, and is outside `#repair-help-body`. Both Repair lists have `class="step-list"` |
 | Other ids that must exist | `kmeans` (a `li` in the OpenCV `ol.step-list`), `privacy` (on `aside.callout`). `what` must not exist |
 | The first `ol.step-list` (between `#opencv` and `#wasm`) | 4 `li` (OpenCV steps), the second `li` has `id="kmeans"` |
 | `#recover` list | 7 `ol.step-list > li`. Intro, steps and outro equal `#repair-help` (whitespace normalized) and 4.1 |
