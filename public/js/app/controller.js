@@ -6,7 +6,7 @@ import { go, registerRoute, currentHash } from './nav.js';
 import { client, restartEngine } from './engine.js';
 import { TIMEOUTS, LIMITS, DEFAULT_SETTINGS, OPENCV_VERSION, extractTimeoutFor, clampK } from './config.js';
 import { withTimeout } from './async.js';
-import { dbCall, dbStatusFor, flags } from './db-guard.js';
+import { dbCall, dbErrorState, flags } from './db-guard.js';
 import * as library from './library.js';
 import * as panels from './panels.js';
 import { copyText } from './clipboard.js';
@@ -375,7 +375,7 @@ async function initDb() {
     if (store.get().view === 'library' || store.get().library.status !== 'ready') library.loadLibrary();
   } catch (e) {
     console.warn('library open failed', e);
-    if (store.get().db.status !== 'outdated') store.set({ db: { status: dbStatusFor(e), message: e?.message } });
+    if (store.get().db.status !== 'outdated') store.set({ db: dbErrorState(e) });
     store.set({ library: { ...store.get().library, status: 'error', items: [], total: 0 } });
   }
 }
@@ -399,9 +399,9 @@ function onDb(ev) {
   }
   if (flags.resetting) return;
   const st = store.get().db.status;
-  if (ev.type === 'blocked' && (st === 'opening' || st === 'blocked' || st === 'failed')) store.set({ db: { status: 'blocked' } });
-  else if (ev.type === 'versionchange') store.set({ db: { status: 'outdated' } });
-  else if (ev.type === 'closed' && ev.reason === 'abnormal' && st === 'ready') store.set({ db: { status: 'failed' } });
+  if (ev.type === 'blocked' && (st === 'opening' || st === 'blocked' || st === 'failed')) store.set({ db: { ...store.get().db, status: 'blocked' } });
+  else if (ev.type === 'versionchange') store.set({ db: { ...store.get().db, status: 'outdated' } });
+  else if (ev.type === 'closed' && ev.reason === 'abnormal' && st === 'ready') store.set({ db: { ...store.get().db, status: 'failed' } });
 }
 
 // =================================================================== library actions + sheets

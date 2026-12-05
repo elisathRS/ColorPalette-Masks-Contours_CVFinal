@@ -5,7 +5,7 @@ import {
 } from '../storage/index.js';
 import { store } from './state.js';
 import { TIMEOUTS, LIMITS } from './config.js';
-import { dbCall } from './db-guard.js';
+import { dbCall, dbErrorState } from './db-guard.js';
 import { withTimeout } from './async.js';
 import { announce } from '../ui/announce.js';
 import { showToast, toastActionButton, closeToast } from '../ui/toast.js';
@@ -52,7 +52,7 @@ export async function loadLibrary({ append = false } = {}) {
     setLib({ status: 'ready', items: append ? [...cur.items, ...added] : added, total });
   } catch (e) {
     console.warn('library load failed', e);
-    if (store.get().db.status === 'ready' && e?.code !== 'VERSION') store.set({ db: { status: 'failed', message: e.message } });
+    if (store.get().db.status === 'ready' && e?.code !== 'VERSION') store.set({ db: { ...dbErrorState(e), status: 'failed' } });
     setLib({ status: 'error', items: [], total: 0 });
   }
 }
