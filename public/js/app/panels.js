@@ -212,6 +212,7 @@ export function initRepair() {
     catch { feedback(msg, COPY.exportError, 'error'); }
   });
   $('btn-open-reset').addEventListener('click', (e) => openReset({ opener: e.currentTarget }));
+  $('btn-footer-reset').addEventListener('click', (e) => openReset({ opener: e.currentTarget }));
   $('btn-copy-details').addEventListener('click', async () => {
     const ok = await copyText($('repair-details-list').dataset.text || '');
     if (ok) feedback($('repair-details-message'), COPY.copiedDetails); else feedback($('repair-details-message'), COPY.copyError, 'error');
@@ -232,9 +233,8 @@ let resetCtx = { count: 0, mode: 'confirm', onDone: null };
 
 let resetStepAnnounce = false;
 function setResetStep(step) {
-  const dlg = $('dialog-reset'), n = resetCtx.count;
+  const dlg = $('dialog-reset');
   dlg.dataset.step = String(step);
-  const known = n != null;
   $('reset-title').textContent = step === 1 ? COPY.reset1Title : COPY.reset2Title();
   $('reset-body').textContent = step === 1 ? COPY.reset1Body() : COPY.reset2Body;
   $('reset-message').hidden = true;
@@ -253,6 +253,28 @@ export function initReset() {
   const dlg = $('dialog-reset');
   setupDialog(dlg, { backdropClose: false });
   dlg.addEventListener('cancel', (e) => { if (flags.resetting) e.preventDefault(); });   // Esc does nothing while deleting
+  dlg.addEventListener('close', () => {                   // runs after setupDialog's focus restore: never leave focus on body
+    // Check one frame later: at 'close' time focus can still point at a button inside the now-closed dialog or sheet.
+    requestAnimationFrame(() => {
+      const a = document.activeElement;
+      const visible = (el) => el.checkVisibility
+        ? el.checkVisibility({ checkVisibilityCSS: true, visibilityProperty: true })
+        : !!(el.offsetParent || el.getClientRects().length);
+      const stranded = !a || a === document.body || !!a.closest('dialog:not([open])') || !visible(a);
+      if (!stranded) return;
+      const footerBtn = document.getElementById('btn-footer-reset');
+      const candidates = [
+        resetCtx.opener === footerBtn && footerBtn?.isConnected && visible(footerBtn) ? footerBtn : null,
+        document.querySelector('.view:not([hidden]) h1'),
+        document.getElementById('main'),   // last resort when no view is visible (tabindex="-1" in index.html); otherwise focus stays where it is
+      ];
+      for (const el of candidates) {
+        if (!el) continue;
+        el.focus();
+        if (document.activeElement === el) break;   // focus() silently does nothing on hidden elements: try the next one
+      }
+    });
+  });
   $('btn-reset-cancel').addEventListener('click', () => closeDialog(dlg));
   $('btn-reset-export').addEventListener('click', async () => {
     try { await exportNow({ quiet: true }); resetMessage(COPY.exportedContinue, { state: 'ok' }); $('btn-reset-continue').focus(); } catch { resetMessage(COPY.exportError); }
@@ -269,7 +291,7 @@ export function initReset() {
       await withTimeout(resetLibrary({ deleteDb: true }), TIMEOUTS.resetMs + 1000, 'RESET_TIMEOUT');
       try { await withTimeout(getDB(), TIMEOUTS.dbOpenMs, 'DB_OPEN_TIMEOUT'); } catch { /* reopened lazily by the next call */ }
       flags.resetting = false;
-      closeDialog(dlg);                                  // focus returns to the button that opened it (Settings or Repair)
+      closeDialog(dlg);                                  // focus returns to the button that opened it (Settings, Repair or the footer button)
       resetCtx.onDone?.(); fillSettings(store.get().settings); if (repairOpen) refreshRepair();
       showToast({ text: COPY.resetDone, ms: TIMEOUTS.toastLongMs });
       announce(COPY.resetDone);
@@ -285,11 +307,9 @@ export function initReset() {
   });
 }
 
-/** Fresh, unfiltered count; null (unknown, e.g. in the repair state) gives the generic wording. */
-export async function openReset({ opener, count, onDone } = {}) {
-  let n = count;
-  if (n === undefined) { try { n = await dbCall(() => countPalettes(), TIMEOUTS.dbListMs, 'LIST_TIMEOUT'); } catch { n = null; } }
-  resetCtx = { count: n, mode: 'confirm', onDone: onDone || resetCtx.onDone };
+/** Opens at once, never waiting on the library (it may be blocked or broken). No reset copy uses the count, so it stays null unless passed. */
+export function openReset({ opener, count = null, onDone } = {}) {
+  resetCtx = { count, mode: 'confirm', onDone: onDone || resetCtx.onDone, opener: opener || null };
   resetStepAnnounce = false;
   setResetStep(1);
   openDialog($('dialog-reset'), { opener, focusTarget: '#btn-reset-export' });
