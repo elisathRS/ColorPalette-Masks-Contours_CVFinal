@@ -4,6 +4,8 @@ Upload a photo, or take one with your webcam, and get its main colors as a palet
 
 Everything runs in the browser. The k-means clustering uses OpenCV.js 4.13.0 (OpenCV compiled to WebAssembly) inside a Web Worker. There is no server, no account, no API key and no build step.
 
+> Status: not deployed yet. The Netlify steps in section 4 are ready to follow.
+
 ## 1. What it does
 
 1. **Photo or webcam.** Choose a file (or drag one in), or capture one frame from the camera.
