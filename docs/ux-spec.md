@@ -1102,20 +1102,25 @@ Markup: `h2#techniques`, one `p` intro, then three `h3` each followed by 3 `p` (
 
 **`h3#technique-kmeans`: Color segmentation: sorting the photo into color piles**
 - `p`: Every tiny dot of the photo, called a pixel, joins the pile of dots with the most similar color. The method is called k-means, and “k” is the number of piles. Each pile gives one palette color: the average of its dots. [Link: “See the four steps” to `#kmeans`.]
-- `p`: The app writes each color as a HEX code and RGB numbers and measures how much of the photo its pile covers.
+- `p`: The app writes each color as a HEX code and RGB numbers and measures how much of the photo its pile covers. Two piles that come out as the same HEX code are shown as one color.
 - `p`: **For you:** this is your shopping list: the main colors of the photo, biggest first, with the share each one covers. A color with a large share is one to buy more of.
 
 **`h3#technique-masks`: Masks and morphology: finding the patches of one color**
-- `p`: A mask is a black-and-white copy of the photo: white where the dots belong to one chosen color, black everywhere else. Real fabric has speckles from texture and stitching, so the mask has stray white dots and tiny holes. Morphology cleans that up. Opening is one such step: it shrinks every white shape a little, which removes the specks, then grows what is left back to its size.
-- `p`: Connected components then looks at the clean mask and groups white dots that touch into one patch each. Each patch is one area of the photo closest to a color; the app calls them areas. The app counts them and measures each one.
+- `p`: A mask is a black-and-white copy of the photo: white where the dots belong to one chosen color, black everywhere else. Real fabric has texture and stitching, so the mask has stray white specks and thin white lines. Morphology cleans that up. The app uses one step called opening: it shrinks every white shape a little, which removes specks and lines less than three dots wide, then grows what is left back to about its size.
+- `p`: Connected components then looks at the clean mask and groups white dots that touch, even only at a corner, into one patch each. Each patch is one area of the photo closest to a color; the app calls them areas. The app ignores patches smaller than half a percent of the photo, then counts and measures up to the 12 largest.
 - `p`: **For you:** this tells you how many patches a color forms and how big each is, with fabric texture ignored. Three small patches and one large patch call for different amounts of fabric.
 
 **`h3#technique-contours`: Contours: tracing the edge of each patch**
-- `p`: A contour is the line around the edge of a patch. `findContours` follows that edge in the mask. `arcLength` measures how long the line is. `approxPolyDP` then simplifies the line to a few straight sides, so a wobbly edge becomes a clean outline.
-- `p`: The app draws these outlines on your photo when you choose Show in photo, and numbers each patch.
+- `p`: A contour is the line around the outer edge of a patch. `findContours` follows that edge in the cleaned mask; holes inside a patch are not traced. `arcLength` measures how long the line is, and the app uses that length to decide how closely the next step must follow the edge. `approxPolyDP` then replaces the jagged, dot-by-dot edge with straight sides, at most 200 corners, so the outline stays clean but true to the shape.
+- `p`: The app draws these outlines on your photo when you choose Show in photo, and numbers them, largest first, up to 9.
 - `p`: **For you:** you see where each color sits, so you can check that the patches match the quilt you have in mind before you buy.
 
-**Facts to confirm before Loom pastes this (Iris, via Atlas):** (a) opening is the morphology step used, with the kernel size not stated on the page; (b) `arcLength` feeds the simplification tolerance of `approxPolyDP` (the usual use) and is not used for anything else shown to the user; (c) outlines come from `findContours` on the opened mask. If any differs, Iris corrects the sentence, Wren edits the copy. The page must describe what the code does, nothing more.
+**Facts checked by Iris (round 2, applied above):** opening removes specks and lines under three dots wide and does not fill holes; patches under 0.5% of the photo are ignored and up to 12 are counted; corners touch (8-connected); `findContours` traces outer edges only; `arcLength` sets the `approxPolyDP` tolerance, with at most 200 corners; outlines are numbered largest first, up to 9. The page must describe what the code does, nothing more.
+
+**Journey tile 1 (how-it-works.html, `li.journey__step` "Your photo"), new `journey__text`** (replaces "From a file or the camera, shrunk to 200 pixels."; 12 words or fewer is waived here, one tile may wrap):
+> From a file or the camera, shrunk to 200 pixels on its long side (you can choose 150 to 400).
+
+Section 7.2 row 1 and the 7.4 fact check ("200 pixels") stay true. Loom updates the tile and the 7.2 table text to match.
 
 **Glossary exception:** section 5 and section 10 keep "mask", "contour", "pixel", "k-means" out of **app** copy. How it works is the page that explains these words on purpose, as it already does for k-means and Lab. They appear only here, never in the app UI.
 
