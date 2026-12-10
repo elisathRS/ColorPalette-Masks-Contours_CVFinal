@@ -255,25 +255,69 @@ function run() {
     const fb = rf.regions[nearest(rf.colors, BROWN).i];
     check(fb.length === 1 && fb[0].area >= 0.98 * W * H && fb[0].points.length === 0, `near-full background (${fb[0] && fb[0].area} px) is a frame: points []`);
   }
-  // Tiny edge strips (Forge stress run): approxPolyDP gives 2 vertices (e.g. bbox [66,0,10,2] -> [66,0,75,1]).
-  // Every non-frame outline must have ≥ 4 vertices; < 4 falls back to the bbox rectangle.
+  // Tiny edge strips (Forge stress run): with the old eps = max(1, 0.5 %·perimeter), approxPolyDP gave 2 vertices
+  // (bbox [66,0,10,2] -> [66,0,75,1]). Every non-frame outline must have ≥ 4 vertices; < 4 falls back to the bbox rectangle.
   {
     const E = canvas(W, H, BROWN);
     const strips = [[66, 0, 10, 2], [0, 40, 2, 10], [120, 148, 12, 2], [198, 90, 2, 6], [30, 0, 5, 2]];
     for (const [x, y, sw, sh] of strips) E.rect(x, y, sw, sh, ORANGE);
-    const re = extractPalette(E.px, W, H, { k: 2, colorSpace: 'rgb', regions: true, regionMinShare: 0 });
-    const eo = re.regions[nearest(re.colors, ORANGE).i];
+    const corners = ([x, y, w, h]) => [`${x},${y}`, `${x + w - 1},${y}`, `${x + w - 1},${y + h - 1}`, `${x},${y + h - 1}`].sort().join(' ');
+    const ptsSet = (p) => { const a = []; for (let i = 0; i < p.length; i += 2) a.push(`${p[i]},${p[i + 1]}`); return a.sort().join(' '); };
     const rectOf = ([x, y, w, h]) => [x, y, x + w - 1, y, x + w - 1, y + h - 1, x, y + h - 1].join();
-    const byBox = new Map(eo.map((g) => [g.bbox.join(), g]));
-    let ok = eo.length === strips.length; const msgs = [];
-    for (const s of strips) {
-      const g = byBox.get(s.join());
-      if (!g || g.area !== s[2] * s[3] || g.points.join() !== rectOf(s)) ok = false;
-      msgs.push(`${s} -> ${g ? '[' + g.points + ']' : 'missing'}`);
+    const runStrips = (label, exact) => {
+      const re = extractPalette(E.px, W, H, { k: 2, colorSpace: 'rgb', regions: true, regionMinShare: 0 });
+      const eo = re.regions[nearest(re.colors, ORANGE).i];
+      const byBox = new Map(eo.map((g) => [g.bbox.join(), g]));
+      let ok = eo.length === strips.length; const msgs = [];
+      for (const s of strips) {
+        const g = byBox.get(s.join());
+        // the polygon is the 4 bbox corners (any winding); via the fallback it is exactly bboxOutline's order
+        if (!g || g.area !== s[2] * s[3] || g.points.length !== 8 || (exact ? g.points.join() !== rectOf(s) : ptsSet(g.points) !== corners(s))) ok = false;
+        msgs.push(`${s} -> ${g ? '[' + g.points + ']' : 'missing'}`);
+      }
+      check(ok, `${label}: thin edge strips (regionMinShare 0) have the 4 bbox corners as outline: ${msgs.join('; ')}`);
+      check(re.regions.flat().every((g) => g.points.length === 0 || (g.points.length >= 8 && g.points.length % 2 === 0)),
+        `${label}: every outline is [] (frame) or has ≥ 4 vertices`);
+    };
+    runStrips('capped eps', false);
+    // Force the < 4-vertex case (eps ×20 collapses a 2-px strip to a segment) so the bbox fallback stays covered.
+    const realApprox = cv.approxPolyDP;
+    let collapsed = 0;
+    cv.approxPolyDP = function (src, dst, eps, closed) { realApprox.call(this, src, dst, eps * 20, closed); if (dst.rows < 4) collapsed++; };
+    try { runStrips('forced collapse -> bbox fallback', true); } finally { cv.approxPolyDP = realApprox; }
+    check(collapsed >= strips.length, `the forced run really produced < 4-vertex simplifications (${collapsed})`);
+  }
+  // Outline fidelity (Sable's review: orange fringe outside the outline). Every boundary pixel of the OPENED disc mask (what
+  // the polygon traces) lies within 1 label px of the simplified polygon. The old eps (max(1, 0.5 %·perimeter)) gave 1.015 px at r=45.
+  {
+    const segD = (px, py, ax, ay, bx, by) => {
+      const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+      const t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0;
+      return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+    };
+    const polyD = (x, y, p) => { let d = Infinity; const n = p.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; d = Math.min(d, segD(x, y, p[2 * i], p[2 * i + 1], p[2 * j], p[2 * j + 1])); } return d; };
+    let ok = true; const msgs = [];
+    for (const r of [45, 30, 22, 14, 8]) {
+      const D = canvas(W, H, BROWN); D.disc(100, 75, r, ORANGE);
+      const rr = extractPalette(D.px, W, H, { k: 2, colorSpace: 'rgb', regions: true, regionMinShare: 0 });
+      const oi = nearest(rr.colors, ORANGE).i, g = rr.regions[oi][0];
+      // rebuild the opened mask exactly as the pipeline does
+      const m = new cv.Mat(H, W, cv.CV_8UC1), o = new cv.Mat(), k = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(3, 3));
+      let O;
+      try {
+        const d = m.data; for (let i = 0; i < W * H; i++) d[i] = rr.labelMap[i] === oi ? 255 : 0;
+        cv.morphologyEx(m, o, cv.MORPH_OPEN, k, new cv.Point(-1, -1), 1, cv.BORDER_CONSTANT, cv.morphologyDefaultBorderValue());
+        O = o.data.slice();
+      } finally { m.delete(); o.delete(); k.delete(); }
+      const on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && O[y * W + x] > 0;
+      let mx = 0, nb = 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (on(x, y) && (!on(x + 1, y) || !on(x - 1, y) || !on(x, y + 1) || !on(x, y - 1))) { nb++; mx = Math.max(mx, polyD(x, y, g.points)); }
+      }
+      if (!g || mx > 1 || nb < 8) ok = false;
+      msgs.push(`r=${r}: ${g.points.length / 2} pts, max ${mx.toFixed(3)} px over ${nb} boundary px`);
     }
-    check(ok, `thin edge strips (regionMinShare 0) get their 4-corner bbox outline: ${msgs.join('; ')}`);
-    check(re.regions.flat().every((g) => g.points.length === 0 || (g.points.length >= 8 && g.points.length % 2 === 0)),
-      'every outline is [] (frame) or has ≥ 4 vertices');
+    check(ok, `disc outlines hug the pixels: every opened-boundary pixel within 1 label px of the polygon (${msgs.join('; ')})`);
   }
   // bad params
   {

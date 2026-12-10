@@ -161,11 +161,15 @@
 
   /**
    * approxPolyDP with a growing epsilon until the outer contour has ≤ maxPts vertices.
-   * Starts at 0.5 % of the perimeter (min 1 px), doubles each round. Returns a plain [x0,y0,x1,y1,...].
+   * Starts at min(0.5 % of the perimeter, MAX_START_EPS) and doubles each round only while the 200-point cap is exceeded.
+   * Returns a plain [x0,y0,x1,y1,...].
+   * The cap matters: approxPolyDP keeps every contour point within eps of the polygon, and the old max(1, 0.5 %·perimeter)
+   * turned a 45 px disc into a 16-gon whose chords cut up to 1.0 label px (3–4 CSS px on screen) inside the arc (Sable's review).
    */
+  const MAX_START_EPS = 0.75; // label px
   function simplifyContour(cnt, maxPts) {
     const perimeter = cv.arcLength(cnt, true);
-    let eps = Math.max(1, perimeter * 0.005);
+    let eps = Math.min(perimeter * 0.005, MAX_START_EPS) || MAX_START_EPS; // `||`: never 0 (doubling 0 stays 0)
     for (let round = 0; round < 24; round++) {
       const approx = new cv.Mat();
       try {
