@@ -31,11 +31,11 @@
   "failures": {
     "11-coast-bands": {
       "title": "Sky and clouds came out darker than their true colors",
-      "why": "The top of the photo is darker than the bottom, so the app reported the sky as two darker blues (#4D6F8B and #6189AD) and the white clouds as gray (#AFB2B1, about 5% of the photo, the clouds’ real share). The nearest blue misses the true sky color by 10.7 (the test allows 10) and the gray misses the cloud white by 15.9, because each palette color is the average of the pixels in its group, and shaded pixels pull that average darker. Asking for 10 or 12 colors found the sky in every run but never the clouds, and split the sky and sand into near-duplicate shades."
+      "why": "The top of the photo is in shade, so the app found two darker blues and a gray instead of the sky blue and the cloud white. Each color the app reports is the average of the dots in its pile, and the shaded dots pull that average darker. The app got close on the sky, but not close enough to count it as found, and asking for more colors in Settings did not bring the clouds back."
     },
     "03-gingham": {
       "title": "Shaded red squares counted as a second red",
-      "why": "The photo is darker along the top and left edges, so the app split the red squares into two reds: a brighter #B8282E for the 7 lit squares and a darker #972327 for the 5 shaded ones. Show in photo counts only the red closest to the true red, so it found 7 or 8 squares instead of 12. Counting both reds together gives 12 squares in all 5 runs, so the cleanup step and the grouping of touching squares were not the cause; asking for 12 colors made it worse (6 squares)."
+      "why": "The photo is darker along the top and left edges, so the app split the red squares into two reds: a brighter one for the 7 lit squares and a darker one for the 5 shaded squares. Show in photo counts only one of those reds, so it found 7 or 8 squares instead of 12. Counting both reds together gives all 12."
     }
   }
 }
