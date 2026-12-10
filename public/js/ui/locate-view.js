@@ -38,7 +38,7 @@ function dimColor() {
 
 function clearOverlay() {
   const c = $('locate-overlay'), svg = $('locate-outline'), b = $('locate-badges');
-  c.hidden = true; svg.toggleAttribute('hidden', true); b.hidden = true;   // SVGElement has no .hidden property
+  svg.toggleAttribute('hidden', true); b.hidden = true;   // SVGElement has no .hidden property. The canvas stays displayed: data-mask fades it (CSS)
   $('result-stage').dataset.mask = 'off';
   clear(svg); clear(b);
   memo.model = undefined;
@@ -52,8 +52,7 @@ function drawOverlay(model, a, index) {
   if (selected > 0) {
     if (c.width !== a.width || c.height !== a.height) { c.width = a.width; c.height = a.height; }
     c.getContext('2d').putImageData(new ImageData(data, a.width, a.height), 0, 0);
-    c.hidden = false;
-  } else c.hidden = true;
+  } else c.getContext('2d').clearRect(0, 0, c.width, c.height);   // nothing selected in the map: no dim
   // outlines: all black 4 px casings first, then all white 2 px cores (docs/ui-spec.md 8.3)
   clear(svg); clear(badges);
   svg.setAttribute('viewBox', `0 0 ${a.width} ${a.height}`);
@@ -88,7 +87,10 @@ function buildStatus(box, state, model, colors) {
   const actions = [];
   if (state === 'idle') text.textContent = COPY.locateIdle;
   else if (state === 'unavailable') text.textContent = COPY.locateUnavailable;
-  else if (state === 'preparing') { text.textContent = COPY.locatePreparing; actions.push('clear'); }
+  else if (state === 'preparing') {
+    text.textContent = COPY.locatePreparing; actions.push('clear');
+    chip.append(el('div', { class: 'region-chip__note', 'aria-hidden': 'true' }, el('div', { class: 'progress progress--inline progress--indeterminate' }, el('span', { class: 'progress__bar' }))));   // sits in the note line: no height change
+  }
   else if (state === 'timeout') { text.textContent = COPY.locateTimeout; actions.push('retry', 'clear'); }
   else if (state === 'error') { text.textContent = COPY.locateError; actions.push('retry', 'clear'); }
   else if (state === 'small') {
@@ -97,7 +99,7 @@ function buildStatus(box, state, model, colors) {
     actions.push('clear');
   } else {
     // "3 areas · 14% of the photo" (the spoken text comes from #status and #locate-areas)
-    text.append(COPY.locateAreas(model.count), el('span', { 'aria-hidden': 'true', text: ' · ' }), COPY.locateOfPhoto(formatShare(model.covered)));
+    text.textContent = `${COPY.locateAreas(model.count)} · ${COPY.locateOfPhoto(formatShare(model.covered))}`;   // one plain text node: reads "3 areas · 14% of the photo"
     if (model.capped) chip.append(el('p', { class: 'region-chip__note', text: COPY.locateCapped(model.capped) }));
     if (model.hasScattered) chip.append(el('p', { class: 'region-chip__note', text: COPY.locateScattered }));
     if (LOCATE.hint && model.scattered >= LOCATE.hintMinScatteredOfColor * (colors[model.index]?.share || 1)) chip.append(el('p', { class: 'region-chip__note', text: COPY.locateHint }));
@@ -120,8 +122,8 @@ export function renderLocate(s, a) {
   const r = s.result, box = $('locate-status'), view = $('view-result');
   const loc = s.locate;
   const has = !!(r && r.colors);
-  const unavailable = has && (r.mode === 'saved' || !r.locatable);
-  const state = !has ? null : unavailable ? 'unavailable' : loc.state;
+  const unavailable = has && r.mode === 'saved';          // an unsaved result without a label map shows nothing (no "aren't saved" note)
+  const state = !has || (!unavailable && !r.locatable) ? null : unavailable ? 'unavailable' : loc.state;
   const showing = !unavailable && SHOWING.has(loc.state) && loc.index != null;
   const busy = ['decoding', 'waiting-engine', 'extracting'].includes(s.job.phase);
 

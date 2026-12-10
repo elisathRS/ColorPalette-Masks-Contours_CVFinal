@@ -88,6 +88,9 @@ export function initLocate() {
   const view = $('view-result'), stage = $('result-stage');
   let down = null;
   view.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+  // a click follows pointerup at once; if none did (a drag that ended elsewhere), forget the stale start point
+  view.addEventListener('pointerup', () => setTimeout(() => { down = null; }, 0));
+  view.addEventListener('pointercancel', () => { down = null; });
   view.addEventListener('click', (e) => {
     const moved = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > CLICK_SLOP_PX;
     down = null;
