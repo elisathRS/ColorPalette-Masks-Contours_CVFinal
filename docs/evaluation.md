@@ -127,3 +127,36 @@ The two "gets it wrong and why" images for the rubric must come from the actual 
 - Synthetic: shapes are simple and noise is Gaussian. It tests clustering and region logic under lighting, not JPEG artifacts, lens effects or real fabric weave.
 - 26 images and 100 colors: a change of one color moves the headline by 1 point; do not read differences under 2 to 3 points.
 - Truth colors are paint colors a person would name; a shadowed half of a color is "the same color" here, which is a design choice (see the table above).
+
+## 9. Results and failure analysis
+Scorer run (`tests/eval/score.cjs`, k = 6, Lab, 200 px, 5 runs per image, 26 images): **palette accuracy 93.0 %** (93 of 100 true colors found, macro 93.4 %), **count MAE 0.47**, **76.2 % exact**. Raw numbers: `public/eval/results.json`.
+The two cards on the How it works page follow the ux-spec 11.3.5 rule (worst palette miss, then worst count miss on another image). The texts in `results.json` (`failures[].title`, `failures[].why`) come from the experiments below, run with the real `extractPalette` on the vendored OpenCV.js 4.13.0 (throwaway scripts, not committed; they reuse the scorer's ΔE2000 and the same INTER_AREA shrink to 200 x 150). Where "5 runs" is stated, k-means was run 5 times.
+
+### 9.1 Palette miss: 11-coast-bands (found 3 of 5 in all 5 runs)
+| Question | Result |
+|---|---|
+| Is the cloud white merged with sand or sky? | No. The palette has its own gray cluster #AFB2B1 (5.3 % of pixels, true cloud share 4.75 %). Its pixels are the clouds. It sits in the palette, only darker than the paint. |
+| How far is each miss from the paint? | Sky blue #78AAD7: nearest palette color #6189AD, ΔE2000 10.7 (limit 10). Cloud white #F4F4F2: #AFB2B1, ΔE2000 15.9. |
+| Why darker? | Lightness L* of the paint vs the cluster: sky 67.8 vs 55.5 and 45.4, cloud 96.1 vs 72.3. The photo is shaded toward the top: mean of the top 10 rows of the sky #4B6B87, rows 40 to 50 #638BAF, ΔE2000 12.6 apart. The sea (ΔE 1.4), sand (2.1) and hill (4.1) lie in evenly lit parts and are found. |
+| Does the sky get split? | Yes. At k = 6 the sky is two clusters, #4D6F8B (16 %) and #6189AD (18 %); their pixel-weighted mean #587D9D is ΔE 15.3 from the paint, so merging them would not help. |
+| Does a larger k find them? | Found per run (5 runs each): k = 4, 5, 6: 3 of 5 every run (sky and cloud missed). k = 8: 3, 4, 4, 4, 4. k = 10 and 12: 4 of 5 every run; only the cloud is missed (best cloud color #BBBBBA at k = 12, ΔE 13.2; sky #658EB2 at k = 10, ΔE 9.0). From k = 8 the sand is split too (#F6DFAE, #D9C69B). |
+
+Reading: the cause is the lighting (palette colors are means of lit pixels), not a merge. A larger k finds the sky, not the clouds, and costs near-duplicate shades. This is also a limit of the measure: T = 10 against the base paint (section 5). A person looking at the photo sees the same sky and white cloud.
+The predictions of section 7 were not about this image; it is an ordinary photo situation (shaded sky), as intended.
+
+### 9.2 Count miss: 03-gingham (target red, 12 true squares; app counted 8, 8, 7, 7, 7)
+| Question | Result |
+|---|---|
+| Is the red found as a color? | Yes, ΔE2000 1.0 on average, within the limit in 5 of 5 runs. Palette accuracy for this image is 3 of 3. |
+| Where do the other squares go? | The photo is darker along the top and left. Label map at the 12 square centers (run 1): the 7 lit squares are in #B8282E, the 5 shaded ones (top row but the last, left column) in #972327. The two clusters hold 15 % + 10 % = 24.9 % of the pixels (true red 24.8 %). |
+| Does the opening remove squares? | No. Red mask 8-connectivity at the minimum size (150 px of 30 000): 8 components raw and 8 after the 3 x 3 opening (run 1); the opening only removes specks (17 raw components of any size, 9 after). |
+| Do diagonal touches merge squares (8-connectivity)? | No. 4-connectivity gives the same count (8 and 8 in run 1; 6 and 6 in run 2; 8 and 8 in run 3). |
+| Does another cluster (pink, white) take the lit squares? | No. The pink (#D78B91 to #E4949A) and white clusters are far from red (ΔE2000 26 to 50) and the squares' centers are not in them. |
+| Both reds together? | Union of the two red clusters (ΔE2000 < 12 from the target), opened, 8-connectivity: **12 components in all 5 runs** (4-connectivity: 12 as well). |
+| Does a larger k help? | No. Counts in 5 runs: k = 6: 8, 8, 8, 8, 8 (this separate batch); k = 8: 7, 7, 6, 8, 6; k = 12: 6, 6, 6, 6, 6. More clusters split the red further. |
+
+Reading: the cause is that lighting splits one paint into two clusters and "Show in photo" uses only the nearest one. No fix for the user is verified: the 12 comes from counting two palette colors together, which the app does not offer.
+
+### 9.3 Notes for the next run
+- `tests/eval/score.cjs` writes `results.json` from scratch with "MACHINE NOTE" placeholders. After a re-run, the texts for `failures[].title`, `failures[].why` and `images[].name` must be restored from the git history of `public/eval/results.json` (and rechecked if the picked images change).
+- Counts in 9.2 vary by one between batches (k-means is not seeded): the scorer's 5 runs gave 8, 8, 7, 7, 7; an extra batch of 5 gave 8 in every run. The text says "7 or 8".

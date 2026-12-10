@@ -33,7 +33,7 @@
   "images": [
     {
       "id": "01-ticking-stripes",
-      "name": "Navy and mustard striped fabric",
+      "name": "Ticking stripes",
       "file": "/eval/images/01-ticking-stripes.png",
       "thumb": "/eval/thumbs/01-ticking-stripes.png",
       "width": 360,
@@ -170,7 +170,7 @@
     },
     {
       "id": "02-polka-dots",
-      "name": "Teal fabric with white and coral dots",
+      "name": "Polka dots",
       "file": "/eval/images/02-polka-dots.png",
       "thumb": "/eval/thumbs/02-polka-dots.png",
       "width": 360,
@@ -307,7 +307,7 @@
     },
     {
       "id": "03-gingham",
-      "name": "Red gingham check",
+      "name": "Gingham",
       "file": "/eval/images/03-gingham.png",
       "thumb": "/eval/thumbs/03-gingham.png",
       "width": 360,
@@ -444,7 +444,7 @@
     },
     {
       "id": "04-nine-patch-quilt",
-      "name": "Nine-patch quilt block",
+      "name": "Nine-patch quilt",
       "file": "/eval/images/04-nine-patch-quilt.png",
       "thumb": "/eval/thumbs/04-nine-patch-quilt.png",
       "width": 360,
@@ -595,7 +595,7 @@
     },
     {
       "id": "05-half-square-triangles",
-      "name": "Quilt of rust and indigo triangles",
+      "name": "Triangle quilt",
       "file": "/eval/images/05-half-square-triangles.png",
       "thumb": "/eval/thumbs/05-half-square-triangles.png",
       "width": 360,
@@ -732,7 +732,7 @@
     },
     {
       "id": "06-brick-patchwork",
-      "name": "Brick patchwork of five fabrics",
+      "name": "Brick patchwork",
       "file": "/eval/images/06-brick-patchwork.png",
       "thumb": "/eval/thumbs/06-brick-patchwork.png",
       "width": 360,
@@ -900,7 +900,7 @@
     },
     {
       "id": "07-red-mug-on-wood",
-      "name": "Red mug on a wooden table",
+      "name": "Red mug",
       "file": "/eval/images/07-red-mug-on-wood.png",
       "thumb": "/eval/thumbs/07-red-mug-on-wood.png",
       "width": 360,
@@ -1046,7 +1046,7 @@
     },
     {
       "id": "08-lemons-in-bowl",
-      "name": "Three lemons above a blue bowl",
+      "name": "Lemons in bowl",
       "file": "/eval/images/08-lemons-in-bowl.png",
       "thumb": "/eval/thumbs/08-lemons-in-bowl.png",
       "width": 360,
@@ -1190,7 +1190,7 @@
     },
     {
       "id": "09-apples-on-green-cloth",
-      "name": "Four red apples and one green apple",
+      "name": "Apples on green",
       "file": "/eval/images/09-apples-on-green-cloth.png",
       "thumb": "/eval/thumbs/09-apples-on-green-cloth.png",
       "width": 360,
@@ -1340,7 +1340,7 @@
     },
     {
       "id": "10-buttons-on-linen",
-      "name": "Coral and teal buttons on linen",
+      "name": "Buttons on linen",
       "file": "/eval/images/10-buttons-on-linen.png",
       "thumb": "/eval/thumbs/10-buttons-on-linen.png",
       "width": 360,
@@ -1486,7 +1486,7 @@
     },
     {
       "id": "11-coast-bands",
-      "name": "Coast with sky, hills, sea and sand",
+      "name": "Coast bands",
       "file": "/eval/images/11-coast-bands.png",
       "thumb": "/eval/thumbs/11-coast-bands.png",
       "width": 360,
@@ -1652,7 +1652,7 @@
     },
     {
       "id": "12-sunset-mountains",
-      "name": "Sunset over two mountain ridges",
+      "name": "Sunset mountains",
       "file": "/eval/images/12-sunset-mountains.png",
       "thumb": "/eval/thumbs/12-sunset-mountains.png",
       "width": 400,
@@ -1796,7 +1796,7 @@
     },
     {
       "id": "13-trees-and-meadow",
-      "name": "Four fir trees on a meadow",
+      "name": "Trees and meadow",
       "file": "/eval/images/13-trees-and-meadow.png",
       "thumb": "/eval/thumbs/13-trees-and-meadow.png",
       "width": 360,
@@ -1942,7 +1942,7 @@
     },
     {
       "id": "14-autumn-leaves",
-      "name": "Orange, red and yellow leaves on soil",
+      "name": "Autumn leaves",
       "file": "/eval/images/14-autumn-leaves.png",
       "thumb": "/eval/thumbs/14-autumn-leaves.png",
       "width": 360,
@@ -2090,7 +2090,7 @@
     },
     {
       "id": "15-daisies",
-      "name": "Three daisies in grass",
+      "name": "Daisies",
       "file": "/eval/images/15-daisies.png",
       "thumb": "/eval/thumbs/15-daisies.png",
       "width": 360,
@@ -2227,7 +2227,7 @@
     },
     {
       "id": "16-shadow-across-stripes",
-      "name": "Blue cloth with red stripes, diagonal shadow",
+      "name": "Shadow on stripes",
       "file": "/eval/images/16-shadow-across-stripes.png",
       "thumb": "/eval/thumbs/16-shadow-across-stripes.png",
       "width": 360,
@@ -2364,7 +2364,7 @@
     },
     {
       "id": "17-two-close-beiges",
-      "name": "Two nearly matching beige fabrics",
+      "name": "Two beiges",
       "file": "/eval/images/17-two-close-beiges.png",
       "thumb": "/eval/thumbs/17-two-close-beiges.png",
       "width": 360,
@@ -2501,7 +2501,7 @@
     },
     {
       "id": "18-thin-lines-and-squares",
-      "name": "Paper grid with thin red lines and two squares",
+      "name": "Thin lines",
       "file": "/eval/images/18-thin-lines-and-squares.png",
       "thumb": "/eval/thumbs/18-thin-lines-and-squares.png",
       "width": 360,
@@ -2653,7 +2653,7 @@
     },
     {
       "id": "19-tiny-buttons-and-ribbon",
-      "name": "Three small orange buttons on gray cloth",
+      "name": "Tiny buttons",
       "file": "/eval/images/19-tiny-buttons-and-ribbon.png",
       "thumb": "/eval/thumbs/19-tiny-buttons-and-ribbon.png",
       "width": 360,
@@ -2790,7 +2790,7 @@
     },
     {
       "id": "20-white-plate-on-gray",
-      "name": "White plate with a blue rim on a light table",
+      "name": "White plate",
       "file": "/eval/images/20-white-plate-on-gray.png",
       "thumb": "/eval/thumbs/20-white-plate-on-gray.png",
       "width": 360,
@@ -2931,7 +2931,7 @@
     },
     {
       "id": "21-folded-fabric-stack",
-      "name": "Stack of five folded fabrics",
+      "name": "Folded fabrics",
       "file": "/eval/images/21-folded-fabric-stack.png",
       "thumb": "/eval/thumbs/21-folded-fabric-stack.png",
       "width": 300,
@@ -3084,7 +3084,7 @@
     },
     {
       "id": "22-jelly-beans",
-      "name": "Pink, green and purple jelly beans",
+      "name": "Jelly beans",
       "file": "/eval/images/22-jelly-beans.png",
       "thumb": "/eval/thumbs/22-jelly-beans.png",
       "width": 360,
@@ -3228,7 +3228,7 @@
     },
     {
       "id": "23-denim-patchwork",
-      "name": "Patchwork of six denim blues",
+      "name": "Denim patchwork",
       "file": "/eval/images/23-denim-patchwork.png",
       "thumb": "/eval/thumbs/23-denim-patchwork.png",
       "width": 360,
@@ -3386,7 +3386,7 @@
     },
     {
       "id": "24-floral-print",
-      "name": "Pink floral print with cream blooms",
+      "name": "Floral print",
       "file": "/eval/images/24-floral-print.png",
       "thumb": "/eval/thumbs/24-floral-print.png",
       "width": 360,
@@ -3530,7 +3530,7 @@
     },
     {
       "id": "25-glossy-balls",
-      "name": "Red and blue glossy balls on a gray floor",
+      "name": "Glossy balls",
       "file": "/eval/images/25-glossy-balls.png",
       "thumb": "/eval/thumbs/25-glossy-balls.png",
       "width": 360,
@@ -3667,7 +3667,7 @@
     },
     {
       "id": "26-quilt-in-window-light",
-      "name": "Four-fabric quilt with sun and shadow",
+      "name": "Quilt in window light",
       "file": "/eval/images/26-quilt-in-window-light.png",
       "thumb": "/eval/thumbs/26-quilt-in-window-light.png",
       "width": 360,
@@ -3814,19 +3814,19 @@
     {
       "imageId": "11-coast-bands",
       "kind": "palette",
-      "title": "MACHINE NOTE: missed true colors in 11-coast-bands",
+      "title": "Sky and clouds came out darker than their true colors",
       "rightAnswer": "True colors: sky blue #78AAD7 33%; sand #E2CDA0 33%; sea blue-green #1E648C 20%; hill green #466E46 9%; cloud white #F4F4F2 5%. Target sand: 1 patches.",
       "appSaid": "Palette (run 1 of 5): #EBD6A7 33% 1 areas; #1D6087 19% 1 areas; #6189AD 18% 1 areas; #4D6F8B 16% 1 areas; #3F6342 9% 1 areas; #AFB2B1 5% 2 areas. Target sand nearest palette color #EBD6A7: 1 patches.",
-      "why": "MACHINE NOTE (Alex rewrites): found 3 of 5 on average (per run 3, 3, 3, 3, 3; range 3 to 3). Missed in the shown run: sky blue (nearest palette #6189AD, dE 10.7); cloud white (nearest palette #AFB2B1, dE 15.9). Ever missed in the 5 runs: sky blue, cloud white. Target sand: nearest palette color dE 2.1441 on average (within limit in 5 of 5 runs); counted 1, 1, 1, 1, 1 patches in the 5 runs vs 1 true (count MAE 0).",
+      "why": "The top of the photo is darker than the bottom, so the app reported the sky as two darker blues (#4D6F8B and #6189AD) and the white clouds as gray (#AFB2B1, about 5% of the photo, the clouds’ real share). The nearest blue misses the true sky color by 10.7 (the test allows 10) and the gray misses the cloud white by 15.9, because each palette color is the average of the pixels in its group, and shaded pixels pull that average darker. Asking for 10 or 12 colors found the sky in every run but never the clouds, and split the sky and sand into near-duplicate shades.",
       "overlayFile": "/eval/overlays/11-coast-bands-app.png"
     },
     {
       "imageId": "03-gingham",
       "kind": "count",
-      "title": "MACHINE NOTE: patch count off in 03-gingham",
+      "title": "Shaded red squares counted as a second red",
       "rightAnswer": "True colors: light red #E8969C 50%; white #F4F2EE 26%; red #BE262D 25%. Target red: 12 patches.",
       "appSaid": "Palette (run 3 of 5): #E3949A 28% 9 areas; #C07B80 22% 7 areas; #F0EDE9 15% 7 areas; #B9282E 13% 7 areas; #992328 12% 6 areas; #D6CFCC 11% 5 areas. Target red nearest palette color #B9282E: 7 patches.",
-      "why": "MACHINE NOTE (Alex rewrites): found 3 of 3 on average (per run 3, 3, 3, 3, 3; range 3 to 3). Missed in the shown run: none. Ever missed in the 5 runs: none. Target red: nearest palette color dE 1.0245 on average (within limit in 5 of 5 runs); counted 8, 8, 7, 7, 7 patches in the 5 runs vs 12 true (count MAE 4.6).",
+      "why": "The photo is darker along the top and left edges, so the app split the red squares into two reds: a brighter #B8282E for the 7 lit squares and a darker #972327 for the 5 shaded ones. Show in photo counts only the red closest to the true red, so it found 7 or 8 squares instead of 12. Counting both reds together gives 12 squares in all 5 runs, so the cleanup step and the grouping of touching squares were not the cause; asking for 12 colors made it worse (6 squares).",
       "overlayFile": "/eval/overlays/03-gingham-app.png"
     }
   ]
