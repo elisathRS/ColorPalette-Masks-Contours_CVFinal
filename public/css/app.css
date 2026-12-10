@@ -720,12 +720,24 @@ img, video, canvas { max-width: 100%; display: block; }
 /* Status line (.region-chip): normal flow directly under the photo, solid surface, NOT glass. Height is reserved for two lines
    (primary + quiet note) so the layout never jumps when the note appears. Put it in the figure after the stage, or right after the figure.
    If the markup also carries .glass it is harmless: background, blur and shadow are overridden here. */
-/* #locate-status.locate-status: in-flow wrapper under the photo. Holds the .region-chip card and a .locate-actions row (Clear / Try again) beside it,
-   wrapping below at 320 px or 200 % text (rem-based basis, so it follows the text size). Height is reserved for the two-line card, so the
-   swatches below do not move when notes appear or the actions wrap. Hidden with the hidden attribute. */
-.locate-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-height: calc(var(--text-md) * 1.3 + var(--text-sm) * 1.3 + 2 * var(--space-2)); }
-.locate-status > .region-chip { flex: 1 1 min(100%, 16rem); min-width: 0; }
-.locate-actions { flex: 0 1 auto; margin-inline-start: auto; justify-content: flex-end; gap: var(--space-2); }   /* .btn-row + .locate-actions; buttons keep their 44 px */
+/* #locate-status.locate-status: in-flow wrapper under the photo. Holds the .region-chip card and a .locate-actions row (Clear / Try again).
+   The layout is decided by the viewport (36rem, so it follows 200 % text), NOT by content, so selecting a color never changes the height:
+   wide = a grid with the card in column 1 and the actions in column 2 (height = the two-line card); narrow = the card, then the actions row below,
+   and the wrapper reserves card + gap + 44 px whether or not the buttons are there (idle, unavailable). Swatches below never move.
+   Loom may leave .locate-actions out in idle; the reserved height does not depend on it. Hidden with the hidden attribute. */
+.locate-status {
+  --locate-card-h: calc(var(--text-md) * 1.3 + var(--text-sm) * 1.3 + 2 * var(--space-2));
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: start; column-gap: 0; row-gap: var(--space-2);
+  min-height: max(var(--locate-card-h), 44px);
+}
+.locate-status > .region-chip { min-width: 0; }
+.locate-actions { justify-content: flex-end; gap: var(--space-2); }   /* .btn-row + .locate-actions; buttons keep their 44 px */
+.locate-actions:not(:empty) { padding-inline-start: var(--space-3); }
+@media (max-width: 36rem) {
+  .locate-status { grid-template-columns: minmax(0, 1fr); min-height: calc(var(--locate-card-h) + var(--space-2) + 44px); }
+  .locate-actions { min-height: 44px; }
+  .locate-actions:not(:empty) { padding-inline-start: 0; }
+}
 .locate-status[data-state="error"] .region-chip { border-inline-start: 6px solid var(--danger); }   /* the text says what failed; the bar only backs it up */
 .region-chip {
   display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; column-gap: var(--space-3); row-gap: 0;
