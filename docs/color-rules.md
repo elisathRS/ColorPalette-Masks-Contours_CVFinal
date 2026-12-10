@@ -67,7 +67,9 @@ Evidence (k=3, Lab, `discs-on-brown`, 40 000 px):
 - Use the component **pixel count** (`CC_STAT_AREA`) for region share, not `cv.contourArea`. With `RETR_EXTERNAL` the brown background "has" area
   39 601 (99 % of the image) because holes are ignored, while it really holds 32 135 px (80.3 %). `contourArea` also underestimates solid discs by about 3 %.
   Use contours only to draw the outline (`RETR_EXTERNAL`; skip the outline of a region that is the whole-image frame).
-- Use the same opened, filtered mask for the outline **and** the highlight, so what the user sees equals what the count says.
+- **Highlight vs outline (Atlas ruling, 2026-12-10).** The highlight (what stays undimmed) is **all** pixels with `labelMap == i`, scattered spots included. Outlines, badges
+  and the area count come only from the kept areas (opened, >= `minPx`). Loom builds the highlight from `labelMap`, not from `regions`. The gap between the two is the
+  "scattered" share (color share minus covered share), so the status text stays honest. The dim is an overlay canvas drawn from the label map; the photo `<img>` is never filtered.
 
 ### 2. What to tell users (do not mislead)
 Two different numbers exist and must not share a label:
@@ -107,6 +109,10 @@ A single outline color fails on some photo (white vanishes on snow, black on nig
 - Use a **two-tone casing**: draw a **black** stroke 4 px wide first, then a **white** stroke 2 px on top, same path, both **opaque**, round joins. Visible result: 2 px white with 1 px black on each side.
   At least one of the two always contrasts with the pixels next to it, so the outline is a graphical object that meets SC 1.4.11 (3:1). Measured worst case over the sampled sRGB cube
   (and the gray ramp): **4.58:1** (opaque), 4.32:1 if the black casing is 85 % alpha. Never go below alpha 0.85, never make the white translucent.
+- **Fade (measured, gray ramp, worst case over backgrounds).** If the whole outline layer fades at opacity a (both tones scale together), best-tone contrast is
+  4.61:1 at a=1, 3.97:1 at 0.85, 3.30:1 at 0.70, about 3:1 at 0.64, 2.42:1 at 0.5. (The 4.32:1 above is for a translucent casing under an opaque core.) SC 1.4.11 judges the
+  resting state, so a fade would not fail, but **decision: outlines and badges never animate** (they appear at opacity 1 at once). Only the dim fades (150 ms, instant under reduced motion).
+  Resting outline opacity must be exactly 1.
 - Single color alternatives don't work: white alone is 1.0:1 on white, black alone 1.0:1 on black.
 - Never use the swatch color or a tint for the stroke, and never tint or recolor the highlighted region. The photo stays true-color (CLAUDE.md). To emphasize, dim the **other** pixels (black overlay) and leave the selected pixels untouched.
 - Widths are CSS px at the displayed size (scale the 200-400 px worker contours up to the image box). Don't scale the stroke with the image; keep it constant, with `vector-effect: non-scaling-stroke` if SVG is used.
