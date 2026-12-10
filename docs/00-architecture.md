@@ -213,17 +213,17 @@ Every message is a plain, structured-cloneable object:
 | type | Payload | Transfer list | Notes |
 |---|---|---|---|
 | `extract` | `id, width, height, buffer: ArrayBuffer (RGBA), params: { k, colorSpace: 'lab'\|'rgb', attempts, alphaThreshold, regions?, regionMinShare? }` | `[buffer]` | `buffer` is detached on the main side after sending. Image is already ≤ `maxSide`. `width*height > 4096*4096` → `BAD_INPUT` |
+| `ping` | `id` | – | Health check. Expect `pong` within 2 s, otherwise treat the worker as stuck |
+| `info` | `id` | – | Build info, heap size (`cv.HEAP8.length`) for the repair screen |
 
 `extract` params added in v2 (both optional):
 
 | Param | Type, default | Meaning |
 |---|---|---|
 | `regions` | boolean, `false` | `true` also returns the label map and per-color regions ("Where this color appears"). Not a boolean → `BAD_INPUT` |
-| `regionMinShare` | number in [0, 1], `0.005` (`PROTOCOL.REGIONS.MIN_SHARE`) | Drop regions whose `area / sampled` is below this. It is a fraction of the **sampled** pixels, the same denominator as color `share`. Out of range → `BAD_INPUT`. Ignored when `regions` is not `true` |
+| `regionMinShare` | number in [0, 1], `0.005` (`PROTOCOL.REGIONS.MIN_SHARE`) | Drop regions whose `area / sampled` is below this (keep rule in §5.3). It is a fraction of the **sampled** pixels, the same denominator as color `share`. Always range-checked by `CvClient` and the worker: out of range or not a finite number → `BAD_INPUT`, even when `regions` is not `true`. A valid value is unused unless `regions` is `true` |
 
 When `regions` is `false` or absent, `CvClient` sends exactly the four v1 params. Neither key goes on the wire, and the result is the v1 result.
-| `ping` | `id` | – | Health check. Expect `pong` within 2 s, otherwise treat the worker as stuck |
-| `info` | `id` | – | Build info, heap size (`cv.HEAP8.length`) for the repair screen |
 
 There is **no `cancel` message**: `cv.kmeans` is synchronous and cannot be interrupted. Cancellation means
 `worker.terminate()` + respawn, done by the client.
@@ -252,11 +252,15 @@ Region fields: `area` = pixel count of the connected component on the color's op
 coordinates). `share` = `area / sampled`, the same denominator as color `share`, so the region shares of one color add up to **at most**
 that color's `share`. `bbox` = `[x, y, w, h]` in label-map pixels. `points` = outline polygon as a flat list of at most 200
 (`REGIONS.MAX_POINTS`) points, so `points.length ≤ 400`. All are plain numbers.
-`points` is `[]` (no outline) only for a true background frame: the region's `area` is at least 0.98 of the label map
-(`area >= 0.98 * width * height`), or its simplified contour is just the 4 image corners. A region that merely touches all four edges
-still gets its outline. The UI must not draw an empty polygon, but it still counts such a region and highlights its area
+Keep rule: a component is kept only if `area >= max(9, ceil(regionMinShare * sampled))`, then the 12 largest per color are returned.
+`points` is `[]` (no outline) **only** when `bbox` is `[0, 0, width, height]` **and** (`area >= 0.98 * width * height` **or** the
+simplified outer contour is exactly 4 vertices, each within ±2 px of one of the four image corners). Otherwise `points` has 4..200
+pairs (`8 ≤ points.length ≤ 400`). The UI must not draw an empty polygon, but it still counts such a region and highlights its area
 (from `labelMap` for that color, or from `bbox`).
-The worker validates this contract (length, alignment, index range, caps, sort order, finite numbers, and one color's region shares adding up to at most its `share`). A violation is a pipeline bug and
+The worker validates this contract (length, alignment, index range, caps, sort order, finite numbers, integer `bbox` and `points`
+inside the label map, `area` not larger than its `bbox`, `points: []` only with a full-frame `bbox`, and one color's region shares
+adding up to at most its `share`). It does not reject an outline with fewer than 4 pairs, so a degenerate outline of a tiny region
+never fails the job. A violation is a pipeline bug and
 returns `error{code:'KMEANS_FAILED', message:'regions contract: …'}`, and the worker stays up. `CvClient` checks the shape
 (`labelMap.byteLength === width*height`, `regions.length === colors.length`) and passes the fields through untouched.
 

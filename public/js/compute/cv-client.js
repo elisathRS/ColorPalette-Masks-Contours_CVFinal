@@ -99,7 +99,10 @@ export class CvClient {
    *   into colors, PROTOCOL.REGIONS.NO_LABEL = 255 for pixels below alphaThreshold). width/height are the worker's working size
    *   (can be smaller than the input if the worker downscaled). regions[i] belongs to colors[i].
    */
-  extract(imageData, params = {}, { onProgress, timeoutMs } = {}) {
+  extract(imageData, params, opts) {
+    const { onProgress, timeoutMs } = opts || {};
+    if (params === undefined || params === null) params = {};
+    if (typeof params !== 'object') return Promise.reject(codedError(ERR.BAD_INPUT, 'params must be an object'));
     const d = imageData && imageData.data;
     const w = imageData && imageData.width, h = imageData && imageData.height;
     if (!d || !d.buffer || !Number.isInteger(w) || !Number.isInteger(h) || w <= 0 || h <= 0) {

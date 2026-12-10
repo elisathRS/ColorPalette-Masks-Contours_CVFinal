@@ -76,7 +76,7 @@ function isOom(e) {
   if (state.dead) return true;
   if (e && e.code === 'OOM') return true;
   var s = String(e && e.message ? e.message : e);
-  return /abort\(|Cannot enlarge memory|Out of memory|OutOfMemory|Insufficient memory|bad_alloc|Array buffer allocation failed/i.test(s);
+  return /abort\(|Aborted\(|Cannot enlarge memory|Out of memory|OutOfMemory|Insufficient memory|bad_alloc|Array buffer allocation failed/i.test(s);
 }
 
 function plainColors(colors) {
@@ -130,6 +130,7 @@ function wireRegions(out, nColors, inW, inH, colors) {
     throw contractError('regions must be an array aligned with colors (' + nColors + '), got ' + (Array.isArray(regs) ? regs.length : typeof regs));
   }
   var fin = function (x) { return typeof x === 'number' && Number.isFinite(x); };
+  var isInt = function (x) { return typeof x === 'number' && Number.isInteger(x); };
   var plain = regs.map(function (list, ci) {
     if (!Array.isArray(list) || list.length > R.MAX_PER_COLOR) throw contractError('regions[' + ci + '] must be an array of at most ' + R.MAX_PER_COLOR);
     var prevArea = Infinity, shareSum = 0;
@@ -140,12 +141,24 @@ function wireRegions(out, nColors, inW, inH, colors) {
       prevArea = r.area;
       shareSum += r.share;
       var b = r.bbox, pts = r.points;
-      if (!b || b.length !== 4 || !fin(b[0]) || !fin(b[1]) || !fin(b[2]) || !fin(b[3])) throw contractError(where + '.bbox must be [x,y,w,h]');
-      if (!pts || typeof pts.length !== 'number' || pts.length % 2 !== 0 || pts.length > 2 * R.MAX_POINTS) {
-        throw contractError(where + '.points must be a flat [x0,y0,...] list of at most ' + R.MAX_POINTS + ' points');
+      if (!b || b.length !== 4 || !isInt(b[0]) || !isInt(b[1]) || !isInt(b[2]) || !isInt(b[3])
+        || b[0] < 0 || b[1] < 0 || b[2] < 1 || b[3] < 1 || b[0] + b[2] > lw || b[1] + b[3] > lh) {
+        throw contractError(where + '.bbox must be integer [x,y,w,h] inside the ' + lw + '×' + lh + ' label map');
+      }
+      if (r.area > b[2] * b[3]) throw contractError(where + '.area ' + r.area + ' exceeds its bbox');
+      // 00 §5.3: [] only with a full-frame bbox; otherwise up to MAX_POINTS (x,y) pairs. The documented minimum of 4 pairs is
+      // NOT enforced here on purpose: a degenerate outline of a tiny region must not fail the whole extraction.
+      var full = b[0] === 0 && b[1] === 0 && b[2] === lw && b[3] === lh;
+      if (!pts || typeof pts.length !== 'number' || pts.length % 2 !== 0 || pts.length > 2 * R.MAX_POINTS
+        || (pts.length === 0 && !full)) {
+        throw contractError(where + '.points must be [] (full-frame bbox only) or at most ' + R.MAX_POINTS + ' (x,y) pairs');
       }
       var p = new Array(pts.length);
-      for (var k = 0; k < pts.length; k++) { if (!fin(pts[k])) throw contractError(where + '.points[' + k + '] is not a finite number'); p[k] = Number(pts[k]); }
+      for (var k = 0; k < pts.length; k++) {
+        var lim = k % 2 ? lh : lw;
+        if (!isInt(pts[k]) || pts[k] < 0 || pts[k] >= lim) throw contractError(where + '.points[' + k + '] is not an integer inside the label map');
+        p[k] = Number(pts[k]);
+      }
       return { area: Number(r.area), share: Number(r.share), bbox: [Number(b[0]), Number(b[1]), Number(b[2]), Number(b[3])], points: p };
     });
     // share = area / sampled (same denominator as the color share), so one color's regions never exceed its share.
