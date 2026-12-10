@@ -1,5 +1,9 @@
 # Color Palette Extractor: masks and contours (version 2)
 
+Helps a quilter pick the fabric colors, and how much of each, from a phone photo.
+
+**Live site:** `LIVE_URL` (to be filled after deploy)
+
 Upload a photo, or take one with your webcam, and get its main colors as a palette: RGB, HEX and the share of the image each color covers. Palettes are saved in a library that survives a page refresh.
 
 **Show in photo** (new in version 2) shows where a color sits in the photo. Choose it on a swatch: the rest of the photo dims, each area of that color gets an outline and a number (1 is the largest), and a status line such as "3 areas · 19% of the photo" tells you how much of the photo those areas cover.
@@ -8,7 +12,7 @@ This is version 2 of https://github.com/elisathRS/ColorPaletteExtractor_CVFinal,
 
 Everything runs in the browser. The k-means clustering, the masks and the contours all use OpenCV.js 4.13.0 (OpenCV compiled to WebAssembly) inside a Web Worker. There is no server, no account, no API key and no build step.
 
-**Who it's for.** Designers, artists, students and anyone who wants the main colors of a photo, for example to build a color scheme, to match a color, or to see where a color sits in an image. You need only a recent web browser (tested in Chromium, the engine behind Chrome and Edge; other browsers are unverified): there is no account to make and nothing to install.
+**Who it's for.** Quilters and other fabric crafters who have a photo of a quilt, a fabric, a room or a landscape and want to know which fabric colors to buy, how much of each, and where each one sits. The app shows the share of the photo each color covers and where it sits and how many patches it forms. It does not calculate yardage. You need only a recent web browser (tested in Chromium, the engine behind Chrome and Edge; other browsers are unverified): there is no account to make and nothing to install.
 
 ## 1. What it does
 
@@ -25,7 +29,7 @@ Everything runs in the browser. The k-means clustering, the masks and the contou
 
 ### Computer-vision techniques
 
-The course asks for at least three computer-vision techniques from at least two groups, each doing real work in the app. This app uses three. The lab and group numbers follow the course mapping recorded in `docs/handoff-log.md` row 293.
+The course asks for at least three computer-vision techniques from at least two groups, each doing real work in the app. This app uses three. The How it works page (`/how-it-works.html`) lists the three techniques. The lab and group numbers follow the course mapping recorded in `docs/handoff-log.md` row 293.
 
 | Technique | Course lab | Group | What it does in the app | OpenCV.js calls | Where it lives |
 |---|---|---|---|---|---|
@@ -34,6 +38,8 @@ The course asks for at least three computer-vision techniques from at least two 
 | Contours and shape measurement | Lab 05 | B | Traces the outer border of each kept area (RETR_EXTERNAL) and simplifies it to the outline polygon (at most 200 points) drawn on the photo. `arcLength` (the perimeter) sets the simplification tolerance. The contour gives each area's shape. Its area and bounding box come from the components in the row above. | `cv.findContours` (RETR_EXTERNAL, CHAIN_APPROX_SIMPLE), `cv.arcLength`, `cv.approxPolyDP` | `public/worker/extract-palette.js` `componentOutline()` (findContours) and `simplifyContour()` (arcLength, approxPolyDP). |
 
 All three techniques run in the Web Worker, which `public/cv.worker.js` loads with `importScripts`. The main thread never calls `cv.*`. `public/js/image/regions.js` turns the worker's label map and outlines into overlay pixels, outline paths and number positions, and `public/js/ui/locate-view.js` draws them.
+
+**Evaluation.** The test set, the scores and two failure cases are on the How it works page (`/how-it-works.html#how-well`) and in `docs/evaluation.md`.
 
 Limits of Show in photo:
 
@@ -78,7 +84,7 @@ The site is the static folder `public/`. `netlify.toml` already sets `publish = 
 
 **A. Connect the GitHub repo (recommended, continuous deploy)**
 
-The repository is private, so Netlify needs GitHub access to it. When Netlify asks, authorize its GitHub app for this repository (or for all repositories on your account). Netlify cannot read a private repository without that access.
+When Netlify asks, authorize its GitHub app for this repository (or for all repositories on your account).
 
 1. In Netlify, choose **Add new site → Import an existing project → GitHub**, then pick `https://github.com/elisathRS/ColorPalette-Masks-Contours_CVFinal`.
 2. Production branch: `main`.
