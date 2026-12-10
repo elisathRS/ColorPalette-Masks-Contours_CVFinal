@@ -1,0 +1,3833 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-12-10T15:18:23.269Z",
+  "settings": {
+    "k": 6,
+    "space": "lab",
+    "photoSize": 200,
+    "attempts": 3,
+    "alphaThreshold": 128,
+    "regionMinShare": 0.005,
+    "runsPerImage": 5,
+    "downscale": "cv.resize INTER_AREA in Node (browser: canvas drawImage, imageSmoothingQuality high)"
+  },
+  "deltaELimit": 10,
+  "notes": {
+    "found": "mean over runsPerImage runs (per-run values in foundRuns/runs); sums and ratios use these means",
+    "counting": "count error is measured for one target color per image (docs/evaluation.md measure 2), so countedColors == imageCount and countMae is the mean over images of the per-image mean absolute error",
+    "appColors": "palette of the representativeRun (the run closest to the image mean)"
+  },
+  "summary": {
+    "imageCount": 26,
+    "trueColors": 100,
+    "foundColors": 93,
+    "paletteAccuracyPct": 93,
+    "countedColors": 26,
+    "countMae": 0.4692,
+    "countExactN": 19.8,
+    "countExactPct": 76.1538,
+    "paletteAccuracyMacroPct": 93.3718,
+    "worstImageId": "09-apples-on-green-cloth",
+    "runsPerImage": 5
+  },
+  "images": [
+    {
+      "id": "01-ticking-stripes",
+      "name": "Navy and mustard striped fabric",
+      "file": "/eval/images/01-ticking-stripes.png",
+      "thumb": "/eval/thumbs/01-ticking-stripes.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Navy and mustard striped fabric",
+      "trueColors": [
+        {
+          "name": "cream",
+          "hex": "#EFE6D2",
+          "share": 0.5015,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "navy blue",
+          "hex": "#27406B",
+          "share": 0.3324,
+          "patches": 3,
+          "foundInRuns": 5
+        },
+        {
+          "name": "mustard",
+          "hex": "#D9A32B",
+          "share": 0.1661,
+          "patches": null,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#24385D",
+          "share": 0.3227,
+          "areas": 3
+        },
+        {
+          "hex": "#E1D8C5",
+          "share": 0.2782,
+          "areas": 5
+        },
+        {
+          "hex": "#C0B9A9",
+          "share": 0.182,
+          "areas": 5
+        },
+        {
+          "hex": "#C3942A",
+          "share": 0.15476666666666666,
+          "areas": 3
+        },
+        {
+          "hex": "#8A8B8B",
+          "share": 0.03916666666666667,
+          "areas": 1
+        },
+        {
+          "hex": "#CDB072",
+          "share": 0.023166666666666665,
+          "areas": 0
+        }
+      ],
+      "found": 3,
+      "total": 3,
+      "foundRuns": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "countMae": 0,
+      "countExactN": 1,
+      "countedColors": 1,
+      "target": {
+        "name": "navy blue",
+        "hex": "#27406B",
+        "truePatches": 3,
+        "appAreasRuns": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "nearestPaletteDE": 3.121,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "ok",
+      "missedColors": 0,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 3.0925,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 3.14,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 3.14,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 3.0925,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 3.14,
+          "count": 3,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "02-polka-dots",
+      "name": "Teal fabric with white and coral dots",
+      "file": "/eval/images/02-polka-dots.png",
+      "thumb": "/eval/thumbs/02-polka-dots.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Teal fabric with white and coral dots",
+      "trueColors": [
+        {
+          "name": "teal",
+          "hex": "#1E8282",
+          "share": 0.8123,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "white",
+          "hex": "#F5F5F0",
+          "share": 0.094,
+          "patches": 6,
+          "foundInRuns": 5
+        },
+        {
+          "name": "coral",
+          "hex": "#EC6A5C",
+          "share": 0.0938,
+          "patches": null,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#308484",
+          "share": 0.46963333333333335,
+          "areas": 1
+        },
+        {
+          "hex": "#1F6A6A",
+          "share": 0.3374333333333333,
+          "areas": 1
+        },
+        {
+          "hex": "#D2665A",
+          "share": 0.0859,
+          "areas": 6
+        },
+        {
+          "hex": "#E2E3DF",
+          "share": 0.06986666666666666,
+          "areas": 5
+        },
+        {
+          "hex": "#A7B3B0",
+          "share": 0.026433333333333333,
+          "areas": 1
+        },
+        {
+          "hex": "#8D6E67",
+          "share": 0.010733333333333333,
+          "areas": 0
+        }
+      ],
+      "found": 3,
+      "total": 3,
+      "foundRuns": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "countMae": 0.6,
+      "countExactN": 0.4,
+      "countedColors": 1,
+      "target": {
+        "name": "white",
+        "hex": "#F5F5F0",
+        "truePatches": 6,
+        "appAreasRuns": [
+          6,
+          5,
+          5,
+          5,
+          6
+        ],
+        "nearestPaletteDE": 4.8079,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "counts-off",
+      "missedColors": 0,
+      "representativeRun": 1,
+      "runs": [
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 6.3749,
+          "count": 6,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 3.9067,
+          "count": 5,
+          "countError": 1
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.1253,
+          "count": 5,
+          "countError": 1
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 3.2576,
+          "count": 5,
+          "countError": 1
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 6.3749,
+          "count": 6,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "03-gingham",
+      "name": "Red gingham check",
+      "file": "/eval/images/03-gingham.png",
+      "thumb": "/eval/thumbs/03-gingham.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Red gingham check",
+      "trueColors": [
+        {
+          "name": "light red",
+          "hex": "#E8969C",
+          "share": 0.496,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "white",
+          "hex": "#F4F2EE",
+          "share": 0.2557,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "red",
+          "hex": "#BE262D",
+          "share": 0.2484,
+          "patches": 12,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#E3949A",
+          "share": 0.2786666666666667,
+          "areas": 9
+        },
+        {
+          "hex": "#C07B80",
+          "share": 0.21766666666666667,
+          "areas": 7
+        },
+        {
+          "hex": "#F0EDE9",
+          "share": 0.1466,
+          "areas": 7
+        },
+        {
+          "hex": "#B9282E",
+          "share": 0.13326666666666667,
+          "areas": 7
+        },
+        {
+          "hex": "#992328",
+          "share": 0.115,
+          "areas": 6
+        },
+        {
+          "hex": "#D6CFCC",
+          "share": 0.1088,
+          "areas": 5
+        }
+      ],
+      "found": 3,
+      "total": 3,
+      "foundRuns": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "countMae": 4.6,
+      "countExactN": 0,
+      "countedColors": 1,
+      "target": {
+        "name": "red",
+        "hex": "#BE262D",
+        "truePatches": 12,
+        "appAreasRuns": [
+          8,
+          8,
+          7,
+          7,
+          7
+        ],
+        "nearestPaletteDE": 1.0245,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "counts-off",
+      "missedColors": 0,
+      "representativeRun": 2,
+      "runs": [
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 0.9837,
+          "count": 8,
+          "countError": 4
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 1.1879,
+          "count": 8,
+          "countError": 4
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 0.9837,
+          "count": 7,
+          "countError": 5
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 0.9837,
+          "count": 7,
+          "countError": 5
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 0.9837,
+          "count": 7,
+          "countError": 5
+        }
+      ]
+    },
+    {
+      "id": "04-nine-patch-quilt",
+      "name": "Nine-patch quilt block",
+      "file": "/eval/images/04-nine-patch-quilt.png",
+      "thumb": "/eval/thumbs/04-nine-patch-quilt.png",
+      "width": 360,
+      "height": 360,
+      "thumbWidth": 192,
+      "thumbHeight": 192,
+      "alt": "Nine-patch quilt block",
+      "trueColors": [
+        {
+          "name": "cream",
+          "hex": "#ECE4CE",
+          "share": 0.4487,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "rust",
+          "hex": "#B25428",
+          "share": 0.3641,
+          "patches": 4,
+          "foundInRuns": 5
+        },
+        {
+          "name": "teal",
+          "hex": "#227078",
+          "share": 0.0833,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "sage green",
+          "hex": "#8CA57D",
+          "share": 0.076,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "mustard",
+          "hex": "#D8A42C",
+          "share": 0.0278,
+          "patches": null,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#CEC7B4",
+          "share": 0.4448,
+          "areas": 2
+        },
+        {
+          "hex": "#A44E26",
+          "share": 0.208275,
+          "areas": 4
+        },
+        {
+          "hex": "#844121",
+          "share": 0.155375,
+          "areas": 3
+        },
+        {
+          "hex": "#7B8B69",
+          "share": 0.084625,
+          "areas": 4
+        },
+        {
+          "hex": "#256D74",
+          "share": 0.080425,
+          "areas": 1
+        },
+        {
+          "hex": "#D5A32D",
+          "share": 0.0265,
+          "areas": 1
+        }
+      ],
+      "found": 5,
+      "total": 5,
+      "foundRuns": [
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "countMae": 0,
+      "countExactN": 1,
+      "countedColors": 1,
+      "target": {
+        "name": "rust",
+        "hex": "#B25428",
+        "truePatches": 4,
+        "appAreasRuns": [
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "nearestPaletteDE": 4.1374,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "ok",
+      "missedColors": 0,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 5,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 3.489,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 5,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 3.6706,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 5,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 3.1779,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 5,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 6.8605,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 5,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 3.489,
+          "count": 4,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "05-half-square-triangles",
+      "name": "Quilt of rust and indigo triangles",
+      "file": "/eval/images/05-half-square-triangles.png",
+      "thumb": "/eval/thumbs/05-half-square-triangles.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Quilt of rust and indigo triangles",
+      "trueColors": [
+        {
+          "name": "cream",
+          "hex": "#F0E8D6",
+          "share": 0.6976,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "rust",
+          "hex": "#B25428",
+          "share": 0.1513,
+          "patches": 6,
+          "foundInRuns": 5
+        },
+        {
+          "name": "indigo",
+          "hex": "#343C8C",
+          "share": 0.1511,
+          "patches": null,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#E6DECD",
+          "share": 0.4322666666666667,
+          "areas": 1
+        },
+        {
+          "hex": "#C0B7A9",
+          "share": 0.261,
+          "areas": 1
+        },
+        {
+          "hex": "#323880",
+          "share": 0.1394,
+          "areas": 6
+        },
+        {
+          "hex": "#AD542B",
+          "share": 0.0984,
+          "areas": 4
+        },
+        {
+          "hex": "#834223",
+          "share": 0.0497,
+          "areas": 2
+        },
+        {
+          "hex": "#7D7D9C",
+          "share": 0.019233333333333335,
+          "areas": 0
+        }
+      ],
+      "found": 3,
+      "total": 3,
+      "foundRuns": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "countMae": 1.2,
+      "countExactN": 0.4,
+      "countedColors": 1,
+      "target": {
+        "name": "rust",
+        "hex": "#B25428",
+        "truePatches": 6,
+        "appAreasRuns": [
+          6,
+          6,
+          4,
+          4,
+          4
+        ],
+        "nearestPaletteDE": 2.5722,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "counts-off",
+      "missedColors": 0,
+      "representativeRun": 2,
+      "runs": [
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.6521,
+          "count": 6,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.6787,
+          "count": 6,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 1.1768,
+          "count": 4,
+          "countError": 2
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 1.1768,
+          "count": 4,
+          "countError": 2
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 1.1768,
+          "count": 4,
+          "countError": 2
+        }
+      ]
+    },
+    {
+      "id": "06-brick-patchwork",
+      "name": "Brick patchwork of five fabrics",
+      "file": "/eval/images/06-brick-patchwork.png",
+      "thumb": "/eval/thumbs/06-brick-patchwork.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Brick patchwork of five fabrics",
+      "trueColors": [
+        {
+          "name": "sage green",
+          "hex": "#8CA57D",
+          "share": 0.2103,
+          "patches": 4,
+          "foundInRuns": 5
+        },
+        {
+          "name": "rust",
+          "hex": "#B25428",
+          "share": 0.1678,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "seam gap",
+          "hex": "#CDC4B2",
+          "share": 0.1675,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "indigo",
+          "hex": "#343C8C",
+          "share": 0.1659,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "cream",
+          "hex": "#EEE6D2",
+          "share": 0.1453,
+          "patches": null,
+          "foundInRuns": 0
+        },
+        {
+          "name": "plum",
+          "hex": "#6E325C",
+          "share": 0.1432,
+          "patches": null,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#7B906D",
+          "share": 0.2112,
+          "areas": 4
+        },
+        {
+          "hex": "#D0C8B6",
+          "share": 0.20463333333333333,
+          "areas": 4
+        },
+        {
+          "hex": "#9F4D26",
+          "share": 0.1648,
+          "areas": 4
+        },
+        {
+          "hex": "#343B84",
+          "share": 0.16126666666666667,
+          "areas": 4
+        },
+        {
+          "hex": "#683258",
+          "share": 0.14373333333333332,
+          "areas": 3
+        },
+        {
+          "hex": "#9F9389",
+          "share": 0.11436666666666667,
+          "areas": 3
+        }
+      ],
+      "found": 5,
+      "total": 6,
+      "foundRuns": [
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "countMae": 0,
+      "countExactN": 1,
+      "countedColors": 1,
+      "target": {
+        "name": "sage green",
+        "hex": "#8CA57D",
+        "truePatches": 4,
+        "appAreasRuns": [
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "nearestPaletteDE": 6.7422,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "missed",
+      "missedColors": 1,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 5,
+          "missedTrue": [
+            "cream"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 6.7353,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 5,
+          "missedTrue": [
+            "cream"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 6.7698,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 5,
+          "missedTrue": [
+            "cream"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 6.7353,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 5,
+          "missedTrue": [
+            "cream"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 6.7353,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 5,
+          "missedTrue": [
+            "cream"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 6.7353,
+          "count": 4,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "07-red-mug-on-wood",
+      "name": "Red mug on a wooden table",
+      "file": "/eval/images/07-red-mug-on-wood.png",
+      "thumb": "/eval/thumbs/07-red-mug-on-wood.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Red mug on a wooden table",
+      "trueColors": [
+        {
+          "name": "wood brown",
+          "hex": "#8A5A33",
+          "share": 0.7897,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "mug red",
+          "hex": "#C43228",
+          "share": 0.1415,
+          "patches": 1,
+          "foundInRuns": 5
+        },
+        {
+          "name": "off-white saucer",
+          "hex": "#ECE8DE",
+          "share": 0.0552,
+          "patches": null,
+          "foundInRuns": 4
+        },
+        {
+          "name": "coffee",
+          "hex": "#462819",
+          "share": 0.0135,
+          "patches": null,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#7D512E",
+          "share": 0.45493333333333336,
+          "areas": 2
+        },
+        {
+          "hex": "#5E3D23",
+          "share": 0.3478,
+          "areas": 3
+        },
+        {
+          "hex": "#D9382D",
+          "share": 0.08,
+          "areas": 1
+        },
+        {
+          "hex": "#9F2F24",
+          "share": 0.0609,
+          "areas": 2
+        },
+        {
+          "hex": "#827D76",
+          "share": 0.036533333333333334,
+          "areas": 1
+        },
+        {
+          "hex": "#D7D1C7",
+          "share": 0.019833333333333335,
+          "areas": 2
+        }
+      ],
+      "found": 3.8,
+      "total": 4,
+      "foundRuns": [
+        4,
+        4,
+        4,
+        3,
+        4
+      ],
+      "countMae": 0.2,
+      "countExactN": 0.8,
+      "countedColors": 1,
+      "target": {
+        "name": "mug red",
+        "hex": "#C43228",
+        "truePatches": 1,
+        "appAreasRuns": [
+          1,
+          1,
+          1,
+          2,
+          1
+        ],
+        "nearestPaletteDE": 4.4915,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "missed-and-counts-off",
+      "missedColors": 1,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.8051,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.5993,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 5.0115,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [
+            "off-white saucer"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 3.4422,
+          "count": 2,
+          "countError": 1
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.5993,
+          "count": 1,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "08-lemons-in-bowl",
+      "name": "Three lemons above a blue bowl",
+      "file": "/eval/images/08-lemons-in-bowl.png",
+      "thumb": "/eval/thumbs/08-lemons-in-bowl.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Three lemons above a blue bowl",
+      "trueColors": [
+        {
+          "name": "pale linen",
+          "hex": "#E8E4DA",
+          "share": 0.6976,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "blue-gray bowl",
+          "hex": "#587696",
+          "share": 0.2038,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "lemon yellow",
+          "hex": "#ECC828",
+          "share": 0.0858,
+          "patches": 3,
+          "foundInRuns": 5
+        },
+        {
+          "name": "leaf green",
+          "hex": "#46823C",
+          "share": 0.0128,
+          "patches": null,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#DEDAD0",
+          "share": 0.3053,
+          "areas": 1
+        },
+        {
+          "hex": "#908E88",
+          "share": 0.21453333333333333,
+          "areas": 1
+        },
+        {
+          "hex": "#516881",
+          "share": 0.2,
+          "areas": 1
+        },
+        {
+          "hex": "#BCB9B0",
+          "share": 0.18053333333333332,
+          "areas": 4
+        },
+        {
+          "hex": "#D4B52B",
+          "share": 0.08596666666666666,
+          "areas": 3
+        },
+        {
+          "hex": "#507D41",
+          "share": 0.013666666666666667,
+          "areas": 2
+        }
+      ],
+      "found": 4,
+      "total": 4,
+      "foundRuns": [
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "countMae": 0,
+      "countExactN": 1,
+      "countedColors": 1,
+      "target": {
+        "name": "lemon yellow",
+        "hex": "#ECC828",
+        "truePatches": 3,
+        "appAreasRuns": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "nearestPaletteDE": 5.3818,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "ok",
+      "missedColors": 0,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 5.3818,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 5.3818,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 5.3818,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 5.3818,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 5.3818,
+          "count": 3,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "09-apples-on-green-cloth",
+      "name": "Four red apples and one green apple",
+      "file": "/eval/images/09-apples-on-green-cloth.png",
+      "thumb": "/eval/thumbs/09-apples-on-green-cloth.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Four red apples and one green apple",
+      "trueColors": [
+        {
+          "name": "green cloth",
+          "hex": "#4C7846",
+          "share": 0.7888,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "apple red",
+          "hex": "#BA2428",
+          "share": 0.167,
+          "patches": 4,
+          "foundInRuns": 2
+        },
+        {
+          "name": "light green apple",
+          "hex": "#A0BE50",
+          "share": 0.0418,
+          "patches": null,
+          "foundInRuns": 0
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#4A7343",
+          "share": 0.3241,
+          "areas": 1
+        },
+        {
+          "hex": "#3E6239",
+          "share": 0.324,
+          "areas": 2
+        },
+        {
+          "hex": "#881E20",
+          "share": 0.14936666666666668,
+          "areas": 4
+        },
+        {
+          "hex": "#354F2F",
+          "share": 0.14286666666666667,
+          "areas": 2
+        },
+        {
+          "hex": "#7D953F",
+          "share": 0.03843333333333333,
+          "areas": 1
+        },
+        {
+          "hex": "#8D4D45",
+          "share": 0.021233333333333333,
+          "areas": 0
+        }
+      ],
+      "found": 1.4,
+      "total": 3,
+      "foundRuns": [
+        1,
+        1,
+        1,
+        2,
+        2
+      ],
+      "countMae": 0,
+      "countExactN": 1,
+      "countedColors": 1,
+      "target": {
+        "name": "apple red",
+        "hex": "#BA2428",
+        "truePatches": 4,
+        "appAreasRuns": [
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "nearestPaletteDE": 10.0802,
+        "nearestWithinLimitRuns": 2
+      },
+      "status": "missed",
+      "missedColors": 2,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 1,
+          "missedTrue": [
+            "apple red",
+            "light green apple"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 10.1607,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 1,
+          "missedTrue": [
+            "apple red",
+            "light green apple"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 10.1607,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 1,
+          "missedTrue": [
+            "apple red",
+            "light green apple"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 10.1607,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 2,
+          "missedTrue": [
+            "light green apple"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 9.9594,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 2,
+          "missedTrue": [
+            "light green apple"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 9.9594,
+          "count": 4,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "10-buttons-on-linen",
+      "name": "Coral and teal buttons on linen",
+      "file": "/eval/images/10-buttons-on-linen.png",
+      "thumb": "/eval/thumbs/10-buttons-on-linen.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Coral and teal buttons on linen",
+      "trueColors": [
+        {
+          "name": "linen beige",
+          "hex": "#D6C4A6",
+          "share": 0.8252,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "coral",
+          "hex": "#E26054",
+          "share": 0.1033,
+          "patches": 5,
+          "foundInRuns": 5
+        },
+        {
+          "name": "teal",
+          "hex": "#22808A",
+          "share": 0.0621,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "button holes",
+          "hex": "#282323",
+          "share": 0.0094,
+          "patches": null,
+          "foundInRuns": 4
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#D0BEA1",
+          "share": 0.3209,
+          "areas": 2
+        },
+        {
+          "hex": "#BCAB91",
+          "share": 0.31693333333333334,
+          "areas": 2
+        },
+        {
+          "hex": "#9B8E78",
+          "share": 0.18776666666666667,
+          "areas": 1
+        },
+        {
+          "hex": "#D15C50",
+          "share": 0.10326666666666667,
+          "areas": 5
+        },
+        {
+          "hex": "#27747B",
+          "share": 0.06316666666666666,
+          "areas": 3
+        },
+        {
+          "hex": "#45302E",
+          "share": 0.007966666666666667,
+          "areas": 0
+        }
+      ],
+      "found": 3.8,
+      "total": 4,
+      "foundRuns": [
+        3,
+        4,
+        4,
+        4,
+        4
+      ],
+      "countMae": 0.4,
+      "countExactN": 0.6,
+      "countedColors": 1,
+      "target": {
+        "name": "coral",
+        "hex": "#E26054",
+        "truePatches": 5,
+        "appAreasRuns": [
+          4,
+          5,
+          4,
+          5,
+          5
+        ],
+        "nearestPaletteDE": 2.7187,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "missed-and-counts-off",
+      "missedColors": 1,
+      "representativeRun": 1,
+      "runs": [
+        {
+          "found": 3,
+          "missedTrue": [
+            "button holes"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 1.4748,
+          "count": 4,
+          "countError": 1
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 3.548,
+          "count": 5,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 1.4748,
+          "count": 4,
+          "countError": 1
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 3.548,
+          "count": 5,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 3.548,
+          "count": 5,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "11-coast-bands",
+      "name": "Coast with sky, hills, sea and sand",
+      "file": "/eval/images/11-coast-bands.png",
+      "thumb": "/eval/thumbs/11-coast-bands.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Coast with sky, hills, sea and sand",
+      "trueColors": [
+        {
+          "name": "sky blue",
+          "hex": "#78AAD7",
+          "share": 0.3324,
+          "patches": null,
+          "foundInRuns": 0
+        },
+        {
+          "name": "sand",
+          "hex": "#E2CDA0",
+          "share": 0.3302,
+          "patches": 1,
+          "foundInRuns": 5
+        },
+        {
+          "name": "sea blue-green",
+          "hex": "#1E648C",
+          "share": 0.201,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "hill green",
+          "hex": "#466E46",
+          "share": 0.0889,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "cloud white",
+          "hex": "#F4F4F2",
+          "share": 0.0475,
+          "patches": null,
+          "foundInRuns": 0
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#EBD6A7",
+          "share": 0.3259666666666667,
+          "areas": 1
+        },
+        {
+          "hex": "#1D6087",
+          "share": 0.1909,
+          "areas": 1
+        },
+        {
+          "hex": "#6189AD",
+          "share": 0.17866666666666667,
+          "areas": 1
+        },
+        {
+          "hex": "#4D6F8B",
+          "share": 0.1631,
+          "areas": 1
+        },
+        {
+          "hex": "#3F6342",
+          "share": 0.08816666666666667,
+          "areas": 1
+        },
+        {
+          "hex": "#AFB2B1",
+          "share": 0.0532,
+          "areas": 2
+        }
+      ],
+      "found": 3,
+      "total": 5,
+      "foundRuns": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "countMae": 0,
+      "countExactN": 1,
+      "countedColors": 1,
+      "target": {
+        "name": "sand",
+        "hex": "#E2CDA0",
+        "truePatches": 1,
+        "appAreasRuns": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "nearestPaletteDE": 2.1441,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "missed",
+      "missedColors": 2,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 3,
+          "missedTrue": [
+            "sky blue",
+            "cloud white"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 2.1441,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [
+            "sky blue",
+            "cloud white"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 2.1441,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [
+            "sky blue",
+            "cloud white"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 2.1441,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [
+            "sky blue",
+            "cloud white"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 2.1441,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [
+            "sky blue",
+            "cloud white"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 2.1441,
+          "count": 1,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "12-sunset-mountains",
+      "name": "Sunset over two mountain ridges",
+      "file": "/eval/images/12-sunset-mountains.png",
+      "thumb": "/eval/thumbs/12-sunset-mountains.png",
+      "width": 400,
+      "height": 300,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Sunset over two mountain ridges",
+      "trueColors": [
+        {
+          "name": "sunset orange",
+          "hex": "#F08C46",
+          "share": 0.4567,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "near ridge dark",
+          "hex": "#322346",
+          "share": 0.3459,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "far ridge purple",
+          "hex": "#785082",
+          "share": 0.1757,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "sun yellow",
+          "hex": "#FAD764",
+          "share": 0.0216,
+          "patches": 1,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#352648",
+          "share": 0.34286666666666665,
+          "areas": 1
+        },
+        {
+          "hex": "#D2844D",
+          "share": 0.23223333333333335,
+          "areas": 1
+        },
+        {
+          "hex": "#A96537",
+          "share": 0.22536666666666666,
+          "areas": 1
+        },
+        {
+          "hex": "#87628E",
+          "share": 0.09523333333333334,
+          "areas": 1
+        },
+        {
+          "hex": "#6A4872",
+          "share": 0.08236666666666667,
+          "areas": 2
+        },
+        {
+          "hex": "#EACE7A",
+          "share": 0.021933333333333332,
+          "areas": 1
+        }
+      ],
+      "found": 4,
+      "total": 4,
+      "foundRuns": [
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "countMae": 0,
+      "countExactN": 1,
+      "countedColors": 1,
+      "target": {
+        "name": "sun yellow",
+        "hex": "#FAD764",
+        "truePatches": 1,
+        "appAreasRuns": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "nearestPaletteDE": 4.9622,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "ok",
+      "missedColors": 0,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.9622,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.9622,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.9622,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.9622,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.9622,
+          "count": 1,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "13-trees-and-meadow",
+      "name": "Four fir trees on a meadow",
+      "file": "/eval/images/13-trees-and-meadow.png",
+      "thumb": "/eval/thumbs/13-trees-and-meadow.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Four fir trees on a meadow",
+      "trueColors": [
+        {
+          "name": "sky blue",
+          "hex": "#8CBEE6",
+          "share": 0.4927,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "meadow green",
+          "hex": "#6EA046",
+          "share": 0.3362,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "fir green",
+          "hex": "#1E5532",
+          "share": 0.1613,
+          "patches": 4,
+          "foundInRuns": 5
+        },
+        {
+          "name": "trunk brown",
+          "hex": "#5A3C28",
+          "share": 0.0099,
+          "patches": null,
+          "foundInRuns": 4
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#5F8A3D",
+          "share": 0.3383,
+          "areas": 1
+        },
+        {
+          "hex": "#729BBB",
+          "share": 0.2299,
+          "areas": 1
+        },
+        {
+          "hex": "#1F5232",
+          "share": 0.15746666666666667,
+          "areas": 4
+        },
+        {
+          "hex": "#60839D",
+          "share": 0.13856666666666667,
+          "areas": 2
+        },
+        {
+          "hex": "#83B2D7",
+          "share": 0.1267,
+          "areas": 2
+        },
+        {
+          "hex": "#523F27",
+          "share": 0.009066666666666667,
+          "areas": 0
+        }
+      ],
+      "found": 3.8,
+      "total": 4,
+      "foundRuns": [
+        4,
+        4,
+        4,
+        3,
+        4
+      ],
+      "countMae": 0,
+      "countExactN": 1,
+      "countedColors": 1,
+      "target": {
+        "name": "fir green",
+        "hex": "#1E5532",
+        "truePatches": 4,
+        "appAreasRuns": [
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "nearestPaletteDE": 1.316,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "missed",
+      "missedColors": 1,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 1.2538,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 1.1004,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 1.2538,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [
+            "trunk brown"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 1.8716,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 1.1004,
+          "count": 4,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "14-autumn-leaves",
+      "name": "Orange, red and yellow leaves on soil",
+      "file": "/eval/images/14-autumn-leaves.png",
+      "thumb": "/eval/thumbs/14-autumn-leaves.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Orange, red and yellow leaves on soil",
+      "trueColors": [
+        {
+          "name": "soil brown",
+          "hex": "#604630",
+          "share": 0.7758,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "orange leaf",
+          "hex": "#E07824",
+          "share": 0.0934,
+          "patches": 5,
+          "foundInRuns": 5
+        },
+        {
+          "name": "red leaf",
+          "hex": "#B02824",
+          "share": 0.0747,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "yellow leaf",
+          "hex": "#E6BE32",
+          "share": 0.0561,
+          "patches": null,
+          "foundInRuns": 3
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#5C422D",
+          "share": 0.43343333333333334,
+          "areas": 1
+        },
+        {
+          "hex": "#402E20",
+          "share": 0.34246666666666664,
+          "areas": 1
+        },
+        {
+          "hex": "#B9641F",
+          "share": 0.09173333333333333,
+          "areas": 5
+        },
+        {
+          "hex": "#982520",
+          "share": 0.07493333333333334,
+          "areas": 4
+        },
+        {
+          "hex": "#8B7120",
+          "share": 0.04006666666666667,
+          "areas": 2
+        },
+        {
+          "hex": "#D7B12F",
+          "share": 0.017366666666666666,
+          "areas": 1
+        }
+      ],
+      "found": 3.6,
+      "total": 4,
+      "foundRuns": [
+        4,
+        4,
+        3,
+        3,
+        4
+      ],
+      "countMae": 0.8,
+      "countExactN": 0.6,
+      "countedColors": 1,
+      "target": {
+        "name": "orange leaf",
+        "hex": "#E07824",
+        "truePatches": 5,
+        "appAreasRuns": [
+          5,
+          5,
+          3,
+          3,
+          5
+        ],
+        "nearestPaletteDE": 6.8803,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "missed-and-counts-off",
+      "missedColors": 1,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 9.5399,
+          "count": 5,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 9.5399,
+          "count": 5,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [
+            "yellow leaf"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 3.0502,
+          "count": 3,
+          "countError": 2
+        },
+        {
+          "found": 3,
+          "missedTrue": [
+            "yellow leaf"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 2.7314,
+          "count": 3,
+          "countError": 2
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 9.5399,
+          "count": 5,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "15-daisies",
+      "name": "Three daisies in grass",
+      "file": "/eval/images/15-daisies.png",
+      "thumb": "/eval/thumbs/15-daisies.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Three daisies in grass",
+      "trueColors": [
+        {
+          "name": "grass green",
+          "hex": "#468C3C",
+          "share": 0.8199,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "petal white",
+          "hex": "#F5F5F0",
+          "share": 0.1554,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "center yellow",
+          "hex": "#F0BE1E",
+          "share": 0.0247,
+          "patches": 3,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#437D3A",
+          "share": 0.3185,
+          "areas": 3
+        },
+        {
+          "hex": "#4E8F45",
+          "share": 0.26663333333333333,
+          "areas": 2
+        },
+        {
+          "hex": "#3E6A37",
+          "share": 0.2211,
+          "areas": 2
+        },
+        {
+          "hex": "#E3E4DE",
+          "share": 0.14213333333333333,
+          "areas": 3
+        },
+        {
+          "hex": "#9AB58E",
+          "share": 0.027066666666666666,
+          "areas": 0
+        },
+        {
+          "hex": "#E7BD39",
+          "share": 0.024566666666666667,
+          "areas": 3
+        }
+      ],
+      "found": 3,
+      "total": 3,
+      "foundRuns": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "countMae": 0,
+      "countExactN": 1,
+      "countedColors": 1,
+      "target": {
+        "name": "center yellow",
+        "hex": "#F0BE1E",
+        "truePatches": 3,
+        "appAreasRuns": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "nearestPaletteDE": 2.5642,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "ok",
+      "missedColors": 0,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 2.5844,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 2.5844,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 2.5338,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 2.5338,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 2.5844,
+          "count": 3,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "16-shadow-across-stripes",
+      "name": "Blue cloth with red stripes, diagonal shadow",
+      "file": "/eval/images/16-shadow-across-stripes.png",
+      "thumb": "/eval/thumbs/16-shadow-across-stripes.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Blue cloth with red stripes, diagonal shadow",
+      "trueColors": [
+        {
+          "name": "cobalt blue",
+          "hex": "#1E46A0",
+          "share": 0.6672,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "red",
+          "hex": "#C82832",
+          "share": 0.2218,
+          "patches": 2,
+          "foundInRuns": 5
+        },
+        {
+          "name": "cream",
+          "hex": "#F0E6C8",
+          "share": 0.1109,
+          "patches": null,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#1F3F90",
+          "share": 0.4311333333333333,
+          "areas": 6
+        },
+        {
+          "hex": "#0E1C3E",
+          "share": 0.23483333333333334,
+          "areas": 3
+        },
+        {
+          "hex": "#BA2630",
+          "share": 0.12586666666666665,
+          "areas": 3
+        },
+        {
+          "hex": "#531218",
+          "share": 0.09413333333333333,
+          "areas": 2
+        },
+        {
+          "hex": "#DAD2BA",
+          "share": 0.0737,
+          "areas": 2
+        },
+        {
+          "hex": "#63615C",
+          "share": 0.04033333333333333,
+          "areas": 1
+        }
+      ],
+      "found": 3,
+      "total": 3,
+      "foundRuns": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "countMae": 1,
+      "countExactN": 0,
+      "countedColors": 1,
+      "target": {
+        "name": "red",
+        "hex": "#C82832",
+        "truePatches": 2,
+        "appAreasRuns": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "nearestPaletteDE": 2.994,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "counts-off",
+      "missedColors": 0,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 2.994,
+          "count": 3,
+          "countError": 1
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 2.994,
+          "count": 3,
+          "countError": 1
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 2.994,
+          "count": 3,
+          "countError": 1
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 2.994,
+          "count": 3,
+          "countError": 1
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 2.994,
+          "count": 3,
+          "countError": 1
+        }
+      ]
+    },
+    {
+      "id": "17-two-close-beiges",
+      "name": "Two nearly matching beige fabrics",
+      "file": "/eval/images/17-two-close-beiges.png",
+      "thumb": "/eval/thumbs/17-two-close-beiges.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Two nearly matching beige fabrics",
+      "trueColors": [
+        {
+          "name": "cream beige",
+          "hex": "#E8DEC4",
+          "share": 0.805,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "ecru beige",
+          "hex": "#DACDB0",
+          "share": 0.1496,
+          "patches": 4,
+          "foundInRuns": 5
+        },
+        {
+          "name": "navy",
+          "hex": "#283250",
+          "share": 0.0453,
+          "patches": null,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#DFD5BC",
+          "share": 0.28396666666666665,
+          "areas": 1
+        },
+        {
+          "hex": "#D5CBB2",
+          "share": 0.23456666666666667,
+          "areas": 6
+        },
+        {
+          "hex": "#E8DEC4",
+          "share": 0.15993333333333334,
+          "areas": 1
+        },
+        {
+          "hex": "#C8BEA6",
+          "share": 0.1559,
+          "areas": 4
+        },
+        {
+          "hex": "#BAB19C",
+          "share": 0.12116666666666667,
+          "areas": 2
+        },
+        {
+          "hex": "#2B3552",
+          "share": 0.04446666666666667,
+          "areas": 1
+        }
+      ],
+      "found": 3,
+      "total": 3,
+      "foundRuns": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "countMae": 2,
+      "countExactN": 0,
+      "countedColors": 1,
+      "target": {
+        "name": "ecru beige",
+        "hex": "#DACDB0",
+        "truePatches": 4,
+        "appAreasRuns": [
+          6,
+          3,
+          7,
+          5,
+          1
+        ],
+        "nearestPaletteDE": 1.9483,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "counts-off",
+      "missedColors": 0,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 1.6653,
+          "count": 6,
+          "countError": 2
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 1.8166,
+          "count": 3,
+          "countError": 1
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 2.1978,
+          "count": 7,
+          "countError": 3
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 1.9163,
+          "count": 5,
+          "countError": 1
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 2.1455,
+          "count": 1,
+          "countError": 3
+        }
+      ]
+    },
+    {
+      "id": "18-thin-lines-and-squares",
+      "name": "Paper grid with thin red lines and two squares",
+      "file": "/eval/images/18-thin-lines-and-squares.png",
+      "thumb": "/eval/thumbs/18-thin-lines-and-squares.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Paper grid with thin red lines and two squares",
+      "trueColors": [
+        {
+          "name": "cream paper",
+          "hex": "#F2EEE2",
+          "share": 0.7945,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "dark red line",
+          "hex": "#8C1E28",
+          "share": 0.0739,
+          "patches": null,
+          "foundInRuns": 1
+        },
+        {
+          "name": "blue square",
+          "hex": "#3C64AA",
+          "share": 0.0658,
+          "patches": 1,
+          "foundInRuns": 5
+        },
+        {
+          "name": "sage square",
+          "hex": "#78A078",
+          "share": 0.0658,
+          "patches": null,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#E6E2D7",
+          "share": 0.46946666666666664,
+          "areas": 12
+        },
+        {
+          "hex": "#C4BFB6",
+          "share": 0.1964,
+          "areas": 10
+        },
+        {
+          "hex": "#A99D97",
+          "share": 0.13096666666666668,
+          "areas": 5
+        },
+        {
+          "hex": "#964B4E",
+          "share": 0.07506666666666667,
+          "areas": 0
+        },
+        {
+          "hex": "#385A99",
+          "share": 0.0646,
+          "areas": 1
+        },
+        {
+          "hex": "#7BA47B",
+          "share": 0.0635,
+          "areas": 1
+        }
+      ],
+      "found": 3.2,
+      "total": 4,
+      "foundRuns": [
+        3,
+        3,
+        4,
+        3,
+        3
+      ],
+      "countMae": 0,
+      "countExactN": 1,
+      "countedColors": 1,
+      "target": {
+        "name": "blue square",
+        "hex": "#3C64AA",
+        "truePatches": 1,
+        "appAreasRuns": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "nearestPaletteDE": 3.9174,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "missed",
+      "missedColors": 1,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 3,
+          "missedTrue": [
+            "dark red line"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 3.9174,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [
+            "dark red line"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 3.9174,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 3.9174,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [
+            "dark red line"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 3.9174,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [
+            "dark red line"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 3.9174,
+          "count": 1,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "19-tiny-buttons-and-ribbon",
+      "name": "Three small orange buttons on gray cloth",
+      "file": "/eval/images/19-tiny-buttons-and-ribbon.png",
+      "thumb": "/eval/thumbs/19-tiny-buttons-and-ribbon.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Three small orange buttons on gray cloth",
+      "trueColors": [
+        {
+          "name": "gray cloth",
+          "hex": "#787670",
+          "share": 0.7704,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "navy ribbon",
+          "hex": "#232D55",
+          "share": 0.2037,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "orange",
+          "hex": "#E67832",
+          "share": 0.0218,
+          "patches": 3,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#6D6B66",
+          "share": 0.2860666666666667,
+          "areas": 2
+        },
+        {
+          "hex": "#797670",
+          "share": 0.2046,
+          "areas": 1
+        },
+        {
+          "hex": "#20284C",
+          "share": 0.2021,
+          "areas": 1
+        },
+        {
+          "hex": "#605E59",
+          "share": 0.1822,
+          "areas": 2
+        },
+        {
+          "hex": "#504F4B",
+          "share": 0.10303333333333334,
+          "areas": 1
+        },
+        {
+          "hex": "#D37133",
+          "share": 0.022,
+          "areas": 3
+        }
+      ],
+      "found": 3,
+      "total": 3,
+      "foundRuns": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "countMae": 0,
+      "countExactN": 1,
+      "countedColors": 1,
+      "target": {
+        "name": "orange",
+        "hex": "#E67832",
+        "truePatches": 3,
+        "appAreasRuns": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "nearestPaletteDE": 3.5869,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "ok",
+      "missedColors": 0,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.0278,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 3.3417,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.0278,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 3.3417,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 3.1957,
+          "count": 3,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "20-white-plate-on-gray",
+      "name": "White plate with a blue rim on a light table",
+      "file": "/eval/images/20-white-plate-on-gray.png",
+      "thumb": "/eval/thumbs/20-white-plate-on-gray.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "White plate with a blue rim on a light table",
+      "trueColors": [
+        {
+          "name": "light gray table",
+          "hex": "#D6D6D0",
+          "share": 0.6232,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "plate white",
+          "hex": "#F4F4F0",
+          "share": 0.2618,
+          "patches": null,
+          "foundInRuns": 3
+        },
+        {
+          "name": "blue rim",
+          "hex": "#5A82BE",
+          "share": 0.115,
+          "patches": 1,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#B8B8B4",
+          "share": 0.32963333333333333,
+          "areas": 3
+        },
+        {
+          "hex": "#D7D7D4",
+          "share": 0.2265,
+          "areas": 2
+        },
+        {
+          "hex": "#C9C9C4",
+          "share": 0.20633333333333334,
+          "areas": 3
+        },
+        {
+          "hex": "#A2A39F",
+          "share": 0.1202,
+          "areas": 1
+        },
+        {
+          "hex": "#5173A5",
+          "share": 0.08223333333333334,
+          "areas": 1
+        },
+        {
+          "hex": "#758DB1",
+          "share": 0.0351,
+          "areas": 1
+        }
+      ],
+      "found": 2.6,
+      "total": 3,
+      "foundRuns": [
+        2,
+        3,
+        2,
+        3,
+        3
+      ],
+      "countMae": 0,
+      "countExactN": 1,
+      "countedColors": 1,
+      "target": {
+        "name": "blue rim",
+        "hex": "#5A82BE",
+        "truePatches": 1,
+        "appAreasRuns": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "nearestPaletteDE": 6.1354,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "missed",
+      "missedColors": 1,
+      "representativeRun": 1,
+      "runs": [
+        {
+          "found": 2,
+          "missedTrue": [
+            "plate white"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 6.1238,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 6.182,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 2,
+          "missedTrue": [
+            "plate white"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 6.1238,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 6.1238,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 6.1238,
+          "count": 1,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "21-folded-fabric-stack",
+      "name": "Stack of five folded fabrics",
+      "file": "/eval/images/21-folded-fabric-stack.png",
+      "thumb": "/eval/thumbs/21-folded-fabric-stack.png",
+      "width": 300,
+      "height": 400,
+      "thumbWidth": 192,
+      "thumbHeight": 256,
+      "alt": "Stack of five folded fabrics",
+      "trueColors": [
+        {
+          "name": "navy",
+          "hex": "#1E3264",
+          "share": 0.2023,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "cream",
+          "hex": "#EBE2CD",
+          "share": 0.2023,
+          "patches": null,
+          "foundInRuns": 4
+        },
+        {
+          "name": "mustard",
+          "hex": "#D6A028",
+          "share": 0.1989,
+          "patches": 1,
+          "foundInRuns": 5
+        },
+        {
+          "name": "rust",
+          "hex": "#AA502D",
+          "share": 0.1987,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "sage green",
+          "hex": "#82A078",
+          "share": 0.1978,
+          "patches": null,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#18264B",
+          "share": 0.20176666666666668,
+          "areas": 1
+        },
+        {
+          "hex": "#984929",
+          "share": 0.20066666666666666,
+          "areas": 1
+        },
+        {
+          "hex": "#77916C",
+          "share": 0.19986666666666666,
+          "areas": 1
+        },
+        {
+          "hex": "#BA8B23",
+          "share": 0.19463333333333332,
+          "areas": 1
+        },
+        {
+          "hex": "#D4CCB9",
+          "share": 0.10253333333333334,
+          "areas": 1
+        },
+        {
+          "hex": "#A29B8C",
+          "share": 0.10053333333333334,
+          "areas": 2
+        }
+      ],
+      "found": 4.8,
+      "total": 5,
+      "foundRuns": [
+        5,
+        4,
+        5,
+        5,
+        5
+      ],
+      "countMae": 0,
+      "countExactN": 1,
+      "countedColors": 1,
+      "target": {
+        "name": "mustard",
+        "hex": "#D6A028",
+        "truePatches": 1,
+        "appAreasRuns": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "nearestPaletteDE": 2.9712,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "missed",
+      "missedColors": 1,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 5,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 7.1317,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [
+            "cream"
+          ],
+          "paletteSize": 6,
+          "targetNearestDE": 2.0684,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 5,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 1.6549,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 5,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 1.6549,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 5,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 2.3462,
+          "count": 1,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "22-jelly-beans",
+      "name": "Pink, green and purple jelly beans",
+      "file": "/eval/images/22-jelly-beans.png",
+      "thumb": "/eval/thumbs/22-jelly-beans.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Pink, green and purple jelly beans",
+      "trueColors": [
+        {
+          "name": "cream plate",
+          "hex": "#EEE6D7",
+          "share": 0.8534,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "lime green",
+          "hex": "#5AB446",
+          "share": 0.0489,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "purple",
+          "hex": "#783C96",
+          "share": 0.0489,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "pink",
+          "hex": "#EC78A0",
+          "share": 0.0489,
+          "patches": 4,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#D3CCBE",
+          "share": 0.3417,
+          "areas": 1
+        },
+        {
+          "hex": "#EBE3D4",
+          "share": 0.32463333333333333,
+          "areas": 1
+        },
+        {
+          "hex": "#B0A99F",
+          "share": 0.18656666666666666,
+          "areas": 2
+        },
+        {
+          "hex": "#D37596",
+          "share": 0.0507,
+          "areas": 4
+        },
+        {
+          "hex": "#60AB4E",
+          "share": 0.0493,
+          "areas": 4
+        },
+        {
+          "hex": "#76438F",
+          "share": 0.0471,
+          "areas": 4
+        }
+      ],
+      "found": 4,
+      "total": 4,
+      "foundRuns": [
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "countMae": 0,
+      "countExactN": 1,
+      "countedColors": 1,
+      "target": {
+        "name": "pink",
+        "hex": "#EC78A0",
+        "truePatches": 4,
+        "appAreasRuns": [
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "nearestPaletteDE": 4.4816,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "ok",
+      "missedColors": 0,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.5522,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.5522,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.3756,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.3756,
+          "count": 4,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.5522,
+          "count": 4,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "23-denim-patchwork",
+      "name": "Patchwork of six denim blues",
+      "file": "/eval/images/23-denim-patchwork.png",
+      "thumb": "/eval/thumbs/23-denim-patchwork.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Patchwork of six denim blues",
+      "trueColors": [
+        {
+          "name": "light denim",
+          "hex": "#5F7DA5",
+          "share": 0.1874,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "faded denim",
+          "hex": "#7896B9",
+          "share": 0.1829,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "near twin denim",
+          "hex": "#3C527C",
+          "share": 0.1687,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "dark denim",
+          "hex": "#32466E",
+          "share": 0.1616,
+          "patches": 1,
+          "foundInRuns": 5
+        },
+        {
+          "name": "ink denim",
+          "hex": "#233255",
+          "share": 0.1515,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "mid denim",
+          "hex": "#465F8C",
+          "share": 0.1479,
+          "patches": null,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#3D537C",
+          "share": 0.29173333333333334,
+          "areas": 1
+        },
+        {
+          "hex": "#233151",
+          "share": 0.22796666666666668,
+          "areas": 2
+        },
+        {
+          "hex": "#7693B6",
+          "share": 0.18106666666666665,
+          "areas": 1
+        },
+        {
+          "hex": "#526B8E",
+          "share": 0.11033333333333334,
+          "areas": 1
+        },
+        {
+          "hex": "#2B3C5E",
+          "share": 0.10593333333333334,
+          "areas": 2
+        },
+        {
+          "hex": "#445976",
+          "share": 0.08296666666666666,
+          "areas": 1
+        }
+      ],
+      "found": 6,
+      "total": 6,
+      "foundRuns": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "countMae": 0.6,
+      "countExactN": 0.4,
+      "countedColors": 1,
+      "target": {
+        "name": "dark denim",
+        "hex": "#32466E",
+        "truePatches": 1,
+        "appAreasRuns": [
+          2,
+          2,
+          1,
+          2,
+          1
+        ],
+        "nearestPaletteDE": 2.7097,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "counts-off",
+      "missedColors": 0,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 6,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 3.6749,
+          "count": 2,
+          "countError": 1
+        },
+        {
+          "found": 6,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 2.3546,
+          "count": 2,
+          "countError": 1
+        },
+        {
+          "found": 6,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.3696,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 6,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 2.3321,
+          "count": 2,
+          "countError": 1
+        },
+        {
+          "found": 6,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 0.8173,
+          "count": 1,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "24-floral-print",
+      "name": "Pink floral print with cream blooms",
+      "file": "/eval/images/24-floral-print.png",
+      "thumb": "/eval/thumbs/24-floral-print.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Pink floral print with cream blooms",
+      "trueColors": [
+        {
+          "name": "dusty pink",
+          "hex": "#DEAAAA",
+          "share": 0.7529,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "cream",
+          "hex": "#F2EAD6",
+          "share": 0.1827,
+          "patches": 6,
+          "foundInRuns": 5
+        },
+        {
+          "name": "leaf green",
+          "hex": "#648C64",
+          "share": 0.0488,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "navy center",
+          "hex": "#28325A",
+          "share": 0.0156,
+          "patches": null,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#C39696",
+          "share": 0.33336666666666664,
+          "areas": 2
+        },
+        {
+          "hex": "#DBA9A9",
+          "share": 0.26863333333333334,
+          "areas": 1
+        },
+        {
+          "hex": "#DFD7C5",
+          "share": 0.1789,
+          "areas": 6
+        },
+        {
+          "hex": "#9F7B7B",
+          "share": 0.15793333333333334,
+          "areas": 1
+        },
+        {
+          "hex": "#638260",
+          "share": 0.047266666666666665,
+          "areas": 3
+        },
+        {
+          "hex": "#2F3759",
+          "share": 0.0139,
+          "areas": 0
+        }
+      ],
+      "found": 4,
+      "total": 4,
+      "foundRuns": [
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "countMae": 0.8,
+      "countExactN": 0.6,
+      "countedColors": 1,
+      "target": {
+        "name": "cream",
+        "hex": "#F2EAD6",
+        "truePatches": 6,
+        "appAreasRuns": [
+          4,
+          6,
+          6,
+          4,
+          6
+        ],
+        "nearestPaletteDE": 3.2029,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "counts-off",
+      "missedColors": 0,
+      "representativeRun": 1,
+      "runs": [
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 1.6209,
+          "count": 4,
+          "countError": 2
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.2522,
+          "count": 6,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.2522,
+          "count": 6,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 1.6209,
+          "count": 4,
+          "countError": 2
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.2684,
+          "count": 6,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "25-glossy-balls",
+      "name": "Red and blue glossy balls on a gray floor",
+      "file": "/eval/images/25-glossy-balls.png",
+      "thumb": "/eval/thumbs/25-glossy-balls.png",
+      "width": 360,
+      "height": 270,
+      "thumbWidth": 192,
+      "thumbHeight": 144,
+      "alt": "Red and blue glossy balls on a gray floor",
+      "trueColors": [
+        {
+          "name": "gray floor",
+          "hex": "#96969B",
+          "share": 0.786,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "ball red",
+          "hex": "#BE1E23",
+          "share": 0.1163,
+          "patches": 1,
+          "foundInRuns": 5
+        },
+        {
+          "name": "ball blue",
+          "hex": "#1E46AA",
+          "share": 0.0977,
+          "patches": null,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#848488",
+          "share": 0.5071,
+          "areas": 1
+        },
+        {
+          "hex": "#636266",
+          "share": 0.28403333333333336,
+          "areas": 4
+        },
+        {
+          "hex": "#A42123",
+          "share": 0.06746666666666666,
+          "areas": 1
+        },
+        {
+          "hex": "#22449D",
+          "share": 0.0534,
+          "areas": 1
+        },
+        {
+          "hex": "#491012",
+          "share": 0.0464,
+          "areas": 1
+        },
+        {
+          "hex": "#0F1D43",
+          "share": 0.0416,
+          "areas": 1
+        }
+      ],
+      "found": 3,
+      "total": 3,
+      "foundRuns": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "countMae": 0,
+      "countExactN": 1,
+      "countedColors": 1,
+      "target": {
+        "name": "ball red",
+        "hex": "#BE1E23",
+        "truePatches": 1,
+        "appAreasRuns": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "nearestPaletteDE": 5.1722,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "ok",
+      "missedColors": 0,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 5.1437,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.9396,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 4.9396,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 5.419,
+          "count": 1,
+          "countError": 0
+        },
+        {
+          "found": 3,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 5.419,
+          "count": 1,
+          "countError": 0
+        }
+      ]
+    },
+    {
+      "id": "26-quilt-in-window-light",
+      "name": "Four-fabric quilt with sun and shadow",
+      "file": "/eval/images/26-quilt-in-window-light.png",
+      "thumb": "/eval/thumbs/26-quilt-in-window-light.png",
+      "width": 360,
+      "height": 360,
+      "thumbWidth": 192,
+      "thumbHeight": 192,
+      "alt": "Four-fabric quilt with sun and shadow",
+      "trueColors": [
+        {
+          "name": "plum",
+          "hex": "#6E325C",
+          "share": 0.3371,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "cream",
+          "hex": "#EEE6D2",
+          "share": 0.3308,
+          "patches": 3,
+          "foundInRuns": 5
+        },
+        {
+          "name": "sage green",
+          "hex": "#8CA57D",
+          "share": 0.2209,
+          "patches": null,
+          "foundInRuns": 5
+        },
+        {
+          "name": "rust",
+          "hex": "#B25428",
+          "share": 0.1111,
+          "patches": null,
+          "foundInRuns": 5
+        }
+      ],
+      "appColors": [
+        {
+          "hex": "#5B2C4D",
+          "share": 0.25965,
+          "areas": 3
+        },
+        {
+          "hex": "#D9D2C4",
+          "share": 0.2491,
+          "areas": 3
+        },
+        {
+          "hex": "#8DA180",
+          "share": 0.189125,
+          "areas": 2
+        },
+        {
+          "hex": "#737365",
+          "share": 0.116225,
+          "areas": 1
+        },
+        {
+          "hex": "#B45E35",
+          "share": 0.110175,
+          "areas": 1
+        },
+        {
+          "hex": "#835474",
+          "share": 0.075725,
+          "areas": 1
+        }
+      ],
+      "found": 4,
+      "total": 4,
+      "foundRuns": [
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "countMae": 0,
+      "countExactN": 1,
+      "countedColors": 1,
+      "target": {
+        "name": "cream",
+        "hex": "#EEE6D2",
+        "truePatches": 3,
+        "appAreasRuns": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "nearestPaletteDE": 5.0081,
+        "nearestWithinLimitRuns": 5
+      },
+      "status": "ok",
+      "missedColors": 0,
+      "representativeRun": 0,
+      "runs": [
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 5.0081,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 5.0081,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 5.0081,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 5.0081,
+          "count": 3,
+          "countError": 0
+        },
+        {
+          "found": 4,
+          "missedTrue": [],
+          "paletteSize": 6,
+          "targetNearestDE": 5.0081,
+          "count": 3,
+          "countError": 0
+        }
+      ]
+    }
+  ],
+  "failures": [
+    {
+      "imageId": "11-coast-bands",
+      "kind": "palette",
+      "title": "MACHINE NOTE: missed true colors in 11-coast-bands",
+      "rightAnswer": "True colors: sky blue #78AAD7 33%; sand #E2CDA0 33%; sea blue-green #1E648C 20%; hill green #466E46 9%; cloud white #F4F4F2 5%. Target sand: 1 patches.",
+      "appSaid": "Palette (run 1 of 5): #EBD6A7 33% 1 areas; #1D6087 19% 1 areas; #6189AD 18% 1 areas; #4D6F8B 16% 1 areas; #3F6342 9% 1 areas; #AFB2B1 5% 2 areas. Target sand nearest palette color #EBD6A7: 1 patches.",
+      "why": "MACHINE NOTE (Alex rewrites): found 3 of 5 on average (per run 3, 3, 3, 3, 3; range 3 to 3). Missed in the shown run: sky blue (nearest palette #6189AD, dE 10.7); cloud white (nearest palette #AFB2B1, dE 15.9). Ever missed in the 5 runs: sky blue, cloud white. Target sand: nearest palette color dE 2.1441 on average (within limit in 5 of 5 runs); counted 1, 1, 1, 1, 1 patches in the 5 runs vs 1 true (count MAE 0).",
+      "overlayFile": "/eval/overlays/11-coast-bands-app.png"
+    },
+    {
+      "imageId": "03-gingham",
+      "kind": "count",
+      "title": "MACHINE NOTE: patch count off in 03-gingham",
+      "rightAnswer": "True colors: light red #E8969C 50%; white #F4F2EE 26%; red #BE262D 25%. Target red: 12 patches.",
+      "appSaid": "Palette (run 3 of 5): #E3949A 28% 9 areas; #C07B80 22% 7 areas; #F0EDE9 15% 7 areas; #B9282E 13% 7 areas; #992328 12% 6 areas; #D6CFCC 11% 5 areas. Target red nearest palette color #B9282E: 7 patches.",
+      "why": "MACHINE NOTE (Alex rewrites): found 3 of 3 on average (per run 3, 3, 3, 3, 3; range 3 to 3). Missed in the shown run: none. Ever missed in the 5 runs: none. Target red: nearest palette color dE 1.0245 on average (within limit in 5 of 5 runs); counted 8, 8, 7, 7, 7 patches in the 5 runs vs 12 true (count MAE 4.6).",
+      "overlayFile": "/eval/overlays/03-gingham-app.png"
+    }
+  ]
+}

@@ -8,6 +8,7 @@
     "serve:test": "node tests/server.mjs 8090",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "node tests/run-unit.mjs",
+    "eval": "node tests/eval/score.cjs",
     "test:e2e": "playwright test --trace off"
   },
   "devDependencies": {
