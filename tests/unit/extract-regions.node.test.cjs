@@ -228,6 +228,33 @@ function run() {
       check(maxRows > 200, `raw comb contour has ${maxRows} vertices (> 200), so the 200-point cap was exercised`);
     } finally { m.delete(); cs.delete(); hi.delete(); }
   }
+  // Touching all four edges is not a frame (Alex review, Atlas 2026-12-10): only a true background frame
+  // (≥ 98 % of the map, or an outer contour = the 4 image corners) has points []. Fails with the old bbox-only rule.
+  {
+    const inImg = (pts) => pts.every((v, i) => v >= 0 && v < (i % 2 ? H : W));
+    // L-shape: left bar x 0..39 (full height) + bottom bar y 110..149 (full width). bbox = whole image, area 12 400 px (41 %).
+    const L = canvas(W, H, BROWN);
+    L.rect(0, 0, 40, H, ORANGE); L.rect(0, 110, W, 40, ORANGE);
+    const rl = extractPalette(L.px, W, H, { k: 2, colorSpace: 'rgb', regions: true });
+    const lo = rl.regions[nearest(rl.colors, ORANGE).i];
+    const nearInner = (pts) => { for (let i = 0; i < pts.length; i += 2) if (Math.abs(pts[i] - 40) <= 2 && Math.abs(pts[i + 1] - 109) <= 2) return true; return false; };
+    check(lo.length === 1 && lo[0].bbox.join() === `0,0,${W},${H}` && lo[0].area === 12400 && lo[0].points.length >= 12 && inImg(lo[0].points) && nearInner(lo[0].points),
+      `L-shape touching all 4 edges keeps its outline (area ${lo[0] && lo[0].area}, ${lo[0] && lo[0].points.length / 2} pts incl. the inner corner)`);
+    const lb = rl.regions[nearest(rl.colors, BROWN).i];
+    check(lb.length === 1 && lb[0].bbox.join() === `40,0,${W - 40},110` && lb[0].points.length >= 8, `L-shape test: brown is a plain rectangle region (bbox ${lb[0] && lb[0].bbox})`);
+    // Diagonal band from the top-left to the bottom-right corner, 25 px tall.
+    const D = canvas(W, H, BROWN);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.abs(y - x * (H - 1) / (W - 1)) <= 12) D.rect(x, y, 1, 1, ORANGE);
+    const rd = extractPalette(D.px, W, H, { k: 2, colorSpace: 'rgb', regions: true });
+    const dor = rd.regions[nearest(rd.colors, ORANGE).i];
+    check(dor.length === 1 && dor[0].bbox.join() === `0,0,${W},${H}` && dor[0].area < 0.98 * W * H && dor[0].points.length >= 8 && inImg(dor[0].points),
+      `diagonal band touching all 4 edges keeps its outline (area ${dor[0] && dor[0].area}, ${dor[0] && dor[0].points.length / 2} pts)`);
+    // ≥ 98 % rule: a 4×4 orange dot (16 px) on brown, brown area ≥ 98 % -> frame, no outline even with the dot's hole.
+    const F = canvas(W, H, BROWN); F.rect(100, 70, 4, 4, ORANGE);
+    const rf = extractPalette(F.px, W, H, { k: 2, colorSpace: 'rgb', regions: true, regionMinShare: 0 });
+    const fb = rf.regions[nearest(rf.colors, BROWN).i];
+    check(fb.length === 1 && fb[0].area >= 0.98 * W * H && fb[0].points.length === 0, `near-full background (${fb[0] && fb[0].area} px) is a frame: points []`);
+  }
   // bad params
   {
     const code = (fn) => { try { fn(); return 'no error'; } catch (e) { return e.code; } };
@@ -261,7 +288,7 @@ function run() {
         try { extractPalette(big.px, 400, 300, { k: 4, regions: true }); } catch (e) { if (e.code === 'KMEANS_FAILED') injected++; } finally { cv.findContours = realFind; }
       }
       const t = process.hrtime.bigint();
-      extractPalette(big.px, 400, 300, { k: 6, colorSpace: i % 2 ? 'rgb' : 'lab', attempts: 3, regions: true });
+      extractPalette(big.px, 400, 300, { k: i % 3 ? 6 : 12, colorSpace: i % 2 ? 'rgb' : 'lab', attempts: 3, regions: true }); // k=12 pinned (Forge)
       ms.push(Number(process.hrtime.bigint() - t) / 1e6);
       heaps.push(cv.HEAPU8.length);
     }
@@ -278,6 +305,11 @@ function run() {
     const app = canvas(200, 150, BROWN); for (const d of DISCS) app.disc(d.cx, d.cy, d.r, ORANGE);
     const med = (regions) => { const t = []; for (let i = 0; i < 10; i++) { const s = process.hrtime.bigint(); extractPalette(app.px, 200, 150, { k: 6, attempts: 3, regions }); t.push(Number(process.hrtime.bigint() - s) / 1e6); } t.sort((a, b) => a - b); return t[5]; };
     console.log(`INFO timing 200×150 lab k=6 attempts=3: without regions ${med(false).toFixed(1)} ms, with regions ${med(true).toFixed(1)} ms; 400×300 with regions median ${ms.sort((a, b) => a - b)[25].toFixed(1)} ms`);
+    // Generous regression guard (Forge): worst app size 400×300, k=12, attempts=3, regions on. Median of 5 < 2000 ms.
+    const t12 = [];
+    for (let i = 0; i < 5; i++) { const s = process.hrtime.bigint(); extractPalette(big.px, 400, 300, { k: 12, attempts: 3, regions: true }); t12.push(Number(process.hrtime.bigint() - s) / 1e6); }
+    t12.sort((a, b) => a - b);
+    check(t12[2] < 2000, `400×300 lab k=12 attempts=3 regions: median ${t12[2].toFixed(1)} ms < 2000 ms (runs ${t12.map((x) => x.toFixed(0)).join(', ')})`);
   }
 
   console.log(failures ? `${failures} check(s) failed` : 'ALL CHECKS PASSED');

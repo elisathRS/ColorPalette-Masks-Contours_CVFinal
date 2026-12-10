@@ -4,20 +4,31 @@
 //   self.extractPalette(rgba, width, height, params, onStage)
 //     rgba    Uint8ClampedArray (or Uint8Array / ArrayBuffer), length === width*height*4, RGBA order (not BGR)
 //     params  { k = 6, colorSpace = 'lab' | 'rgb', attempts = 3, alphaThreshold = 128,
-//               regions = false, regionMinShare = 0.005 }
+//               regions = false, regionMinShare = REGIONS.MIN_SHARE (0.005) }
 //     onStage optional (stage) => void, called with 'preprocessed' then 'clustering' (between OpenCV calls)
 //   -> { colors: [{ rgb:[r,g,b], hex:'#RRGGBB', share }], compactness, sampled }   (plain arrays, share desc)
-//   With params.regions === true ("Where this color appears", handoff-log task card), also:
+//      sampled = pixels with alpha >= alphaThreshold; color share = cluster pixel count / sampled.
+//   With params.regions === true ("Where this color appears", docs/00-architecture.md §5.3), also:
 //     labelMap    fresh Uint8Array(labelWidth*labelHeight), row-major; value i = index into `colors`,
-//                 255 (NO_LABEL) = pixel dropped by alphaThreshold. Never a heap view (its buffer is transferable).
-//     labelWidth, labelHeight   size of the worked resolution (== width/height unless the defensive downscale ran)
-//     regions     aligned with `colors`: regions[i] = up to 12 { area, share, bbox:[x,y,w,h], points:[x0,y0,...] },
-//                 area desc (Atlas amendment 2026-12-10, rules in docs/color-rules.md "Where this color appears"):
-//                 mask(labelMap == i) -> one 3×3 MORPH_RECT open -> connectedComponentsWithStats (8-connectivity).
-//                 area  = CC_STAT_AREA pixel count of the opened component (not cv.contourArea, which ignores holes)
-//                 share = area / sampled (same denominator as color share); components < max(9, ceil(regionMinShare*sampled)) px dropped
-//                 bbox  = component stats; points = approxPolyDP of the component's outer contour, ≤ 200 points,
-//                         [] when the region is the whole-image frame (bbox == [0,0,labelWidth,labelHeight]).
+//                 REGIONS.NO_LABEL (255) = pixel below alphaThreshold (not sampled). Never a Wasm heap view.
+//     labelWidth, labelHeight   the working resolution (== width/height unless the defensive downscale > 400 px ran)
+//     regions     regions.length === colors.length; regions[i] = at most REGIONS.MAX_PER_COLOR (12) entries
+//                 { area, share, bbox:[x,y,w,h], points:[x0,y0,x1,y1,...] }, sorted by area descending:
+//                 mask(labelMap == i) -> one 3×3 MORPH_RECT opening -> connectedComponentsWithStats (8-connectivity).
+//                 area   = pixel count of the connected component on the color's OPENED mask (CC_STAT_AREA,
+//                          label-map pixels; not cv.contourArea, which ignores holes)
+//                 share  = area / sampled (the same denominator as the color share), so one color's region shares
+//                          add up to at most that color's share
+//                 kept   = area >= max(9, ceil(regionMinShare * sampled)); the 9 px floor only matters at the image
+//                          border (inside the image an opened component always holds a 3×3 square)
+//                 bbox   = [x, y, w, h] of the component in label-map pixels
+//                 points = approxPolyDP of the component's outer contour, at most REGIONS.MAX_POINTS (200) (x,y) pairs
+//                          (points.length <= 400). [] only for a true background frame: bbox is the whole label map
+//                          AND (area >= 98 % of it, or the simplified outer contour is the 4 image corners ±2 px).
+//                          A region that merely touches all four edges (L-shape, diagonal band) keeps its outline.
+//     cv.worker.js (wireRegions) validates this, renames labelWidth/labelHeight to width/height and transfers
+//     labelMap.buffer. The REGIONS limits come from self.PROTOCOL.REGIONS (worker/protocol.js, loaded first by
+//     cv.worker.js); without it (Node unit tests) the identical fallback below is used.
 //   throws Error with .code: 'BAD_INPUT' | 'KMEANS_FAILED' | 'OOM' | 'NOT_READY'
 //
 // OpenCV.js 4.13.0 facts this relies on (knowledge/opencvjs-expert, verified by running):
@@ -31,13 +42,32 @@
 (function (root) {
   'use strict';
 
+  const K_MAX = 12;
+  // Same values as PROTOCOL.REGIONS in worker/protocol.js. Used only when that file was not loaded (Node unit tests);
+  // tests/unit/extract-palette-limits.test.cjs asserts the two stay equal.
+  const REGIONS_FALLBACK = Object.freeze({ MIN_SHARE: 0.005, MAX_PER_COLOR: 12, MAX_POINTS: 200, NO_LABEL: 255 });
+
+  /** PROTOCOL.REGIONS if present (validated, so a bad edit fails loudly at load), else the fallback. */
+  function regionLimits(R) {
+    if (!R) return { limits: REGIONS_FALLBACK, source: 'fallback' };
+    const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+    const ok = typeof R.MIN_SHARE === 'number' && R.MIN_SHARE >= 0 && R.MIN_SHARE <= 1
+      && isInt(R.MAX_PER_COLOR, 1, 1000)
+      && isInt(R.MAX_POINTS, 4, 100000)          // the bbox fallback outline in simplifyContour has 4 points
+      && isInt(R.NO_LABEL, K_MAX, 255);          // a color index is < K_MAX and the labelMap is a Uint8Array
+    if (!ok) throw new Error('extract-palette.js: self.PROTOCOL.REGIONS is malformed: ' + JSON.stringify(R));
+    return { limits: R, source: 'protocol' };
+  }
+  const { limits: REGIONS, source: REGIONS_SOURCE } = regionLimits(root.PROTOCOL && root.PROTOCOL.REGIONS);
+
   const LIMITS = Object.freeze({
-    maxSide: 400, maxPixels: 4096 * 4096, kMin: 2, kMax: 12, attemptsMin: 1, attemptsMax: 5,
+    maxSide: 400, maxPixels: 4096 * 4096, kMin: 2, kMax: K_MAX, attemptsMin: 1, attemptsMax: 5,
     maxIter: 20, epsilon: 1.0,
-    maxRegionsPerColor: 12, maxRegionPoints: 200,
+    maxRegionsPerColor: REGIONS.MAX_PER_COLOR, maxRegionPoints: REGIONS.MAX_POINTS,
+    minRegionPx: 9, // pipeline floor, not a wire constant (see header)
   });
-  const DEFAULTS = Object.freeze({ k: 6, colorSpace: 'lab', attempts: 3, alphaThreshold: 128, regions: false, regionMinShare: 0.005 });
-  const NO_LABEL = 255; // labelMap value for pixels excluded by alphaThreshold (colors.length is ≤ 12)
+  const DEFAULTS = Object.freeze({ k: 6, colorSpace: 'lab', attempts: 3, alphaThreshold: 128, regions: false, regionMinShare: REGIONS.MIN_SHARE });
+  const NO_LABEL = REGIONS.NO_LABEL; // labelMap value for pixels excluded by alphaThreshold
   const OOM_RE = /Cannot enlarge memory|Aborted\(|abort\(|bad_alloc|Insufficient memory|out of memory|Array buffer allocation failed/i;
 
   function codedError(code, message, cause) {
@@ -159,11 +189,12 @@
       const row = (by + y) * w + bx, o = (y + 1) * pw + 1;
       for (let x = 0; x < bw; x++) if (compLabels[row + x] === id) buf[o + x] = 255;
     }
-    const m = new cv.Mat(ph, pw, cv.CV_8UC1);
-    const contours = new cv.MatVector();
-    const hierarchy = new cv.Mat();
+    let m = null, contours = null, hierarchy = null; // allocated inside try: an OOM on a later allocation still frees m
     try {
-      m.data.set(buf);
+      m = new cv.Mat(ph, pw, cv.CV_8UC1);
+      contours = new cv.MatVector();
+      hierarchy = new cv.Mat();
+      m.data.set(buf); // fresh view taken after the last allocation
       cv.findContours(m, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE, new cv.Point(bx - 1, by - 1));
       // One 8-connected component has exactly one outer border; pick the longest in case of surprises.
       let best = -1, bestRows = -1;
@@ -178,6 +209,22 @@
     } finally { del(m); del(contours); del(hierarchy); }
   }
 
+  const FRAME_AREA_RATIO = 0.98; // a component covering ≥ 98 % of the label map is the background frame
+  const FRAME_CORNER_TOL = 2;    // px: a simplified outer contour within 2 px of the 4 image corners is the frame
+
+  /** True when a flat [x0,y0,...] outline is the label map's rectangle: 4 vertices, one near each image corner. */
+  function isImageRectangle(points, w, h) {
+    if (points.length !== 8) return false;
+    const corners = [[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]];
+    const hit = [false, false, false, false];
+    for (let i = 0; i < 8; i += 2) {
+      const j = corners.findIndex(([cx, cy]) => Math.abs(points[i] - cx) <= FRAME_CORNER_TOL && Math.abs(points[i + 1] - cy) <= FRAME_CORNER_TOL);
+      if (j < 0 || hit[j]) return false;
+      hit[j] = true;
+    }
+    return true;
+  }
+
   /**
    * "Where this color appears" (docs/color-rules.md): per palette color, mask → one 3×3 MORPH_RECT open →
    * connectedComponentsWithStats (8-conn) → keep components ≥ minPx (top 12 by area) → outline per kept component.
@@ -185,7 +232,7 @@
    */
   function computeRegions(labelMap, w, h, nColors, minShare, sampled, track) {
     const total = w * h;
-    const minPx = Math.max(9, Math.ceil(minShare * sampled));
+    const minPx = Math.max(LIMITS.minRegionPx, Math.ceil(minShare * sampled));
     const kernel = track(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(3, 3)));
     const mask = track(new cv.Mat(h, w, cv.CV_8UC1));
     const opened = track(new cv.Mat());
@@ -213,8 +260,16 @@
         const comp = ccLabels.data32S.slice(); // copy before the next OpenCV call
         for (const f of found) {
           const [bx, by, bw, bh] = f.bbox;
-          const isFrame = bx === 0 && by === 0 && bw === w && bh === h;
-          regs.push({ area: f.area, share: f.area / sampled, bbox: f.bbox, points: isFrame ? [] : componentOutline(comp, w, f.id, bx, by, bw, bh) });
+          // Skip the outline only for a true background frame, not for any region that merely touches all four edges
+          // (an L-shape or diagonal band keeps its outline).
+          const spansImage = bx === 0 && by === 0 && bw === w && bh === h;
+          let points;
+          if (spansImage && f.area >= FRAME_AREA_RATIO * total) points = [];
+          else {
+            points = componentOutline(comp, w, f.id, bx, by, bw, bh);
+            if (spansImage && isImageRectangle(points, w, h)) points = []; // e.g. background around objects (holes)
+          }
+          regs.push({ area: f.area, share: f.area / sampled, bbox: f.bbox, points });
         }
       }
       out.push(regs);
@@ -368,5 +423,7 @@
 
   extractPalette.LIMITS = LIMITS;
   extractPalette.DEFAULTS = DEFAULTS;
+  extractPalette.REGIONS = REGIONS;
+  extractPalette.REGIONS_SOURCE = REGIONS_SOURCE; // 'protocol' in the worker, 'fallback' without worker/protocol.js
   root.extractPalette = extractPalette;
 })(typeof self !== 'undefined' ? self : globalThis);

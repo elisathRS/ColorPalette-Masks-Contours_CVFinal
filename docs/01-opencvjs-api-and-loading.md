@@ -371,7 +371,7 @@ result += { labelMap: Uint8Array(labelWidth*labelHeight), labelWidth, labelHeigh
 | Open | `cv.morphologyEx(mask, opened, MORPH_OPEN, getStructuringElement(MORPH_RECT, 3×3), (-1,-1), 1, BORDER_CONSTANT, morphologyDefaultBorderValue())`, exactly once. With the default border value, regions touching the image edge are **not** eroded (verified: a full 10×10 frame keeps 100 px). | Removes 1–2 px speckle |
 | Components | `cv.connectedComponentsWithStats(opened, labels, stats, centroids, 8, CV_32S)`. `stats` is nLabels×5 `CV_32S` (`CC_STAT_LEFT, TOP, WIDTH, HEIGHT, AREA` = 0..4), row 0 = background; copied with `data32S.slice()`. Keep components with `AREA ≥ max(9, ceil(regionMinShare·sampled))`, sort by area desc (ties: component id), keep 12. | Lab 05; Alex rule |
 | Measure | `area` = pixel count of the **opened** component. `share = area / sampled` (same denominator as the color share). `bbox` from `stats`. | not `contourArea` (see below) |
-| Outline | Per kept component, it is copied into a (w+2)×(h+2) mask with a zero border, then `cv.findContours(RETR_EXTERNAL, CHAIN_APPROX_SIMPLE, offset = (x−1, y−1))`, which takes the longest contour. `cv.approxPolyDP(closed)` runs with ε = max(1, 0.5 % of `cv.arcLength`), doubling ε until there are ≤ 200 points. If a region's bbox is the whole image (a background frame), `points` is `[]`. | Lab 05 shape approximation |
+| Outline | Per kept component, it is copied into a (w+2)×(h+2) mask with a zero border, then `cv.findContours(RETR_EXTERNAL, CHAIN_APPROX_SIMPLE, offset = (x−1, y−1))`, which takes the longest contour. `cv.approxPolyDP(closed)` runs with ε = max(1, 0.5 % of `cv.arcLength`), doubling ε until there are ≤ 200 points (`REGIONS.MAX_POINTS`). `points` is `[]` **only for a true background frame**: bbox = the whole label map **and** (area ≥ 98 % of the map, **or** the simplified outer contour is exactly 4 vertices, one within ±2 px of each image corner). A region that only touches all four edges (an L-shape or a diagonal band) keeps its outline (Alex review, 2026-12-10). | Lab 05 shape approximation |
 | Cleanup | The per-color Mats are tracked and deleted in the outer `finally`. Every `MatVector`, hierarchy Mat, `contours.get(j)` wrapper and approx Mat is deleted in its own inner `finally`. | wasm-memory skill |
 
 **Why pixel count, not `cv.contourArea` (measured on Alex's fixture, Atlas amendment).** `contourArea` is the area of the polygon through the boundary
@@ -387,7 +387,13 @@ brown background of `discs-on-brown` came out as 0.9900 of the image instead of 
 - **Leak test.** 50 runs at 400×300 with regions, plus 5 injected `findContours` failures: `HEAPU8.length` stays flat, and the 256 KB probe lands at the same address. A 16-byte `cv._malloc` probe
   doesn't drift, and a spy shows that all 1400 `MatVector.get()` wrappers were deleted. **The 256 KB probe alone missed leaked `get()` wrappers**, which are about 64-byte Mat headers. Mutation test: with
   the `del(cnt)` calls removed, the heap and the large probe stayed flat, while the small probe drifted by 11 MB. Both leak tests now include the small probe. It checks only for upward drift, because dlmalloc may reuse a lower chunk.
-- Timing (Node, this container, varies run to run): 200×150, k=6, about **+1 to +8 ms** with regions. 400×300 with regions has a median of about 52 ms.
+- Frame rule: an L-shape (12,400 px, 41 %) and a diagonal band (4,610 px), each with bbox = whole image, keep 6-point outlines. A brown background
+  around discs (outer contour = image rectangle) and a background of ≥ 98 % both give `[]`. Mutation check: the old bbox-only rule fails both new cases.
+- Limits: `extract-palette.js` reads `MIN_SHARE`, `MAX_PER_COLOR`, `MAX_POINTS` and `NO_LABEL` from `self.PROTOCOL.REGIONS` (`cv.worker.js` imports
+  `worker/protocol.js` first), validated at load. Without it (the Node tests), it uses an identical fallback. `tests/unit/extract-palette-limits.test.cjs`
+  asserts that both paths match. The 9 px floor is a pipeline constant (`LIMITS.minRegionPx`), not a wire constant.
+- Timing (Node, this container, varies run to run): 200×150, k=6, about **+1 to +8 ms** with regions. 400×300 with regions has a median of about 52–60 ms.
+  The leak loop alternates k=6/12. Regression guard: 400×300, k=12, attempts=3, with regions, the median of 5 must be < 2000 ms (measured 124 ms).
 
 Run: `OPENCV_JS=public/vendor/opencv-4.13.0/opencv.js node tests/unit/extract-regions.node.test.cjs` (also part of `node tests/run-unit.mjs`).
 
