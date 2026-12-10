@@ -120,16 +120,18 @@ main thread (UI)                                  cv.worker.js (classic worker)
 file input / webcam frame                         self.Module = { onRuntimeInitialized, onAbort }      // BEFORE importScripts
   → createImageBitmap(file)                       importScripts(opencv.js, worker/protocol.js,
   → downscale to ≤ maxSide (canvas)                             worker/color-convert.js, worker/extract-palette.js)
-  → ImageData                                     runtime + scripts + checks OK → {v:1, type:'cv-ready', opencv, loadMs}
-CvClient.extract(imageData, params)               otherwise                     → {v:1, type:'cv-error', message}
-  postMessage({v:1, type:'extract', id, width, height, buffer,
-              params:{k, colorSpace, attempts, alphaThreshold}},
+  → ImageData                                     runtime + scripts + checks OK → {v:2, type:'cv-ready', opencv, loadMs}
+CvClient.extract(imageData, params)               otherwise                     → {v:2, type:'cv-error', message}
+  postMessage({v:2, type:'extract', id, width, height, buffer,
+              params:{k, colorSpace, attempts, alphaThreshold, regions?, regionMinShare?}},
               [imageData.data.buffer])  ─────────▶  onmessage: validate envelope, w*h ≤ 4096², byteLength = w*h*4
-                                                    onStage = (s) => post {v:1, type:'progress', id, stage:s}
+                                                    onStage = (s) => post {v:2, type:'progress', id, stage:s}
                                                     out = extractPalette(new Uint8ClampedArray(buffer), w, h,
                                                                          params, onStage)    // try/finally delete
-  ◀──────────────────────────────────────────────  {v:1, type:'result', id, colors, compactness, sampled, ms}
-render swatches, save to IndexedDB                  on throw: {v:1, type:'error', id, code, message}
+  ◀──────────────────────────────────────────────  {v:2, type:'result', id, colors, compactness, sampled, ms
+                                                        [, width, height, labelMap, regions]}   // regions:true only
+                                                    postMessage(result, regions ? [labelMap] : [])
+render swatches, save to IndexedDB                  on throw: {v:2, type:'error', id, code, message}
                                                     code: BAD_INPUT | KMEANS_FAILED | NOT_READY | OOM (| PROTOCOL)
 ```
 
@@ -147,6 +149,12 @@ Implementation (Forge, wave 1): `public/cv.worker.js`, `public/js/compute/cv-cli
 - Validates the envelope (`v`, `type`, `id`) → `PROTOCOL`. Answers `ping` even before ready (liveness). Before ready, `extract`/`info` → `NOT_READY`.
 - `extract` with `width*height > 4096*4096` → `BAD_INPUT` before any Mat is allocated (same cap as `LIMITS.maxPixels` in the pipeline).
 - Handlers are synchronous, so jobs are strictly one at a time. Progress: `received` (worker), `preprocessed`/`clustering` (pipeline), `done`.
+- Protocol v2 (00 §5.1): `extract` may ask for `regions`. The worker validates `regions`/`regionMinShare` (→ `BAD_INPUT`). With
+  `regions` false it passes the pipeline exactly the v1 params. With `regions:true`, `wireRegions()` checks the pipeline output against the contract
+  (→ `KMEANS_FAILED` "regions contract: …"), copies `regions` into plain numbers, and **transfers `labelMap`** (zero-copy, 40–160 KB).
+  `labelMap` must be a JS-owned buffer of exactly `width*height` bytes. A view on the Wasm heap (or an offset view) is copied first.
+  Verified in Chromium (`tests/e2e/engine-regions.spec.cjs`): the Wasm memory's buffer is **not detachable**. Putting it in a transfer list
+  throws `TypeError: … ArrayBuffer at index 0 is not detachable` inside the worker, which surfaces as `WORKER_CRASHED` + respawn.
 - Copies `colors` into plain arrays before posting (no heap views). OOM (`.code === 'OOM'`, `abort(`, "Cannot enlarge memory", `bad_alloc`…)
   marks the runtime dead; every later job gets `OOM` until the client respawns it.
 - `heapBytes` = `cv.HEAP8.length` (fallback `cv.HEAPU8.length`; both exposed on the Module in 4.13.0, `wasmMemory` is not exported).
@@ -162,6 +170,10 @@ Implementation (Forge, wave 1): `public/cv.worker.js`, `public/js/compute/cv-cli
 - Load failure (`LOAD_TIMEOUT`, `LOAD_FAILED`, `WORKER_CRASHED` before ready) → status `error`, **no automatic respawn**
   (no loop on a 404 or CSP block). The UI offers Retry = `restart()`.
 - Replies from a terminated worker or with a non-pending `id` are dropped.
+- A `cv-ready`/`cv-error` with another protocol `v` → `LOAD_FAILED` "Engine version mismatch … Reload the page." at once (measured
+  358–468 ms instead of the 30 s ready timeout). This happens with a stale `worker/protocol.js` or a tab that outlived a deploy.
+- `extract(imageData, {…, regions:true, regionMinShare?})` resolves with `width, height, labelMap (ArrayBuffer), regions` in addition
+  to the v1 fields (shape-checked, otherwise untouched). With `regions` false/absent it resolves with exactly the v1 fields.
 
 **Measured** (Chromium via Playwright, local server applying `public/_headers`, so the worker ran under its CSP; dev container, not a
 laptop): `cv-ready` loadMs 450–570; 200×150 k=6 attempts=3 median 74 ms, max 211 ms; real photo 200×133 k=6: 38–52 ms;

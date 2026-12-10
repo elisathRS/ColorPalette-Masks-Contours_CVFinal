@@ -189,10 +189,19 @@ This protocol is canonical. The `CvClient` snippet in 02 §3.3 is a simplified s
 Every message is a plain, structured-cloneable object:
 
 ```js
-{ v: 1, type: '<type>', id?: '<uuid>', ...payload }
+{ v: 2, type: '<type>', id?: '<uuid>', ...payload }
 ```
 
-- `v`: protocol version. The receiver rejects unknown versions with `error{code:'PROTOCOL'}`.
+- `v`: protocol version, currently **2** (`PROTOCOL.VERSION`). The worker rejects any other version with `error{code:'PROTOCOL'}`.
+  If `cv-ready`/`cv-error` arrives with another `v`, `CvClient` fails the load immediately with `LOAD_FAILED` "Engine version mismatch … Reload the page."
+  It does not wait out the 30 s ready timeout.
+- **Version history.** v1: the original protocol. v2 (2026-12, owner-approved, Forge): `extract` gained the optional
+  `params.regions`/`params.regionMinShare`, and `result` gained `width`, `height`, `labelMap` and `regions` when `regions` is true.
+  Every v1 field and type is unchanged. **Why bump an additive change:** a v1 worker forwards only the four v1 params to the pipeline.
+  It would silently ignore `regions:true` and return a valid-looking result without `labelMap`, so the mismatch would go unseen.
+  With the bump, a v1/v2 pair fails loudly at load. The cost is that a tab left open across a deploy fails to restart its worker until reload.
+  Rule: **any field added, removed or retyped on the wire bumps `VERSION`** in both `protocol.js` files, in `WIRE_VERSION_FALLBACK` in
+  `cv.worker.js` and in this section. Client-only codes (§5.5) are not on the wire and don't bump it.
 - `id`: present on request/response pairs (`crypto.randomUUID()` on the main side). Responses echo it.
   The client drops responses whose `id` is no longer pending (stale after a timeout or a newer job).
 - The constants live in `js/compute/protocol.js` (ES module, `export const PROTOCOL`) and `worker/protocol.js` (classic copy,
@@ -203,7 +212,16 @@ Every message is a plain, structured-cloneable object:
 
 | type | Payload | Transfer list | Notes |
 |---|---|---|---|
-| `extract` | `id, width, height, buffer: ArrayBuffer (RGBA), params: { k, colorSpace: 'lab'\|'rgb', attempts, alphaThreshold }` | `[buffer]` | `buffer` is detached on the main side after sending. Image is already ≤ `maxSide`. `width*height > 4096*4096` → `BAD_INPUT` |
+| `extract` | `id, width, height, buffer: ArrayBuffer (RGBA), params: { k, colorSpace: 'lab'\|'rgb', attempts, alphaThreshold, regions?, regionMinShare? }` | `[buffer]` | `buffer` is detached on the main side after sending. Image is already ≤ `maxSide`. `width*height > 4096*4096` → `BAD_INPUT` |
+
+`extract` params added in v2 (both optional):
+
+| Param | Type, default | Meaning |
+|---|---|---|
+| `regions` | boolean, `false` | `true` also returns the label map and per-color regions ("Where this color appears"). Not a boolean → `BAD_INPUT` |
+| `regionMinShare` | number in [0, 1], `0.005` (`PROTOCOL.REGIONS.MIN_SHARE`) | Drop regions whose `area / sampled` is below this. It is a fraction of the **sampled** pixels, the same denominator as color `share`. Out of range → `BAD_INPUT`. Ignored when `regions` is not `true` |
+
+When `regions` is `false` or absent, `CvClient` sends exactly the four v1 params. Neither key goes on the wire, and the result is the v1 result.
 | `ping` | `id` | – | Health check. Expect `pong` within 2 s, otherwise treat the worker as stuck |
 | `info` | `id` | – | Build info, heap size (`cv.HEAP8.length`) for the repair screen |
 
@@ -217,10 +235,26 @@ There is **no `cancel` message**: `cv.kmeans` is synchronous and cannot be inter
 | `cv-ready` | `opencv: '4.13.0', loadMs` | Once, from `Module.onRuntimeInitialized` |
 | `cv-error` | `message` | `importScripts` threw (network/404) or init failed |
 | `progress` | `id, stage: 'received'\|'preprocessed'\|'clustering'\|'done'` | Optional, for UI text. Sent between OpenCV calls, never during them |
-| `result` | `id, colors: [{ rgb:[r,g,b], hex:'#RRGGBB', share }], compactness, sampled, ms` | Success. Colors sorted by `share`, descending. Plain arrays only, no typed-array views into the heap |
+| `result` | `id, colors: [{ rgb:[r,g,b], hex:'#RRGGBB', share }], compactness, sampled, ms` + only if `params.regions`: `width, height, labelMap, regions` | Success. Colors sorted by `share`, descending. Plain arrays only, no typed-array views into the heap. With regions, the transfer list is `[labelMap]` |
 | `error` | `id, code, message` | Any failure in a job. The worker keeps running unless `code` is `OOM` |
 | `pong` | `id, heapBytes` | Reply to `ping` |
 | `info` | `id, build, heapBytes` | Reply to `info` |
+
+`result` fields added in v2, present **only** when `params.regions === true` (constants in `PROTOCOL.REGIONS`):
+
+| Field | Type | Meaning |
+|---|---|---|
+| `width`, `height` | integers | Size of the label map: the worker's working resolution. It equals the request's `width`/`height` unless the pipeline's defensive downscale (> 400 px) ran |
+| `labelMap` | `ArrayBuffer` of exactly `width*height` bytes, **transferred** | Row-major. Read it with `new Uint8Array(labelMap)[y*width + x]` = index into `colors`. `255` (`REGIONS.NO_LABEL`) = pixel below `alphaThreshold` (not sampled). Never a Wasm heap view: the worker copies a heap or offset view before transferring |
+| `regions` | array with `regions.length === colors.length` | `regions[i]` belongs to `colors[i]`: an array of at most 12 (`REGIONS.MAX_PER_COLOR`) entries `{ area, share, bbox:[x,y,w,h], points:[x0,y0,x1,y1,…] }`, sorted by `area`, descending. The list may be empty (every region below `regionMinShare`) |
+
+Region fields: `area` = pixel count of the connected component on the color's opened mask (morphological opening in the label-map
+coordinates). `share` = `area / sampled`, the same denominator as color `share`, so the region shares of one color add up to **at most**
+that color's `share`. `bbox` = `[x, y, w, h]` in label-map pixels. `points` = outline polygon as a flat list of at most 200
+(`REGIONS.MAX_POINTS`) points, so `points.length ≤ 400`. All are plain numbers.
+The worker validates this contract (length, alignment, index range, caps, sort order, finite numbers, and one color's region shares adding up to at most its `share`). A violation is a pipeline bug and
+returns `error{code:'KMEANS_FAILED', message:'regions contract: …'}`, and the worker stays up. `CvClient` checks the shape
+(`labelMap.byteLength === width*height`, `regions.length === colors.length`) and passes the fields through untouched.
 
 Error codes: `NOT_READY` (job before `cv-ready`), `BAD_INPUT` (size mismatch, empty image, k out of range),
 `KMEANS_FAILED` (OpenCV exception), `OOM` (abort or "Cannot enlarge memory": the client must respawn),
@@ -229,14 +263,28 @@ Error codes: `NOT_READY` (job before `cv-ready`), `BAD_INPUT` (size mismatch, em
 ### 5.4 Example exchange
 
 ```js
-// main → worker
-{ v:1, type:'extract', id:'7c1e…', width:200, height:150, buffer:<ArrayBuffer 120000>,
+// main → worker (palette only: exactly the v1 params)
+{ v:2, type:'extract', id:'7c1e…', width:200, height:150, buffer:<ArrayBuffer 120000>,
   params:{ k:6, colorSpace:'lab', attempts:3, alphaThreshold:128 } }
 
 // worker → main
-{ v:1, type:'progress', id:'7c1e…', stage:'clustering' }
-{ v:1, type:'result',   id:'7c1e…', sampled:30000, ms:412, compactness:184233.5,
+{ v:2, type:'progress', id:'7c1e…', stage:'clustering' }
+{ v:2, type:'result',   id:'7c1e…', sampled:30000, ms:412, compactness:184233.5,
   colors:[ { rgb:[231,111,81], hex:'#E76F51', share:0.31 }, { rgb:[38,70,83], hex:'#264653', share:0.22 }, … ] }
+
+// main → worker ("Where this color appears")
+{ v:2, type:'extract', id:'9a40…', width:200, height:150, buffer:<ArrayBuffer 120000>,
+  params:{ k:6, colorSpace:'lab', attempts:3, alphaThreshold:128, regions:true, regionMinShare:0.005 } }
+
+// worker → main: postMessage(msg, [msg.labelMap])
+{ v:2, type:'result', id:'9a40…', sampled:30000, ms:431, compactness:184233.5,
+  colors:[ { rgb:[231,111,81], hex:'#E76F51', share:0.31 }, { rgb:[38,70,83], hex:'#264653', share:0.22 }, … ],
+  width:200, height:150, labelMap:<ArrayBuffer 30000>,
+  regions:[
+    [ { area:6120, share:0.204, bbox:[12,30,96,80], points:[12,30, 107,30, 107,109, 12,109, …] },
+      { area:2950, share:0.098, bbox:[140,8,52,61], points:[…] } ],   // colors[0]: 0.204 + 0.098 ≤ 0.31
+    [ { area:6400, share:0.213, bbox:[0,100,200,50], points:[…] } ],  // colors[1]
+    … ] }
 ```
 
 ### 5.5 Client timeouts
@@ -244,7 +292,7 @@ Error codes: `NOT_READY` (job before `cv-ready`), `BAD_INPUT` (size mismatch, em
 | Wait | Timeout | On expiry |
 |---|---|---|
 | `cv-ready` after spawn | 30 s | Show error + Retry (respawn) |
-| `extract` → `result`/`error` | 20 s (scale with `maxSide`) | `terminate()`, reject all pending, respawn, toast "Extraction took too long – try a smaller size or fewer colors" |
+| `extract` → `result`/`error` | 20 s (scale with `maxSide`; **not** scaled for `regions`) | `terminate()`, reject all pending, respawn, toast "Extraction took too long – try a smaller size or fewer colors" |
 | `ping` → `pong` | 2 s | Same as above |
 
 Client-side error codes (raised by `CvClient` only, **not** on the wire, so no version bump): `TIMEOUT` (watchdog),
@@ -253,6 +301,12 @@ Client-side error codes (raised by `CvClient` only, **not** on the wire, so no v
 The worker answers `ping` even before `cv-ready`, and `CvClient` sends a `ping` while `loading`/`restarting` (it bypasses the
 ready gate; `extract`/`info` wait for `cv-ready`). A ping that times out before `cv-ready` rejects with `TIMEOUT` but does not
 respawn (the 30 s ready timeout owns loading). Timers start when a request is sent (one request on the wire at a time).
+
+`EXTRACT_MS` stays 20 s with `regions:true`. Regions cost O(pixels × colors) on at most 400×400 labels, against k-means' O(pixels × k ×
+iterations × attempts), and the watchdog is a hang detector, not a budget. Measured (Chromium, dev container,
+`tests/e2e/engine-regions.spec.cjs`): 200×200 fixture k=4, worker median 9–10 ms without regions and 11–12 ms with them. Worst case
+400×400 RGB noise, k=12, attempts=5, `regionMinShare:0`: 726–888 ms without regions and 955–1037 ms with them (at most +311 ms). The controller's
+`extractTimeoutFor(maxSide)` already gives 40 s at 400 px.
 
 ## 6. Cross-cutting rules (summary of 01–05)
 

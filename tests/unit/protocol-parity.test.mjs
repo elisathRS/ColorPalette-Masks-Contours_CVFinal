@@ -70,10 +70,28 @@ test('text between BEGIN/END PROTOCOL markers is byte-for-byte identical in both
   assert.equal(a, b, 'protocol bodies differ: edit both files (and 00 section 5)');
 });
 
-test('VERSION === 1 in both copies', async () => {
+// v2: extract gained optional params.regions/regionMinShare and result gained width/height/labelMap/regions (00 section 5).
+test('VERSION === 2 in both copies', async () => {
   const { esm, classic } = await load();
-  assert.equal(esm.PROTOCOL.VERSION, 1);
-  assert.equal(classic.PROTOCOL.VERSION, 1);
+  assert.equal(esm.PROTOCOL.VERSION, 2);
+  assert.equal(classic.PROTOCOL.VERSION, 2);
+});
+
+test('cv.worker.js WIRE_VERSION_FALLBACK equals PROTOCOL.VERSION (cv-error when protocol.js failed to load)', async () => {
+  const { esm } = await load();
+  const src = fs.readFileSync(path.join(root, 'public/cv.worker.js'), 'utf8');
+  const m = src.match(/var WIRE_VERSION_FALLBACK = (\d+);/);
+  assert.ok(m, 'cv.worker.js must declare `var WIRE_VERSION_FALLBACK = <n>;`');
+  assert.equal(Number(m[1]), esm.PROTOCOL.VERSION, 'bump WIRE_VERSION_FALLBACK in cv.worker.js together with VERSION');
+});
+
+test('REGIONS constants (v2 "Where this color appears" contract) in both copies', async () => {
+  const { esm, classic } = await load();
+  for (const [name, P] of [['js/compute/protocol.js', esm.PROTOCOL], ['worker/protocol.js', classic.PROTOCOL]]) {
+    assert.deepEqual(JSON.parse(JSON.stringify(P.REGIONS)), { MIN_SHARE: 0.005, MAX_PER_COLOR: 12, MAX_POINTS: 200, NO_LABEL: 255 }, `${name} REGIONS`);
+    // NO_LABEL must never collide with a color index (k <= 12) and must fit a Uint8Array.
+    assert.ok(P.REGIONS.NO_LABEL > 12 && P.REGIONS.NO_LABEL <= 255, `${name} NO_LABEL`);
+  }
 });
 
 test('message types and the five worker error codes exist in both copies', async () => {
@@ -84,5 +102,8 @@ test('message types and the five worker error codes exist in both copies', async
       assert.ok(Object.values(P.RES).includes(t), `${name}: response type "${t}" missing`);
     }
     assert.deepEqual(Object.values(P.ERR).sort(), ['BAD_INPUT', 'KMEANS_FAILED', 'NOT_READY', 'OOM', 'PROTOCOL'], `${name} ERR codes`);
+    // v2 is additive: the v1 response types and timeouts are unchanged.
+    assert.deepEqual(Object.values(P.RES).sort(), ['cv-error', 'cv-ready', 'error', 'info', 'pong', 'progress', 'result'], `${name} RES`);
+    assert.deepEqual(JSON.parse(JSON.stringify(P.TIMEOUTS)), { READY_MS: 30000, EXTRACT_MS: 20000, PING_MS: 2000 }, `${name} TIMEOUTS`);
   }
 });

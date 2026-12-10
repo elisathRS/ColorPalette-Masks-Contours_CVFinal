@@ -1,4 +1,4 @@
-// public/js/compute/cv-client.js: main-thread client for /cv.worker.js (protocol v1, docs/00-architecture.md §5).
+// public/js/compute/cv-client.js: main-thread client for /cv.worker.js (protocol v2, docs/00-architecture.md §5).
 // Owner: Forge. Guarantees:
 // - every wait has a timeout (ready 30 s, extract 20 s, ping/info 2 s by default);
 // - one request on the wire at a time (FIFO queue; a request's timer starts when it is sent);
@@ -86,9 +86,18 @@ export class CvClient {
   /**
    * Run k-means in the worker. imageData.data.buffer is TRANSFERRED when the request is sent: do not reuse imageData.
    * @param {ImageData|{width:number,height:number,data:Uint8ClampedArray}} imageData  already downscaled to ≤ maxSide
-   * @param {{k:number, colorSpace:'lab'|'rgb', attempts:number, alphaThreshold:number}} params
+   * @param {{k:number, colorSpace:'lab'|'rgb', attempts:number, alphaThreshold:number,
+   *          regions?:boolean, regionMinShare?:number}} params
+   *   regions (default false): also return the label map and per-color regions ("Where this color appears", 00 §5.3).
+   *   regionMinShare (default PROTOCOL.REGIONS.MIN_SHARE = 0.005, range 0..1): drop regions smaller than this share of the image.
+   *   With regions false/absent the request and the result are exactly the pre-v2 ones.
    * @param {{onProgress?:(stage:string)=>void, timeoutMs?:number}} [opts]
-   * @returns {Promise<{colors:{rgb:number[],hex:string,share:number}[], compactness:number, sampled:number, ms:number, roundTripMs:number}>}
+   * @returns {Promise<{colors:{rgb:number[],hex:string,share:number}[], compactness:number, sampled:number, ms:number, roundTripMs:number,
+   *   width?:number, height?:number, labelMap?:ArrayBuffer,
+   *   regions?:{area:number, share:number, bbox:number[], points:number[]}[][]}>}
+   *   The last four only when params.regions is true. labelMap is width*height bytes (new Uint8Array(labelMap)[y*width+x] = index
+   *   into colors, PROTOCOL.REGIONS.NO_LABEL = 255 for pixels below alphaThreshold). width/height are the worker's working size
+   *   (can be smaller than the input if the worker downscaled). regions[i] belongs to colors[i].
    */
   extract(imageData, params = {}, { onProgress, timeoutMs } = {}) {
     const d = imageData && imageData.data;
@@ -98,14 +107,32 @@ export class CvClient {
     }
     if (d.buffer.byteLength === 0) return Promise.reject(codedError(ERR.BAD_INPUT, 'ImageData buffer is detached (already sent?)'));
     if (d.length !== w * h * 4) return Promise.reject(codedError(ERR.BAD_INPUT, 'ImageData size does not match width*height*4'));
+    const { regions, regionMinShare } = params;
+    if (regions !== undefined && typeof regions !== 'boolean') return Promise.reject(codedError(ERR.BAD_INPUT, 'params.regions must be a boolean'));
+    if (regionMinShare !== undefined && !(Number.isFinite(regionMinShare) && regionMinShare >= 0 && regionMinShare <= 1)) {
+      return Promise.reject(codedError(ERR.BAD_INPUT, 'params.regionMinShare must be a number in [0, 1]'));
+    }
     // Send exactly the frozen params (functions or extra fields would break structured clone or the contract).
     const p = { k: params.k, colorSpace: params.colorSpace, attempts: params.attempts, alphaThreshold: params.alphaThreshold };
+    if (regions === true) {                                       // regions false/absent: the v1-shaped params, nothing else
+      p.regions = true;
+      if (regionMinShare !== undefined) p.regionMinShare = regionMinShare;
+    }
     // If the view doesn't cover the whole buffer, copy so the worker gets exactly w*h*4 bytes.
     const buf = d.byteOffset === 0 && d.buffer.byteLength === d.length ? d.buffer : d.slice().buffer;
     return this._request(
       { type: REQ.EXTRACT, width: w, height: h, buffer: buf, params: p },
       [buf], timeoutMs ?? this.extractTimeoutMs, RES.RESULT, onProgress,
-    ).then(({ colors, compactness, sampled, ms, roundTripMs }) => ({ colors, compactness, sampled, ms, roundTripMs }));
+    ).then((m) => {
+      const out = { colors: m.colors, compactness: m.compactness, sampled: m.sampled, ms: m.ms, roundTripMs: m.roundTripMs };
+      if (regions !== true) return out;
+      // Shape check only; the fields are passed through untouched.
+      const ok = Number.isInteger(m.width) && Number.isInteger(m.height) && m.labelMap instanceof ArrayBuffer
+        && m.labelMap.byteLength === m.width * m.height && Array.isArray(m.regions) && m.regions.length === m.colors.length;
+      if (!ok) throw codedError(ERR.PROTOCOL, 'Engine result is missing a valid labelMap/regions for regions:true');
+      out.width = m.width; out.height = m.height; out.labelMap = m.labelMap; out.regions = m.regions;
+      return out;
+    });
   }
 
   /**
@@ -283,7 +310,16 @@ export class CvClient {
   }
 
   _onMessage(m) {
-    if (!m || typeof m !== 'object' || m.v !== VERSION) return;   // not ours / wrong version: ignore
+    if (!m || typeof m !== 'object') return;
+    if (m.v !== VERSION) {
+      // A worker speaking another protocol version (stale cached file, or this tab outlived a deploy). Fail the load now
+      // with a reload hint instead of dropping cv-ready and waiting out the 30 s ready timeout. Other replies: drop.
+      if (typeof m.v === 'number' && (m.type === RES.CV_READY || m.type === RES.CV_ERROR) && !this._ready.settled) {
+        this._loadFailed(codedError(CLIENT_ERR.LOAD_FAILED,
+          `Engine version mismatch (page speaks protocol v${VERSION}, worker v${m.v}). Reload the page.`));
+      }
+      return;
+    }
     if (m.type === RES.CV_READY) {
       clearTimeout(this._readyTimer);
       this._readyInfo = { opencv: m.opencv, loadMs: m.loadMs };

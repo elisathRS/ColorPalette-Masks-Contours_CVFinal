@@ -1,5 +1,5 @@
 // public/cv.worker.js: the OpenCV.js engine. Classic worker (opencv.js is UMD and needs importScripts).
-// Owner: Forge. Protocol v1: docs/00-architecture.md §5 (constants in /worker/protocol.js).
+// Owner: Forge. Protocol v2: docs/00-architecture.md §5 (constants in /worker/protocol.js).
 // Rules: cv is a thenable, so it is never awaited or used to resolve a Promise, and its runtime hook is never reassigned.
 // Module is configured BEFORE importScripts.
 // One job at a time: every handler is synchronous, so messages are processed strictly in order.
@@ -12,9 +12,13 @@ var T0 = performance.now();
 var MAX_PIXELS = 4096 * 4096;
 var state = { runtime: false, scripts: false, ready: false, dead: false, jobs: 0 };
 
+// Used only when /worker/protocol.js failed to load (so cv-error still carries the right v). Must equal PROTOCOL.VERSION:
+// tests/unit/protocol-parity.test.mjs asserts it.
+var WIRE_VERSION_FALLBACK = 2;
+
 function P() { return self.PROTOCOL; }
-function version() { return (self.PROTOCOL && self.PROTOCOL.VERSION) || 1; }
-function post(msg) { msg.v = version(); self.postMessage(msg); }
+function version() { return (self.PROTOCOL && self.PROTOCOL.VERSION) || WIRE_VERSION_FALLBACK; }
+function post(msg, transfer) { msg.v = version(); self.postMessage(msg, transfer || []); }
 function heapBytes() {
   try {
     var c = self.cv;
@@ -65,7 +69,7 @@ function maybeReady() {
 }
 
 // --- message handling -------------------------------------------------------------------------------------
-function reply(id, extra) { extra.id = id; post(extra); }
+function reply(id, extra, transfer) { extra.id = id; post(extra, transfer); }
 function replyError(id, code, message) { post({ type: 'error', id: id, code: code, message: String(message) }); }
 
 function isOom(e) {
@@ -82,6 +86,84 @@ function plainColors(colors) {
   });
 }
 
+function contractError(message) {
+  var e = new Error('regions contract: ' + message);
+  e.code = P().ERR.KMEANS_FAILED;
+  return e;
+}
+
+function isWasmHeap(buf) {
+  try {
+    var c = self.cv;
+    return !!(c && ((c.HEAP8 && c.HEAP8.buffer === buf) || (c.HEAPU8 && c.HEAPU8.buffer === buf)));
+  } catch (_) { return false; }
+}
+
+/**
+ * Turn the pipeline's region output into the v2 wire fields { width, height, labelMap: ArrayBuffer, regions }.
+ * Validates the contract (00 §5.3) and copies everything into plain numbers. The returned labelMap ArrayBuffer is exactly
+ * width*height bytes and is owned by this message: it is NEVER the Wasm heap (transferring the heap's buffer would detach it
+ * and kill the engine), so a heap view or an offset view is copied first.
+ * Accepts the pipeline's labelWidth/labelHeight (Iris) or width/height, and labelMap as Uint8Array or ArrayBuffer.
+ */
+function wireRegions(out, nColors, inW, inH, colors) {
+  var R = P().REGIONS;
+  var lw = out.labelWidth !== undefined ? out.labelWidth : out.width;
+  var lh = out.labelHeight !== undefined ? out.labelHeight : out.height;
+  if (out.labelMap === undefined && out.regions === undefined) {
+    throw contractError('extract-palette.js returned no labelMap/regions (pipeline without regions support)');
+  }
+  if (!(Number.isInteger(lw) && lw > 0 && lw <= inW && Number.isInteger(lh) && lh > 0 && lh <= inH)) {
+    throw contractError('label size ' + lw + '×' + lh + ' is not a positive size within the input ' + inW + '×' + inH);
+  }
+  var lm = out.labelMap;
+  var u8 = lm instanceof ArrayBuffer ? new Uint8Array(lm) : (lm instanceof Uint8Array ? lm : null);
+  if (!u8) throw contractError('labelMap must be a Uint8Array or ArrayBuffer');
+  if (u8.length !== lw * lh) throw contractError('labelMap has ' + u8.length + ' bytes, expected ' + (lw * lh));
+  var own = (u8.byteOffset === 0 && u8.buffer.byteLength === u8.length && !isWasmHeap(u8.buffer)) ? u8 : u8.slice();
+  for (var i = 0; i < own.length; i++) {
+    var v = own[i];
+    if (v >= nColors && v !== R.NO_LABEL) throw contractError('labelMap[' + i + '] = ' + v + ' is not a color index (< ' + nColors + ') or NO_LABEL');
+  }
+  var regs = out.regions;
+  if (!Array.isArray(regs) || regs.length !== nColors) {
+    throw contractError('regions must be an array aligned with colors (' + nColors + '), got ' + (Array.isArray(regs) ? regs.length : typeof regs));
+  }
+  var fin = function (x) { return typeof x === 'number' && Number.isFinite(x); };
+  var plain = regs.map(function (list, ci) {
+    if (!Array.isArray(list) || list.length > R.MAX_PER_COLOR) throw contractError('regions[' + ci + '] must be an array of at most ' + R.MAX_PER_COLOR);
+    var prevArea = Infinity, shareSum = 0;
+    var res = list.map(function (r, ri) {
+      var where = 'regions[' + ci + '][' + ri + ']';
+      if (!r || !fin(r.area) || r.area < 0 || !fin(r.share) || r.share < 0 || r.share > 1) throw contractError(where + ' needs finite area >= 0 and share in [0,1]');
+      if (r.area > prevArea) throw contractError(where + ' is not sorted by area descending');
+      prevArea = r.area;
+      shareSum += r.share;
+      var b = r.bbox, pts = r.points;
+      if (!b || b.length !== 4 || !fin(b[0]) || !fin(b[1]) || !fin(b[2]) || !fin(b[3])) throw contractError(where + '.bbox must be [x,y,w,h]');
+      if (!pts || typeof pts.length !== 'number' || pts.length % 2 !== 0 || pts.length > 2 * R.MAX_POINTS) {
+        throw contractError(where + '.points must be a flat [x0,y0,...] list of at most ' + R.MAX_POINTS + ' points');
+      }
+      var p = new Array(pts.length);
+      for (var k = 0; k < pts.length; k++) { if (!fin(pts[k])) throw contractError(where + '.points[' + k + '] is not a finite number'); p[k] = Number(pts[k]); }
+      return { area: Number(r.area), share: Number(r.share), bbox: [Number(b[0]), Number(b[1]), Number(b[2]), Number(b[3])], points: p };
+    });
+    // share = area / sampled (same denominator as the color share), so one color's regions never exceed its share.
+    if (shareSum > colors[ci].share + 1e-6) throw contractError('regions[' + ci + '] shares add up to ' + shareSum + ' > color share ' + colors[ci].share);
+    return res;
+  });
+  return { width: lw, height: lh, labelMap: own.buffer, regions: plain };
+}
+
+/** Validate the v2 optional params. Returns { regions, regionMinShare } or a string (BAD_INPUT message). */
+function regionParams(params) {
+  var r = params.regions;
+  if (r !== undefined && typeof r !== 'boolean') return 'params.regions must be a boolean';
+  var s = params.regionMinShare;
+  if (s !== undefined && !(typeof s === 'number' && Number.isFinite(s) && s >= 0 && s <= 1)) return 'params.regionMinShare must be a number in [0, 1]';
+  return { regions: r === true, regionMinShare: s === undefined ? P().REGIONS.MIN_SHARE : s };
+}
+
 function handleExtract(m) {
   var E = P().ERR;
   var w = m.width, h = m.height, buf = m.buffer, params = m.params;
@@ -90,6 +172,11 @@ function handleExtract(m) {
   if (w * h > MAX_PIXELS) return replyError(m.id, E.BAD_INPUT, 'image too large: ' + w + '×' + h + ' exceeds ' + MAX_PIXELS + ' pixels (4096×4096); downscale on the main thread first');
   if (buf.byteLength !== w * h * 4) return replyError(m.id, E.BAD_INPUT, 'buffer is ' + buf.byteLength + ' bytes, expected ' + (w * h * 4));
   if (!params || typeof params !== 'object') return replyError(m.id, E.BAD_INPUT, 'params must be an object');
+  var rp = regionParams(params);
+  if (typeof rp === 'string') return replyError(m.id, E.BAD_INPUT, rp);
+  // regions:false sends the pipeline exactly the v1 params, so the result is unchanged.
+  var pipelineParams = { k: params.k, colorSpace: params.colorSpace, attempts: params.attempts, alphaThreshold: params.alphaThreshold };
+  if (rp.regions) { pipelineParams.regions = true; pipelineParams.regionMinShare = rp.regionMinShare; }
 
   var t0 = performance.now();
   var sent = {};
@@ -99,11 +186,13 @@ function handleExtract(m) {
     reply(m.id, { type: 'progress', stage: s });
   }
   stage('received');
-  var out;
+  var out, colors, extra = null;
   try {
-    out = self.extractPalette(new Uint8ClampedArray(buf), w, h, {
-      k: params.k, colorSpace: params.colorSpace, attempts: params.attempts, alphaThreshold: params.alphaThreshold,
-    }, stage);
+    out = self.extractPalette(new Uint8ClampedArray(buf), w, h, pipelineParams, stage);
+    if (out && Array.isArray(out.colors)) {
+      colors = plainColors(out.colors);
+      if (rp.regions) extra = wireRegions(out, colors.length, w, h, colors);
+    }
   } catch (e) {
     var msg = e && e.message ? e.message : String(e);
     if (isOom(e)) { state.dead = true; return replyError(m.id, E.OOM, msg); }
@@ -113,10 +202,14 @@ function handleExtract(m) {
   if (!out || !Array.isArray(out.colors)) return replyError(m.id, E.KMEANS_FAILED, 'extractPalette returned no colors');
   stage('done');
   state.jobs++;
-  reply(m.id, {
-    type: 'result', colors: plainColors(out.colors), compactness: Number(out.compactness),
+  var res = {
+    type: 'result', colors: colors, compactness: Number(out.compactness),
     sampled: Number(out.sampled), ms: Math.round(performance.now() - t0),
-  });
+  };
+  if (!extra) return reply(m.id, res);
+  res.width = extra.width; res.height = extra.height; res.labelMap = extra.labelMap; res.regions = extra.regions;
+  // Zero-copy: labelMap is a JS-owned buffer of exactly width*height bytes (wireRegions guarantees it is not the Wasm heap).
+  reply(m.id, res, [extra.labelMap]);
 }
 
 self.onmessage = function (ev) {
