@@ -887,7 +887,7 @@ Layers, from the bottom: the photo (`<img>`, untouched), then `#locate-overlay` 
   size (1 = largest). A badge is not a button. It is only a label, so it does not need a 44 px target.
 - **Edge case, very dark or very light colors.** When the chosen color is almost black, lit and dimmed pixels look alike. The outline and badges carry the
   meaning there, which is why they exist.
-- **Photo scaling.** The mask comes from the small analysis image, so its edges look blocky when scaled up. Show it crisp (no smoothing). Do not pretend it is finer than it is.
+- **Photo scaling.** The mask comes from the small analysis image, so its edges would look blocky when scaled up. **Decision (Atlas, 2026-12-10, round 1 review): keep smooth (bilinear) scaling, `image-rendering: auto`**, replacing the earlier "crisp, no smoothing" rule. The two-tone outline carries the exact edge, so the soft dim edge does not claim more detail than the outline shows.
 - **The swatches never dim.** Only the photo does. The selected swatch gets a ring, and every swatch keeps its true color.
 - **Alignment.** The overlay must line up with the photo at any window size, at 200% text, and for photos that carry a rotation flag (phone photos). See risk R1.
 
