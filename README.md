@@ -2,7 +2,7 @@
 
 Helps a quilter pick the fabric colors, and how much of each, from a phone photo.
 
-**Live site:** `LIVE_URL` (to be filled after deploy)
+**Live site:** https://colorpalette-masks-contours.netlify.app/
 
 Upload a photo, or take one with your webcam, and get its main colors as a palette: RGB, HEX and the share of the image each color covers. Palettes are saved in a library that survives a page refresh.
 
@@ -108,7 +108,7 @@ Drag the `public/` folder onto Netlify Drop. This site is not connected to the r
 **Verify after each deploy** (replace `SITE` with your site name; needs Node 18+):
 
 ```bash
-node knowledge/netlify-deploy-engineer/examples/03-post-deploy-check/check-deploy.mjs https://SITE.netlify.app
+node knowledge/netlify-deploy-engineer/examples/03-post-deploy-check/check-deploy.mjs https://colorpalette-masks-contours.netlify.app
 ```
 
 This script is for a real deploy only. Against a local server it fails 2 of its 11 checks, because the local server sends different cache headers.
