@@ -688,12 +688,12 @@ Card = `a.link-card` containing `span.link-card__title` and `span.link-card__des
 | Title | Description | URL |
 |---|---|---|
 | Course project guide | The step-by-step guide this project followed. | https://cvfinal-doc-scanner.netlify.app/guide/ |
-| Source code on GitHub | Browse every file this app is made of. | https://github.com/elisathRS/ColorPaletteExtractor_CVFinal |
+| Source code on GitHub | Browse every file this app is made of. | https://github.com/elisathRS/ColorPalette-Masks-Contours_CVFinal |
 | How it works | Read what happens to your photo, in plain words. | /how-it-works.html (internal) |
 
 ### 8.4 Link-to-section table (every URL, in page order)
 
-`B` = `https://github.com/elisathRS/ColorPaletteExtractor_CVFinal`. "New" = not on the previous page. Descriptions below are the proposed copy; Loom may
+`B` = `https://github.com/elisathRS/ColorPalette-Masks-Contours_CVFinal`. "New" = not on the previous page. Descriptions below are the proposed copy; Loom may
 shorten but not lengthen them.
 
 | Section (`h2`) | Label | URL | New | Description (what you'll use it for) |

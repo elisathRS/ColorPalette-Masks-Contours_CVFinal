@@ -5,7 +5,7 @@ const AxeBuilder = require('@axe-core/playwright').default || require('@axe-core
 const A = require('./helpers/app.cjs');
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-const REPO = 'https://github.com/elisathRS/ColorPaletteExtractor_CVFinal';
+const REPO = 'https://github.com/elisathRS/ColorPalette-Masks-Contours_CVFinal';
 const LABEL = 'Reset app data';
 const RESET = '#btn-footer-reset';
 test.setTimeout(150_000);

@@ -1,8 +1,12 @@
-# Color Palette Extractor
+# Color Palette Extractor: masks and contours (version 2)
 
 Upload a photo, or take one with your webcam, and get its main colors as a palette: RGB, HEX and the share of the image each color covers. Palettes are saved in a library that survives a page refresh.
 
-Everything runs in the browser. The k-means clustering uses OpenCV.js 4.13.0 (OpenCV compiled to WebAssembly) inside a Web Worker. There is no server, no account, no API key and no build step.
+**Show in photo** (new in version 2) shows where a color sits in the photo. Choose it on a swatch: the rest of the photo dims, each area of that color gets an outline and a number (1 is the largest), and a status line such as "3 areas · 19% of the photo" tells you how much of the photo those areas cover.
+
+This is version 2 of https://github.com/elisathRS/ColorPaletteExtractor_CVFinal, which has the palette only.
+
+Everything runs in the browser. The k-means clustering, the masks and the contours all use OpenCV.js 4.13.0 (OpenCV compiled to WebAssembly) inside a Web Worker. There is no server, no account, no API key and no build step.
 
 ## 1. What it does
 
@@ -10,11 +14,31 @@ Everything runs in the browser. The k-means clustering uses OpenCV.js 4.13.0 (Op
 2. The image is shrunk to about 200 to 400 px on its longest side.
 3. OpenCV.js runs k-means on the pixels inside a Web Worker, so the page stays responsive.
 4. You get a palette: swatches with RGB, HEX and the share of the image.
-5. Save it to the library. IndexedDB keeps it in this browser after a refresh.
+5. **Show in photo.** Choose it on a swatch to see where that color sits: the rest of the photo dims, and each area of that color gets an outline and a number (1 is the largest). The label map and the outlines stay in memory for this analysis only.
+6. Save it to the library. IndexedDB keeps it in this browser after a refresh. The library stores the palette, not the masks.
 
 **Privacy.** Images and palettes never leave the device. The site has no analytics, no third-party scripts and no fonts or CDNs from other origins. Links on the Resources page open other sites only when you click them.
 
 **Browser support.** The tested target is Chromium (end-to-end tests run in Chromium through Playwright). The app needs Web Workers, WebAssembly, IndexedDB and `getUserMedia`. Firefox and Safari are *unverified*. The camera needs HTTPS or `http://localhost`.
+
+### Computer-vision techniques
+
+The course asks for at least three computer-vision techniques from at least two groups, each doing real work in the app. This app uses three. The lab and group numbers follow the course mapping recorded in `docs/handoff-log.md` row 293.
+
+| Technique | Course lab | Group | What it does in the app | OpenCV.js calls |
+|---|---|---|---|---|
+| k-means color segmentation | Lab 03 | A | Converts the resized photo from RGB to float CIE Lab (the default; Settings "Simple" clusters in RGB instead), then groups its pixels into k clusters. Gives the main colors (HEX, RGB and share) and a label for every sampled pixel (pixels with alpha under 128 get none). The label map is what Show in photo uses. | `cv.matFromImageData`, `cv.resize` (INTER_AREA, only above 400 px), `Mat.convertTo`, `cv.cvtColor` (RGBA2RGB, RGB2Lab), `cv.kmeans` (KMEANS_PP_CENTERS, `cv.TermCriteria_EPS + cv.TermCriteria_MAX_ITER`) |
+| Masks and morphology | Labs 01–02 | A | For each palette color, a binary mask of its pixels, opened with a 3×3 kernel. The opening removes specks and 1–2 px wide lines. Each connected area is then measured: pixel area (the component pixel count), share of the photo and bounding box. Areas are sorted largest first. Areas under 0.5 % of the sampled pixels (never under 9 px) are dropped. The dim overlay is drawn from the label map, so the pixels of that color stay bright and the rest of the photo dims. | `cv.getStructuringElement` (MORPH_RECT 3×3), `cv.morphologyEx` (MORPH_OPEN), `cv.connectedComponentsWithStats` (8-connectivity) |
+| Contours and shape measurement | Lab 05 | B | Traces the outer border of each kept area (RETR_EXTERNAL) and simplifies it to the outline polygon (at most 200 points) drawn on the photo. `arcLength` (the perimeter) sets the simplification tolerance. The contour gives each area's shape. Its area and bounding box come from the components in the row above. | `cv.findContours` (RETR_EXTERNAL, CHAIN_APPROX_SIMPLE), `cv.arcLength`, `cv.approxPolyDP` |
+
+Limits of Show in photo:
+
+- Areas under 0.5 % of the sampled pixels (never under 9 px) are not counted or outlined. Their color shows "Plus small scattered spots" when those spots leave 1 % or more of the photo.
+- The engine keeps up to 12 areas per color. The photo outlines and numbers the 9 largest; when there are more, the status text says "Outlining the 9 largest".
+- A region that is the whole background frame is counted and numbered, but it has no outline.
+- Area is the pixel count of the connected component, not the contour's polygon area, because the polygon ignores holes.
+- The label map and the outlines live in memory for the current analysis only. The per-color mask images are deleted in the worker. The library stores the palette, not the masks.
+- Every `cv.Mat` and `cv.MatVector` is deleted in a `try/finally`. The leak tests in `tests/e2e/leak.spec.cjs` (50 UI runs) and `tests/e2e/engine.spec.cjs` (300 engine runs, with and without Show in photo) assert zero engine heap growth, and a heap-frontier probe catches small leaks.
 
 ## 2. Run locally
 
@@ -50,7 +74,9 @@ The site is the static folder `public/`. `netlify.toml` already sets `publish = 
 
 **A. Connect the GitHub repo (recommended, continuous deploy)**
 
-1. In Netlify, choose **Add new site → Import an existing project → GitHub**, then pick `https://github.com/elisathRS/ColorPaletteExtractor_CVFinal`.
+The repository is private, so Netlify needs GitHub access to it. When Netlify asks, authorize its GitHub app for this repository (or for all repositories on your account). Netlify cannot read a private repository without that access.
+
+1. In Netlify, choose **Add new site → Import an existing project → GitHub**, then pick `https://github.com/elisathRS/ColorPalette-Masks-Contours_CVFinal`.
 2. Production branch: `main`.
 3. Build command: leave it **empty**. Publish directory: `public`. Netlify reads this from `netlify.toml`, so confirm it shows `public`.
 4. Deploy. From then on, every push to `main` deploys.
@@ -82,6 +108,7 @@ Expect `DEPLOY OK`. Then, in the browser:
 - Open the site. The engine status reaches **Ready**.
 - Reload the page. In DevTools → Network, `opencv.js` shows `(disk cache)` or `(memory cache)`.
 - Click the camera option, allow access, and check that the preview appears (HTTPS only).
+- Extract a palette, choose **Show in photo** on a swatch, and check that the photo dims, the areas are outlined and numbered, and the status line appears (for example "3 areas · 14% of the photo").
 - The Console shows **one expected message**: a CSP `connect-src` violation from the worker for `fetch(data:…)`. OpenCV tries that fetch first, then decodes its embedded WebAssembly itself, so `cv-ready` still arrives. Do not add `connect-src data:` to silence it.
 
 **Upgrading OpenCV.js.** Never overwrite a file under an immutable path. Add a new versioned folder instead:
@@ -107,7 +134,7 @@ Expect `DEPLOY OK`. Then, in the browser:
 │   ├── _headers                 security headers and caching
 │   ├── cv.worker.js             classic worker that loads OpenCV.js
 │   ├── css/  js/               styles, UI, controller, image input, storage
-│   ├── worker/                  k-means pipeline, color conversion, protocol
+│   ├── worker/                  k-means pipeline with regions (masks, contours), color conversion, protocol
 │   ├── samples/                 two generated sample images
 │   └── vendor/opencv-4.13.0/    pinned opencv.js (immutable)
 ├── tests/                       unit/ (node --test), e2e/ (Playwright), fixtures/
@@ -128,7 +155,7 @@ Expect `DEPLOY OK`. Then, in the browser:
 
 ## 6. How the team was built: the orchestrator's summary
 
-This project was built by a team of Claude Code agents, coordinated by the orchestrator **Atlas**. Each agent owns one layer, hands work back through the orchestrator, and goes through peer review before acceptance. The rules are in `CLAUDE.md`, the roles in `docs/expert-roster.md`, and every task, hand-off, review verdict and decision is logged in `docs/handoff-log.md` (rows 1–292 at the time of writing).
+This project was built by a team of Claude Code agents, coordinated by the orchestrator **Atlas**. Each agent owns one layer, hands work back through the orchestrator, and goes through peer review before acceptance. The rules are in `CLAUDE.md`, the roles in `docs/expert-roster.md`, and every task, hand-off, review verdict and decision is logged in `docs/handoff-log.md` (rows 1–313 at the time of writing).
 
 **How it ran.** The owner gave the build request to Atlas. Atlas ran in the main Claude Code session (as the owner asked) and launched each expert as its own subagent with the Agent tool, several in parallel whenever their inputs were ready. Experts never talked to each other directly: each one returned a hand-off report (Summary · Files · Tests · Interfaces · Risks · Next) to Atlas, and Atlas passed files and summaries to the next expert in a task card.
 
@@ -161,8 +188,9 @@ This project was built by a team of Claude Code agents, coordinated by the orche
 9. **Safari (rows 167–181, 207–244, 279):** Ledger hardened the IndexedDB open path, Forge reviewed it, Loom added Repair diagnostics and Safari help, Vera tested it. The owner confirmed the library works in Safari with "Prevent cross-site tracking" on.
 10. **Footer (rows 245–278):** Wren (spec) ∥ Sable (red style) ∥ Loom (Source code link and **Reset app data** button) ∥ Vera (tests). Reviews found two bugs (a 10 s dead click when the library was broken, focus lost on close), and Loom fixed both in two more rounds.
 11. **Footer label (rows 279–292):** the owner asked to drop the "…" from the footer button. Atlas, run as a subagent without the Agent tool, made that one-label edit itself (row 281). To keep the rule that experts own their files, Atlas then sent it to each owner for review: Loom (HTML) and Vera (tests) adopted it, Wren requested changes to three stale spec sentences and fixed them in round 2, and Sable updated her CSS comment and ui-spec.
+12. **Masks and contours, version 2 (rows 293–313):** the course asked for at least three computer-vision techniques from at least two groups, so the set in section 1 was chosen and "Show in photo" was built with the experts. Design ran in parallel: Wren ∥ Sable ∥ Alex (UX and UI specs, CSS, color rules and region fixtures). The engine ran in parallel: Iris ∥ Forge (the regions pipeline, and protocol v2 with a label map). Loom built the UI and Vera tested it. Cross-reviews: Forge and Alex → Iris, Iris → Forge, Alex → Wren, and Wren → Loom, where Wren reviewed the UI in two rounds.
 
-**Results:** at release, 28/28 unit tests and 84/84 browser tests passed. Today (log row 291) 29/29 unit tests and 220/220 browser tests pass. The final reviews were APPROVE or APPROVE WITH NITS, and every nit was fixed before Atlas accepted the work.
+**Results:** version 2 (log rows 312–313) passes 42/42 unit tests and 277/277 browser tests. Wren's round-3 verdict on the UI was still open at acceptance. At release, 28/28 unit tests and 84/84 browser tests passed. Today (log row 291) 29/29 unit tests and 220/220 browser tests pass. The final reviews were APPROVE or APPROVE WITH NITS, and every nit was fixed before Atlas accepted the work.
 
 ## 7. Known limitations
 
@@ -171,4 +199,5 @@ This project was built by a team of Claude Code agents, coordinated by the orche
 - **Single-threaded OpenCV.js build** (no threads, no SIMD). Extraction runs on one worker thread, which is why images are shrunk first.
 - **Netlify badge (free tier).** Netlify injects a badge into every page. Its script is allowed by one hash in `script-src`. Its inline CSS needs `'unsafe-inline'` in `style-src`, because the CSS embeds the window size and no hash can cover every size. Scripts stay strict. Details: `docs/04-netlify-deployment.md` §3.1.
 - **About 11 MB first load** (`opencv.js` is 10,964,323 bytes). The browser caches it for later visits. Netlify's compressed transfer size is *unverified* until the first live deploy.
+- **Show in photo** outlines the 9 largest areas per color, and areas under 0.5 % of the sampled pixels are not counted. Limits are in section 1.
 - **Browsers other than Chromium** are *unverified*.
