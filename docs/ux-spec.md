@@ -1145,23 +1145,28 @@ Heading levels: `h2` then `h3`, with `h4` only inside the two cards. No level is
 #### 11.3.2 Exact copy: intro and measures
 
 **`h2#how-well`: How well it works**
-- `p` (intro): To check the app, it was run on {imageCount} test images. A program drew each one, so the right answer is known: which colors it holds and how many patches each color forms. The images look like what a quilter might photograph: patchwork, printed fabric, soft light and shadow. They are not real photographs, so a real photo can score lower.
+- `p` (intro): To check the app, it was run on {imageCount} test images. A program drew each one, so the right answer is known: which colors it holds and how many patches one chosen color forms. Each image was run {runs} times, and the numbers are averages over those runs. The images look like what a quilter might photograph: patchwork, printed fabric, soft light and shadow. They are not real photographs, so a real photo can score lower.
+- Jump-links line (`p.jump`, directly after the intro `p`; also placed under the lede is optional): `Jump to: <a href="#techniques">The three techniques</a> · <a href="#score">The score</a> · <a href="#wrong">Two images it gets wrong</a>`. Reason: a reader must reach the score and the failures without scrolling through the table.
 
 **`h3#measures`: What was measured** (`dl`)
 - `dt`: Palette accuracy
 - `dd`: The share of the true colors that the app found. A true color counts as found when the palette holds a color within {deltaELimit} ΔE of it. ΔE (say “delta E”) 2000 is a standard score for how different two colors look to people: the lower it is, the closer they look.
 - `dt`: Patch count error
-- `dd`: For each color, how far the app’s patch count is from the true count, averaged over all colors (mean absolute error, in patches). “Exact” is the share of colors where the count is exactly right.
+- `dd`: For one chosen color in each image, how far the app’s patch count is from the true count, averaged over all images (mean absolute error, in patches). “Exact” is the share of images where the count is exactly right, averaged over {runs} runs.
+
+(Count error is **per image, one target color**, so the page says “images”, not “colors”.)
 
 **`h3#score`: The score** (`dl.score`: three pairs, big number in `dd`, label in `dt`; the order is `dt` then `dd`)
 
 | `dt` (label) | `dd` (value) | `dd` second line (`small`) |
 |---|---|---|
-| Palette accuracy | {paletteAccuracy}% | {foundColors} of {trueColors} true colors found |
-| Patch count error | {countMae} patches on average | across {countedColors} colors |
-| Exact patch counts | {countExactPct}% | {countExactN} of {countedColors} colors counted exactly |
+| Palette accuracy | {paletteAccuracy}% | {foundColors} of {trueColors} true colors found, on average over {runs} runs |
+| Patch count error | {countMae} patches on average | across {countedImages} images |
+| Exact patch counts | {countExactPct}% | {countExactN} of {countedImages} images counted exactly, on average over {runs} runs |
 
-Number formats: whole percent for accuracy and exact share; one decimal for count error ("0.4 patches"; "1 patch" only when the value is exactly 1.0); ΔE limit to one decimal. Never show a bare number: each carries its unit or its "x of y" line, so no value is color-only or unit-less.
+Under the three cards: `p`: The two worst images are explained in <a href="#wrong">Where it gets it wrong</a>.
+
+Number formats: whole percent for accuracy and exact share; **one decimal for every count that is an average over runs** ({foundColors}, {countExactN}; drop “.0” only when the value is whole), so the percent and the “x of y” line agree (example: “76%” beside “19.8 of 26 images counted exactly, on average over 5 runs”; never round 19.8 to 20); one decimal for count error ("0.4 patches"; "1 patch" only when the value is exactly 1.0); ΔE limit to one decimal. Never show a bare number: each carries its unit or its "x of y" line, so no value is color-only or unit-less. Order option: the `#score` block may come before `#measures`.
 
 #### 11.3.3 Per-image table (`#results-table`)
 
@@ -1171,8 +1176,8 @@ Number formats: whole percent for accuracy and exact share; one decimal for coun
 |---|---|
 | Image | `th scope="row"`: thumbnail (`img`, 96 × 72 CSS px, `width`/`height` attributes, `loading="lazy"`) next to the name, e.g. "Patchwork 3". The thumbnail's `alt` is the image's `alt` field (11.3.8); the name is plain text next to it |
 | True colors | the number of true colors, e.g. "6" |
-| Colors found | "5 of 6" |
-| Patch count error | "0.5 patches" (the image's mean absolute error) |
+| Colors found | "5 of 6", or a mean with one decimal such as "3.8 of 4" (average over {runs} runs) |
+| Patch count error | "0.5 patches" (the image's mean absolute error for its one chosen color) |
 | Result | a text label, never color alone (below) |
 
 **Result labels** (text; a status icon is optional and `aria-hidden`; the word carries the meaning)
@@ -1183,6 +1188,8 @@ Number formats: whole percent for accuracy and exact share; one decimal for coun
 | `counts-off` | All colors found, patch counts off |
 | `missed` | Missed {n} color (singular) / Missed {n} colors |
 | `missed-and-counts-off` | Missed {n} color(s), counts off |
+
+**Averaged runs (found is not a whole number).** Let `missed = total − found`. If found is not whole and `found ≥ total − 0.5`, the label is **Missed a color in some runs**. Otherwise, for a non-whole found, it is **Missed about {n} colors** with {n} = `missed` rounded to the nearest whole number (at least 2 here; “about 1” never appears because it falls in the first case). When found is whole, use the table above. With counts off, append “, counts off” to any of these. Example: 3.8 of 4 → “Missed a color in some runs”; 1.4 of 3 → “Missed about 2 colors”. The label never states a whole number the data does not show.
 
 For the two images shown in 11.3.5, the Result cell ends with the link **See why** (to `#wrong-1` or `#wrong-2`), so a reader who finds a bad row can reach the explanation, and the cards link back (below).
 
@@ -1213,7 +1220,9 @@ Targets: thumbnails and cells are not interactive; "See why" links are inline li
    - `dt` **Why** · `dd`: 1 to 3 plain sentences (see the drafts below).
 4. A link: **Back to the results table** (to `#results-table`).
 
-Swatches in cards are solid and true-color with HEX text, with accessible names like the real swatch (6.4: "#E76F51, coral, 31 percent"), using the existing swatch class. Never tinted, no glass.
+Swatches in cards are solid and true-color with HEX text, with accessible names like the real swatch (6.4: "#E76F51, coral, 31 percent"), using the existing swatch class. Never tinted, no glass. The visible and accessible text never uses a generic word such as “Share” as a label. For the app’s colors (no color name): `#EBD6A7, 33 percent`; for the true colors: `#78AAD7, sky blue, 33 percent`. The share value never wraps (“33%” on one line).
+- Patch-count cards show the range with its reason: `red: 7 to 8 patches (it varied between runs)`.
+- `why` is 1 to 3 plain sentences with no measured numbers (ΔE values, run counts, tuning advice); those go in `docs/evaluation.md`.
 
 **Draft `why` text (to be replaced or confirmed by real data; each must be true for the two chosen images)**
 - *Palette miss, likely case:* “Two greens in the image are very close. The app asks for {k} colors, and when the photo has more shades than that, it sorts the two nearest shades into one pile and reports their average. The fix in the app: choose more colors in Settings.” (Only keep the fix sentence if a re-run with more colors really fixes it. Alex checks.)
@@ -1249,12 +1258,13 @@ All numbers are raw and unrounded; the page rounds (formats in 11.3.2). All text
 {
   "schema": 1,
   "generatedAt": "2026-12-10T12:00:00Z",
-  "settings": { "k": 6, "space": "lab", "photoSize": 200, "attempts": 3 },
+  "settings": { "k": 6, "space": "lab", "photoSize": 200, "attempts": 3, "runsPerImage": 5 },
   "deltaELimit": 10.0,
   "summary": {
     "imageCount": 24,
-    "trueColors": 140,        "foundColors": 128,   "paletteAccuracyPct": 91.4,
-    "countedColors": 128,     "countMae": 0.4,      "countExactN": 96,   "countExactPct": 75.0
+    "trueColors": 140,        "foundColors": 128.4, "paletteAccuracyPct": 91.7,
+    "countedColors": 24,      "countMae": 0.4,      "countExactN": 18.2, "countExactPct": 75.8,
+    "runsPerImage": 5
   },
   "images": [
     {
@@ -1267,7 +1277,8 @@ All numbers are raw and unrounded; the page rounds (formats in 11.3.2). All text
       "trueColors": [ { "hex": "#C0392B", "share": 0.22, "patches": 3 } ],
       "appColors":  [ { "hex": "#BF3A2D", "share": 0.21, "areas": 3 } ],
       "found": 5, "total": 6,
-      "countMae": 0.5, "countExactN": 4, "countedColors": 6,
+      "target": { "name": "red", "hex": "#C0392B", "truePatches": 3 },
+      "countMae": 0.5, "countExactN": 0.4, "countedColors": 1,
       "status": "ok | counts-off | missed | missed-and-counts-off",
       "missedColors": 1
     }
@@ -1287,7 +1298,7 @@ All numbers are raw and unrounded; the page rounds (formats in 11.3.2). All text
 ```
 
 Field notes for Atlas and Vera:
-- **Invariants the page and tests rely on:** `images.length == summary.imageCount` and is **at least 24**; `summary.trueColors == sum(images[].total)`; `foundColors == sum(found)`; `paletteAccuracyPct == 100 * foundColors / trueColors`; `countedColors == sum(countedColors)`; `countExactN == sum(countExactN)`; `countExactPct == 100 * countExactN / countedColors`; `countMae` is the mean of the absolute count errors over all counted colors (not the mean of per-image means unless every image has the same number of colors; say which in `docs/evaluation.md`). `failures.length == 2`, `failures[].imageId` exists in `images`, and the two are of different `kind` where the data allows.
+- **Invariants the page and tests rely on:** `images.length == summary.imageCount` and is **at least 24**; `summary.trueColors == sum(images[].total)`; `foundColors == sum(found)` (a mean over `settings.runs` runs, so it may have decimals; the page shows one decimal); `paletteAccuracyPct == 100 * foundColors / trueColors`; the count error is **per image, for one target color** (`images[].target`), so `summary.countedColors` is the number of images counted and equals `imageCount`, and `settings.runsPerImage` (also `summary.runsPerImage`) is the number of runs; `images[].countExactN` is the share of runs (0 to 1) whose count was exact, `summary.countExactN == sum(images[].countExactN)` (decimals allowed, shown with one decimal, never rounded to a whole number); `countExactPct == 100 * countExactN / countedColors`; `countMae` is the mean over images of each image’s mean absolute count error (say so in `docs/evaluation.md`). The page text says “images”, never “colors”, for count error. `failures.length == 2`, `failures[].imageId` exists in `images`, and the two are of different `kind` where the data allows.
 - `share` is the fraction (0 to 1) of the image, as in the color object (`docs/00-architecture.md`); the page shows whole percent.
 - `deltaELimit` is the ΔE2000 limit used to count a color as found (Alex sets it; the page quotes it).
 - `trueColors[].patches` and `appColors[].areas` are the true and found patch counts; for `appColors` they come from the same pipeline as Show in photo (up to 12 areas per color, section 10.5), so the score reflects what the user sees.
@@ -1305,9 +1316,10 @@ Field notes for Atlas and Vera:
 | {foundColors} | `summary.foundColors` |
 | {trueColors} | `summary.trueColors` |
 | {countMae} | `summary.countMae` (one decimal) |
-| {countedColors} | `summary.countedColors` |
+| {countedImages} | `summary.countedColors` (number of images counted; one target color per image, equal to `imageCount`) |
+| {runs} | `settings.runsPerImage` (also `summary.runsPerImage`) |
 | {countExactPct} | `summary.countExactPct` (whole %) |
-| {countExactN} | `summary.countExactN` |
+| {countExactN} | `summary.countExactN` (one decimal, e.g. 19.8) |
 | {k}, {space}, {photoSize} | `settings.k`, `settings.space` (shown as “Natural” for `lab`, “Simple” for `rgb`), `settings.photoSize` |
 | {id}, {name} | `images[].id`, `images[].name` |
 | {truePatches}, {appAreas} | the failure's color entries |
