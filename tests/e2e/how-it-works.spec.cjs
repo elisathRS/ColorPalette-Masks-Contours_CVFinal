@@ -240,7 +240,7 @@ for (const path of ['/how-it-works.html', '/how-it-works']) {
       expect(standalone.length, 'a.page__back + 2 a.link-card').toBe(3);
       expect(standalone.filter((l) => l.h < 44), 'standalone links shorter than 44 px').toEqual([]);
       const rest = links.filter((l) => !l.standalone);
-      expect(rest.length, 'inline links: See the four steps, Open the app, Resources page').toBe(3);
+      expect(rest.length, 'inline links: 3 jump links, See the four steps, Open the app, Resources page').toBe(6);
       expect(rest.filter((l) => !l.inlineInP), 'non-standalone links must be inside a p with text around them').toEqual([]);
       // Inline links are 20 px line boxes; WCAG 2.5.8 exempts targets inside a sentence, so no height floor is asserted for them.
     });
@@ -339,10 +339,11 @@ for (const path of ['/how-it-works.html', '/how-it-works']) {
       const txt = async (sel) => norm(await page.locator(sel).innerText());
       const sc = page.locator('dl.score .score__item');
       await expect(sc).toHaveCount(3);
-      expect(norm(await sc.nth(0).innerText())).toBe(`Palette accuracy ${Math.round(s.paletteAccuracyPct)}% ${Math.round(s.foundColors)} of ${s.trueColors} true colors found`);
+      expect(norm(await sc.nth(0).innerText())).toBe(`Palette accuracy ${Math.round(s.paletteAccuracyPct)}% ${dec1(s.foundColors)} of ${s.trueColors} true colors found, on average over ${s.runsPerImage} runs`);
       expect(norm(await sc.nth(1).innerText())).toBe(`Patch count error ${dec1(s.countMae)} ${dec1(s.countMae) === '1' ? 'patch' : 'patches'} on average across ${s.countedColors} images`);
-      expect(norm(await sc.nth(2).innerText())).toBe(`Exact patch counts ${Math.round(s.countExactPct)}% ${Math.round(s.countExactN)} of ${s.countedColors} images counted exactly`);
-      expect(await txt('#how-well + p')).toContain(`run on ${s.imageCount} test images`);
+      expect(norm(await sc.nth(2).innerText())).toBe(`Exact patch counts ${Math.round(s.countExactPct)}% ${dec1(s.countExactN)} of ${s.countedColors} images counted exactly, on average over ${s.runsPerImage} runs`);
+      expect(await txt('#how-well + p')).toContain(`run on ${s.imageCount} test images. Each image was run ${s.runsPerImage} times, and the numbers are averages over those runs.`);
+      expect(await txt('#measures + dl')).toContain(`averaged over ${s.runsPerImage} runs`);
       expect(await txt('#measures + dl')).toContain(`within ${RESULTS.deltaELimit.toFixed(1)} ΔE`);
       expect(await txt('#results-table caption')).toBe(`Results for each of the ${s.imageCount} test images.`);
       const src = await txt('#source');
@@ -356,7 +357,12 @@ for (const path of ['/how-it-works.html', '/how-it-works']) {
         const img = RESULTS.images[i];
         const cells = await rows.nth(i).evaluate((tr) => [tr.querySelector('th .results-table__name').textContent, ...[...tr.querySelectorAll('td')].map((td) => (td.querySelector('.results-table__result') || td).textContent)].map((t) => t.replace(/\s+/g, ' ').trim()));
         const miss = img.missedColors;
-        const label = { ok: 'All colors found, counts right', 'counts-off': 'All colors found, patch counts off', missed: `Missed ${miss} ${miss === 1 ? 'color' : 'colors'}`, 'missed-and-counts-off': `Missed ${miss} ${miss === 1 ? 'color' : 'colors'}, counts off` }[img.status];
+        let missed = `Missed ${miss} ${miss === 1 ? 'color' : 'colors'}`;
+        if (!Number.isInteger(img.found)) {
+          const about = Math.round(img.total - img.found);
+          missed = img.found >= img.total - 0.5 ? 'Missed a color in some runs' : `Missed about ${about} ${about === 1 ? 'color' : 'colors'}`;
+        }
+        const label = { ok: 'All colors found, counts right', 'counts-off': 'All colors found, patch counts off', missed, 'missed-and-counts-off': `${missed}, counts off` }[img.status];
         expect(cells, `row ${i + 1} ${img.id}`).toEqual([img.name, String(img.total), `${dec1(img.found)} of ${img.total}`, patchesText(img.countMae), label]);
       }
       // summary sums agree with the rows (the generator trusts results.json; this catches a hand-edited file)
@@ -413,6 +419,28 @@ for (const path of ['/how-it-works.html', '/how-it-works']) {
         return { hex, bg: cs.backgroundColor, fg: cs.color, text: li.dataset.text };
       }));
       expect(sw.length).toBeGreaterThanOrEqual(6);
+      // every card swatch (HEX, share, accessible name) and both answer texts come from results.json
+      const pc = (x) => Math.round(x * 100);
+      const cardsData = await page.$$eval('article.fail-card', (cs) => cs.map((c) => ({
+        dds: [...c.querySelectorAll('dl.fail-card__facts > dd')].map((d) => d.textContent.replace(/\s+/g, ' ').trim()),
+        lists: [...c.querySelectorAll('dl.fail-card__facts > dd')].map((d) => [...d.querySelectorAll('li.swatch')].map((li) => ({ hex: li.querySelector('.swatch__hex').textContent, label: li.getAttribute('aria-label'), vis: li.textContent.replace(/\s+/g, ' ').trim() }))),
+      })));
+      RESULTS.failures.forEach((f, i) => {
+        const img = RESULTS.images.find((x) => x.id === f.imageId);
+        const d = cardsData[i];
+        if (f.kind === 'palette') {
+          expect(d.lists[0].map((x) => x.label), 'right answer').toEqual(img.trueColors.map((c) => `${c.hex}, ${c.name}, ${pc(c.share)} percent`));
+          expect(d.lists[1].map((x) => x.label), 'app said').toEqual(img.appColors.map((c) => `${c.hex}, ${pc(c.share)} percent`));
+          expect(d.lists[1].map((x) => x.hex)).toEqual(img.appColors.map((c) => c.hex));
+          d.lists[1].forEach((x) => expect(x.vis).not.toMatch(/Share/));
+          d.lists[0].forEach((x, j) => expect(x.vis).toContain(`${pc(img.trueColors[j].share)}%`));
+        } else {
+          const runs = img.target.appAreasRuns, lo = Math.min(...runs), hi = Math.max(...runs);
+          const pl = (n) => (n === 1 ? '1 patch' : `${n} patches`);
+          expect(d.dds[0]).toBe(`${img.target.name}: ${pl(img.target.truePatches)}`);
+          expect(d.dds[1]).toBe(`${img.target.name}: ${lo === hi ? pl(lo) : `${lo} to ${pl(hi)} (it varied between runs)`}`);
+        }
+      });
       const rgbOf = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
       const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
       const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
@@ -424,11 +452,17 @@ for (const path of ['/how-it-works.html', '/how-it-works']) {
       }
     });
 
-    test('(10d) no horizontal scroll at 320 px with the new section; table rows stack with visible labels', async ({ page }) => {
-      await page.setViewportSize({ width: 320, height: 640 });
-      await page.goto(path);
-      const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
-      expect(m.sw, `scrollWidth ${m.sw} > clientWidth ${m.cw}`).toBeLessThanOrEqual(m.cw);
+    test('(10d) no horizontal scroll and no element past the right edge at 320 and 375 px; table rows stack with visible labels', async ({ page }) => {
+      for (const w of [375, 320]) {
+        await page.setViewportSize({ width: w, height: 640 });
+        await page.goto(path);
+        const m = await page.evaluate(() => ({
+          sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
+          over: [...document.querySelectorAll('main *')].filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5 && e.getClientRects().length).map((e) => e.tagName + '.' + e.className).slice(0, 5),
+        }));
+        expect(m.sw, `${w}px: scrollWidth ${m.sw} > clientWidth ${m.cw}`).toBeLessThanOrEqual(m.cw);
+        expect(m.over, `${w}px: elements past the right edge`).toEqual([]);
+      }
       const td = page.locator('#results-table tbody tr').first().locator('td').nth(1);
       expect(await td.evaluate((el) => getComputedStyle(el, '::before').content)).toContain('Colors found');
     });
@@ -455,9 +489,20 @@ for (const path of ['/how-it-works.html', '/how-it-works']) {
       expect(css.status()).toBe(200);
     });
 
+    test('(10g) jump links and the score cross-link resolve to ids on the page', async ({ page }) => {
+      await page.goto(path);
+      const jump = await page.$$eval('p.jump a', (as) => as.map((a) => [a.getAttribute('href'), a.textContent, !!document.getElementById(a.getAttribute('href').slice(1))]));
+      expect(jump).toEqual([['#techniques', 'The three techniques', true], ['#score', 'The score', true], ['#wrong', 'Two images it gets wrong', true]]);
+      await expect(page.locator('#score ~ p a[href="#wrong"]').first()).toHaveText('Where it gets it wrong');
+      expect(await page.locator('p.jump').evaluate((p) => p.previousElementSibling.classList.contains('page__lede'))).toBe(true);
+    });
+
     test('(10f) section has no first-person words and cards use the existing swatch classes', async ({ page }) => {
       await page.goto(path);
-      const text = norm(await page.locator('#how-well ~ *').evaluateAll((els) => els.slice(0, 40).map((e) => e.textContent).join(' ')));
+      const text = norm(await page.evaluate(() => {
+        const out = []; for (let e = document.getElementById('how-well'); e && e.id !== 'opencv'; e = e.nextElementSibling) out.push(e.textContent);
+        return out.join(' ');
+      }));
       expect(text.match(/\b(we|our)\b/gi) || []).toEqual([]);
       await expect(page.locator('article.fail-card li.swatch[data-text].swatch')).toHaveCount(await page.locator('article.fail-card li.swatch').count());
     });

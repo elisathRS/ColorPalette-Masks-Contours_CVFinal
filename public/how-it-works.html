@@ -23,6 +23,7 @@
   <a class="btn btn--secondary page__back" href="/">Back to the app</a>
   <h1>How it works</h1>
   <p class="page__lede">Helps a quilter pick the fabric colors, and how much of each, from a phone photo.</p>
+  <p class="jump">Jump to: <a href="#techniques">The three techniques</a> · <a href="#score">The score</a> · <a href="#wrong">Two images it gets wrong</a></p>
   <p class="page__intro">It is for quilters and other fabric crafters who have a photo of a quilt, a fabric, a room or a landscape and want to know which fabric colors to buy, how much of each, and where each one sits. The app lists the photo’s main colors with the share of the photo each one covers, and Show in photo outlines where a color sits and counts its patches. The share is a guide to proportions, not yardage: the app does not measure fabric. Your photo is never sent anywhere: there is no upload and no account. Below, three techniques find and measure the colors, a test shows how well they work, and four parts run it all.</p>
 
   <ol class="journey" role="list" aria-label="The journey of one photo">
@@ -52,22 +53,23 @@
 
   <!-- eval:start -->
   <h2 id="how-well">How well it works</h2>
-  <p>To check the app, it was run on 26 test images. A program drew each one, so the right answer is known: which colors it holds and how many patches each color forms. The images look like what a quilter might photograph: patchwork, printed fabric, soft light and shadow. They are not real photographs, so a real photo can score lower.</p>
+  <p>To check the app, it was run on 26 test images. Each image was run 5 times, and the numbers are averages over those runs. A program drew each one, so the right answer is known: which colors it holds and how many patches each color forms. The images look like what a quilter might photograph: patchwork, printed fabric, soft light and shadow. They are not real photographs, so a real photo can score lower.</p>
 
   <h3 id="measures">What was measured</h3>
   <dl class="defs">
     <dt>Palette accuracy</dt>
     <dd>The share of the true colors that the app found. A true color counts as found when the palette holds a color within 10.0 ΔE of it. ΔE (say “delta E”) 2000 is a standard score for how different two colors look to people: the lower it is, the closer they look.</dd>
     <dt>Patch count error</dt>
-    <dd>For one chosen color in each image, how far the app’s patch count is from the true count, averaged over all images (mean absolute error, in patches). “Exact” is the share of images where the count is exactly right.</dd>
+    <dd>For one chosen color in each image, how far the app’s patch count is from the true count, averaged over all images (mean absolute error, in patches). “Exact” is the share of images where the count is exactly right, averaged over 5 runs.</dd>
   </dl>
 
   <h3 id="score">The score</h3>
   <dl class="score">
-    <div class="score__item"><dt>Palette accuracy</dt><dd>93<span class="score__unit">%</span><small>93 of 100 true colors found</small></dd></div>
+    <div class="score__item"><dt>Palette accuracy</dt><dd>93<span class="score__unit">%</span><small>93 of 100 true colors found, on average over 5 runs</small></dd></div>
     <div class="score__item"><dt>Patch count error</dt><dd>0.5<span class="score__unit"> patches on average</span><small>across 26 images</small></dd></div>
-    <div class="score__item"><dt>Exact patch counts</dt><dd>76<span class="score__unit">%</span><small>20 of 26 images counted exactly</small></dd></div>
+    <div class="score__item"><dt>Exact patch counts</dt><dd>76<span class="score__unit">%</span><small>19.8 of 26 images counted exactly, on average over 5 runs</small></dd></div>
   </dl>
+  <p>The two worst images are explained in <a href="#wrong">Where it gets it wrong</a>.</p>
 
   <h3 id="results">Results for each image</h3>
   <table class="results-table" id="results-table" role="table" aria-labelledby="results-caption">
@@ -129,7 +131,7 @@
         <td role="cell" data-label="True colors">4</td>
         <td role="cell" data-label="Colors found">3.8 of 4</td>
         <td role="cell" data-label="Patch count error">0.2 patches</td>
-        <td role="cell" data-label="Result"><span class="results-table__result" data-status="missed-and-counts-off">Missed 1 color, counts off</span></td>
+        <td role="cell" data-label="Result"><span class="results-table__result" data-status="missed-and-counts-off">Missed a color in some runs, counts off</span></td>
       </tr>
       <tr role="row">
         <th scope="row" role="rowheader"><span class="results-table__image"><img class="results-table__thumb" src="/eval/thumbs/08-lemons-in-bowl.png" alt="Three lemons above a blue bowl" width="96" height="72" loading="lazy"><span class="results-table__name">Lemons in bowl</span></span></th>
@@ -143,14 +145,14 @@
         <td role="cell" data-label="True colors">3</td>
         <td role="cell" data-label="Colors found">1.4 of 3</td>
         <td role="cell" data-label="Patch count error">0 patches</td>
-        <td role="cell" data-label="Result"><span class="results-table__result" data-status="missed">Missed 2 colors</span></td>
+        <td role="cell" data-label="Result"><span class="results-table__result" data-status="missed">Missed about 2 colors</span></td>
       </tr>
       <tr role="row">
         <th scope="row" role="rowheader"><span class="results-table__image"><img class="results-table__thumb" src="/eval/thumbs/10-buttons-on-linen.png" alt="Coral and teal buttons on linen" width="96" height="72" loading="lazy"><span class="results-table__name">Buttons on linen</span></span></th>
         <td role="cell" data-label="True colors">4</td>
         <td role="cell" data-label="Colors found">3.8 of 4</td>
         <td role="cell" data-label="Patch count error">0.4 patches</td>
-        <td role="cell" data-label="Result"><span class="results-table__result" data-status="missed-and-counts-off">Missed 1 color, counts off</span></td>
+        <td role="cell" data-label="Result"><span class="results-table__result" data-status="missed-and-counts-off">Missed a color in some runs, counts off</span></td>
       </tr>
       <tr role="row">
         <th scope="row" role="rowheader"><span class="results-table__image"><img class="results-table__thumb" src="/eval/thumbs/11-coast-bands.png" alt="Coast with sky, hills, sea and sand" width="96" height="72" loading="lazy"><span class="results-table__name">Coast bands</span></span></th>
@@ -171,14 +173,14 @@
         <td role="cell" data-label="True colors">4</td>
         <td role="cell" data-label="Colors found">3.8 of 4</td>
         <td role="cell" data-label="Patch count error">0 patches</td>
-        <td role="cell" data-label="Result"><span class="results-table__result" data-status="missed">Missed 1 color</span></td>
+        <td role="cell" data-label="Result"><span class="results-table__result" data-status="missed">Missed a color in some runs</span></td>
       </tr>
       <tr role="row">
         <th scope="row" role="rowheader"><span class="results-table__image"><img class="results-table__thumb" src="/eval/thumbs/14-autumn-leaves.png" alt="Orange, red and yellow leaves on soil" width="96" height="72" loading="lazy"><span class="results-table__name">Autumn leaves</span></span></th>
         <td role="cell" data-label="True colors">4</td>
         <td role="cell" data-label="Colors found">3.6 of 4</td>
         <td role="cell" data-label="Patch count error">0.8 patches</td>
-        <td role="cell" data-label="Result"><span class="results-table__result" data-status="missed-and-counts-off">Missed 1 color, counts off</span></td>
+        <td role="cell" data-label="Result"><span class="results-table__result" data-status="missed-and-counts-off">Missed a color in some runs, counts off</span></td>
       </tr>
       <tr role="row">
         <th scope="row" role="rowheader"><span class="results-table__image"><img class="results-table__thumb" src="/eval/thumbs/15-daisies.png" alt="Three daisies in grass" width="96" height="72" loading="lazy"><span class="results-table__name">Daisies</span></span></th>
@@ -206,7 +208,7 @@
         <td role="cell" data-label="True colors">4</td>
         <td role="cell" data-label="Colors found">3.2 of 4</td>
         <td role="cell" data-label="Patch count error">0 patches</td>
-        <td role="cell" data-label="Result"><span class="results-table__result" data-status="missed">Missed 1 color</span></td>
+        <td role="cell" data-label="Result"><span class="results-table__result" data-status="missed">Missed about 1 color</span></td>
       </tr>
       <tr role="row">
         <th scope="row" role="rowheader"><span class="results-table__image"><img class="results-table__thumb" src="/eval/thumbs/19-tiny-buttons-and-ribbon.png" alt="Three small orange buttons on gray cloth" width="96" height="72" loading="lazy"><span class="results-table__name">Tiny buttons</span></span></th>
@@ -220,14 +222,14 @@
         <td role="cell" data-label="True colors">3</td>
         <td role="cell" data-label="Colors found">2.6 of 3</td>
         <td role="cell" data-label="Patch count error">0 patches</td>
-        <td role="cell" data-label="Result"><span class="results-table__result" data-status="missed">Missed 1 color</span></td>
+        <td role="cell" data-label="Result"><span class="results-table__result" data-status="missed">Missed a color in some runs</span></td>
       </tr>
       <tr role="row">
         <th scope="row" role="rowheader"><span class="results-table__image"><img class="results-table__thumb" src="/eval/thumbs/21-folded-fabric-stack.png" alt="Stack of five folded fabrics" width="96" height="72" loading="lazy"><span class="results-table__name">Folded fabrics</span></span></th>
         <td role="cell" data-label="True colors">5</td>
         <td role="cell" data-label="Colors found">4.8 of 5</td>
         <td role="cell" data-label="Patch count error">0 patches</td>
-        <td role="cell" data-label="Result"><span class="results-table__result" data-status="missed">Missed 1 color</span></td>
+        <td role="cell" data-label="Result"><span class="results-table__result" data-status="missed">Missed a color in some runs</span></td>
       </tr>
       <tr role="row">
         <th scope="row" role="rowheader"><span class="results-table__image"><img class="results-table__thumb" src="/eval/thumbs/22-jelly-beans.png" alt="Pink, green and purple jelly beans" width="96" height="72" loading="lazy"><span class="results-table__name">Jelly beans</span></span></th>
@@ -278,11 +280,11 @@
       </div>
       <dl class="fail-card__facts">
         <dt>The right answer</dt>
-        <dd><ul class="fail-card__swatches" role="list"><li class="swatch sw-78AAD7" data-text="dark"><span class="swatch__chip"><span class="swatch__hex">#78AAD7</span></span><span class="swatch__meta"><span class="swatch__share"><span>sky blue</span><span>33%</span></span></span></li><li class="swatch sw-E2CDA0" data-text="dark"><span class="swatch__chip"><span class="swatch__hex">#E2CDA0</span></span><span class="swatch__meta"><span class="swatch__share"><span>sand</span><span>33%</span></span></span></li><li class="swatch sw-1E648C" data-text="light"><span class="swatch__chip"><span class="swatch__hex">#1E648C</span></span><span class="swatch__meta"><span class="swatch__share"><span>sea blue-green</span><span>20%</span></span></span></li><li class="swatch sw-466E46" data-text="light"><span class="swatch__chip"><span class="swatch__hex">#466E46</span></span><span class="swatch__meta"><span class="swatch__share"><span>hill green</span><span>9%</span></span></span></li><li class="swatch sw-F4F4F2" data-text="dark"><span class="swatch__chip"><span class="swatch__hex">#F4F4F2</span></span><span class="swatch__meta"><span class="swatch__share"><span>cloud white</span><span>5%</span></span></span></li></ul></dd>
+        <dd><ul class="fail-card__swatches" role="list"><li class="swatch sw-78AAD7" data-text="dark" aria-label="#78AAD7, sky blue, 33 percent"><span class="swatch__chip"><span class="swatch__hex">#78AAD7</span></span><span class="swatch__meta"><span class="swatch__share"><span>sky blue</span><span>33%</span></span></span></li><li class="swatch sw-E2CDA0" data-text="dark" aria-label="#E2CDA0, sand, 33 percent"><span class="swatch__chip"><span class="swatch__hex">#E2CDA0</span></span><span class="swatch__meta"><span class="swatch__share"><span>sand</span><span>33%</span></span></span></li><li class="swatch sw-1E648C" data-text="light" aria-label="#1E648C, sea blue-green, 20 percent"><span class="swatch__chip"><span class="swatch__hex">#1E648C</span></span><span class="swatch__meta"><span class="swatch__share"><span>sea blue-green</span><span>20%</span></span></span></li><li class="swatch sw-466E46" data-text="light" aria-label="#466E46, hill green, 9 percent"><span class="swatch__chip"><span class="swatch__hex">#466E46</span></span><span class="swatch__meta"><span class="swatch__share"><span>hill green</span><span>9%</span></span></span></li><li class="swatch sw-F4F4F2" data-text="dark" aria-label="#F4F4F2, cloud white, 5 percent"><span class="swatch__chip"><span class="swatch__hex">#F4F4F2</span></span><span class="swatch__meta"><span class="swatch__share"><span>cloud white</span><span>5%</span></span></span></li></ul></dd>
         <dt>What the app said</dt>
-        <dd><ul class="fail-card__swatches" role="list"><li class="swatch sw-EBD6A7" data-text="dark"><span class="swatch__chip"><span class="swatch__hex">#EBD6A7</span></span><span class="swatch__meta"><span class="swatch__share"><span>Share</span><span>33%</span></span></span></li><li class="swatch sw-1D6087" data-text="light"><span class="swatch__chip"><span class="swatch__hex">#1D6087</span></span><span class="swatch__meta"><span class="swatch__share"><span>Share</span><span>19%</span></span></span></li><li class="swatch sw-6189AD" data-text="dark"><span class="swatch__chip"><span class="swatch__hex">#6189AD</span></span><span class="swatch__meta"><span class="swatch__share"><span>Share</span><span>18%</span></span></span></li><li class="swatch sw-4D6F8B" data-text="light"><span class="swatch__chip"><span class="swatch__hex">#4D6F8B</span></span><span class="swatch__meta"><span class="swatch__share"><span>Share</span><span>16%</span></span></span></li><li class="swatch sw-3F6342" data-text="light"><span class="swatch__chip"><span class="swatch__hex">#3F6342</span></span><span class="swatch__meta"><span class="swatch__share"><span>Share</span><span>9%</span></span></span></li><li class="swatch sw-AFB2B1" data-text="dark"><span class="swatch__chip"><span class="swatch__hex">#AFB2B1</span></span><span class="swatch__meta"><span class="swatch__share"><span>Share</span><span>5%</span></span></span></li></ul></dd>
+        <dd><ul class="fail-card__swatches" role="list"><li class="swatch sw-EBD6A7" data-text="dark" aria-label="#EBD6A7, 33 percent"><span class="swatch__chip"><span class="swatch__hex">#EBD6A7</span></span><span class="swatch__meta"><span class="swatch__share"><span>33%</span></span></span></li><li class="swatch sw-1D6087" data-text="light" aria-label="#1D6087, 19 percent"><span class="swatch__chip"><span class="swatch__hex">#1D6087</span></span><span class="swatch__meta"><span class="swatch__share"><span>19%</span></span></span></li><li class="swatch sw-6189AD" data-text="dark" aria-label="#6189AD, 18 percent"><span class="swatch__chip"><span class="swatch__hex">#6189AD</span></span><span class="swatch__meta"><span class="swatch__share"><span>18%</span></span></span></li><li class="swatch sw-4D6F8B" data-text="light" aria-label="#4D6F8B, 16 percent"><span class="swatch__chip"><span class="swatch__hex">#4D6F8B</span></span><span class="swatch__meta"><span class="swatch__share"><span>16%</span></span></span></li><li class="swatch sw-3F6342" data-text="light" aria-label="#3F6342, 9 percent"><span class="swatch__chip"><span class="swatch__hex">#3F6342</span></span><span class="swatch__meta"><span class="swatch__share"><span>9%</span></span></span></li><li class="swatch sw-AFB2B1" data-text="dark" aria-label="#AFB2B1, 5 percent"><span class="swatch__chip"><span class="swatch__hex">#AFB2B1</span></span><span class="swatch__meta"><span class="swatch__share"><span>5%</span></span></span></li></ul></dd>
         <dt>Why</dt>
-        <dd>The top of the photo is darker than the bottom, so the app reported the sky as two darker blues (#4D6F8B and #6189AD) and the white clouds as gray (#AFB2B1, about 5% of the photo, the clouds’ real share). The nearest blue misses the true sky color by 10.7 (the test allows 10) and the gray misses the cloud white by 15.9, because each palette color is the average of the pixels in its group, and shaded pixels pull that average darker. Asking for 10 or 12 colors found the sky in every run but never the clouds, and split the sky and sand into near-duplicate shades.</dd>
+        <dd>The top of the photo is in shade, so the app found two darker blues and a gray instead of the sky blue and the cloud white. Each color the app reports is the average of the dots in its pile, and the shaded dots pull that average darker. The app got close on the sky, but not close enough to count it as found, and asking for more colors in Settings did not bring the clouds back.</dd>
       </dl>
       <a class="fail-card__back" href="#results-table">Back to the results table</a>
     </article>
@@ -296,9 +298,9 @@
         <dt>The right answer</dt>
         <dd>red: 12 patches</dd>
         <dt>What the app said</dt>
-        <dd>red: 7 to 8 patches</dd>
+        <dd>red: 7 to 8 patches (it varied between runs)</dd>
         <dt>Why</dt>
-        <dd>The photo is darker along the top and left edges, so the app split the red squares into two reds: a brighter #B8282E for the 7 lit squares and a darker #972327 for the 5 shaded ones. Show in photo counts only the red closest to the true red, so it found 7 or 8 squares instead of 12. Counting both reds together gives 12 squares in all 5 runs, so the cleanup step and the grouping of touching squares were not the cause; asking for 12 colors made it worse (6 squares).</dd>
+        <dd>The photo is darker along the top and left edges, so the app split the red squares into two reds: a brighter one for the 7 lit squares and a darker one for the 5 shaded squares. Show in photo counts only one of those reds, so it found 7 or 8 squares instead of 12. Counting both reds together gives all 12.</dd>
       </dl>
       <a class="fail-card__back" href="#results-table">Back to the results table</a>
     </article>

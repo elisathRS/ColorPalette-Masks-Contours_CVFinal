@@ -29,7 +29,11 @@ const SPACE_NAMES = { lab: 'Natural', rgb: 'Simple' };
 
 function resultLabel(img) {
   const n = img.missedColors;
-  const missed = `Missed ${n} ${n === 1 ? 'color' : 'colors'}`;
+  let missed = `Missed ${n} ${n === 1 ? 'color' : 'colors'}`;
+  if (img.found % 1 !== 0) {   // found is a mean over runs, not a whole number
+    const about = Math.round(img.total - img.found);
+    missed = img.found >= img.total - 0.5 ? 'Missed a color in some runs' : `Missed about ${about} ${about === 1 ? 'color' : 'colors'}`;
+  }
   switch (img.status) {
     case 'ok': return 'All colors found, counts right';
     case 'counts-off': return 'All colors found, patch counts off';
@@ -40,12 +44,16 @@ function resultLabel(img) {
 }
 
 const usedHex = new Set();
-function swatch(hex, metaLeft, metaRight) {
+function swatch(hex, name, share) {
   const up = hex.toUpperCase();
   usedHex.add(up);
   const text = labelTextFor(parseHex(up));
-  return `<li class="swatch sw-${up.slice(1)}" data-text="${text}"><span class="swatch__chip"><span class="swatch__hex">${up}</span></span>` +
-    `<span class="swatch__meta"><span class="swatch__share"><span>${esc(metaLeft)}</span><span>${metaRight}</span></span></span></li>`;
+  const pct = sharePct(share);
+  const spoken = pct.replace('%', ' percent').replace('<1', 'less than 1');
+  const label = name ? `${up}, ${name}, ${spoken}` : `${up}, ${spoken}`;
+  const meta = name ? `<span>${esc(name)}</span><span>${pct}</span>` : `<span>${pct}</span>`;
+  return `<li class="swatch sw-${up.slice(1)}" data-text="${text}" aria-label="${esc(label)}"><span class="swatch__chip"><span class="swatch__hex">${up}</span></span>` +
+    `<span class="swatch__meta"><span class="swatch__share">${meta}</span></span></li>`;
 }
 
 function patchRange(runs) {
@@ -58,11 +66,12 @@ function card(f, img, n) {
   const num = numOf(img.id);
   let right, said;
   if (f.kind === 'palette') {
-    right = `<ul class="fail-card__swatches" role="list">${img.trueColors.map((c) => swatch(c.hex, c.name, sharePct(c.share))).join('')}</ul>`;
-    said = `<ul class="fail-card__swatches" role="list">${img.appColors.map((c) => swatch(c.hex, 'Share', sharePct(c.share))).join('')}</ul>`;
+    right = `<ul class="fail-card__swatches" role="list">${img.trueColors.map((c) => swatch(c.hex, c.name, c.share)).join('')}</ul>`;
+    said = `<ul class="fail-card__swatches" role="list">${img.appColors.map((c) => swatch(c.hex, null, c.share)).join('')}</ul>`;
   } else {
     right = `${esc(img.target.name)}: ${patches(img.target.truePatches)}`;
-    said = `${esc(img.target.name)}: ${patchRange(img.target.appAreasRuns)}`;
+    const runs = img.target.appAreasRuns;
+    said = `${esc(img.target.name)}: ${patchRange(runs)}${Math.min(...runs) === Math.max(...runs) ? '' : ' (it varied between runs)'}`;
   }
   const overlay = f.overlayFile
     ? `\n        <figure><img src="${esc(f.overlayFile)}" alt="The same image with the app’s outlines drawn on it" width="${img.width}" height="${img.height}" loading="lazy"><figcaption>The app’s outlines</figcaption></figure>`
@@ -107,22 +116,23 @@ function build(r) {
 
   return `${START}
   <h2 id="how-well">How well it works</h2>
-  <p>To check the app, it was run on ${s.imageCount} test images. A program drew each one, so the right answer is known: which colors it holds and how many patches each color forms. The images look like what a quilter might photograph: patchwork, printed fabric, soft light and shadow. They are not real photographs, so a real photo can score lower.</p>
+  <p>To check the app, it was run on ${s.imageCount} test images. Each image was run ${s.runsPerImage} times, and the numbers are averages over those runs. A program drew each one, so the right answer is known: which colors it holds and how many patches each color forms. The images look like what a quilter might photograph: patchwork, printed fabric, soft light and shadow. They are not real photographs, so a real photo can score lower.</p>
 
   <h3 id="measures">What was measured</h3>
   <dl class="defs">
     <dt>Palette accuracy</dt>
     <dd>The share of the true colors that the app found. A true color counts as found when the palette holds a color within ${limit} ΔE of it. ΔE (say “delta E”) 2000 is a standard score for how different two colors look to people: the lower it is, the closer they look.</dd>
     <dt>Patch count error</dt>
-    <dd>For one chosen color in each image, how far the app’s patch count is from the true count, averaged over all images (mean absolute error, in patches). “Exact” is the share of images where the count is exactly right.</dd>
+    <dd>For one chosen color in each image, how far the app’s patch count is from the true count, averaged over all images (mean absolute error, in patches). “Exact” is the share of images where the count is exactly right, averaged over ${s.runsPerImage} runs.</dd>
   </dl>
 
   <h3 id="score">The score</h3>
   <dl class="score">
-    <div class="score__item"><dt>Palette accuracy</dt><dd>${pct0(s.paletteAccuracyPct)}<span class="score__unit">%</span><small>${pct0(s.foundColors)} of ${s.trueColors} true colors found</small></dd></div>
+    <div class="score__item"><dt>Palette accuracy</dt><dd>${pct0(s.paletteAccuracyPct)}<span class="score__unit">%</span><small>${dec1(s.foundColors)} of ${s.trueColors} true colors found, on average over ${s.runsPerImage} runs</small></dd></div>
     <div class="score__item"><dt>Patch count error</dt><dd>${dec1(s.countMae)}<span class="score__unit"> ${dec1(s.countMae) === '1' ? 'patch' : 'patches'} on average</span><small>across ${s.countedColors} images</small></dd></div>
-    <div class="score__item"><dt>Exact patch counts</dt><dd>${pct0(s.countExactPct)}<span class="score__unit">%</span><small>${pct0(s.countExactN)} of ${s.countedColors} images counted exactly</small></dd></div>
+    <div class="score__item"><dt>Exact patch counts</dt><dd>${pct0(s.countExactPct)}<span class="score__unit">%</span><small>${dec1(s.countExactN)} of ${s.countedColors} images counted exactly, on average over ${s.runsPerImage} runs</small></dd></div>
   </dl>
+  <p>The two worst images are explained in <a href="#wrong">Where it gets it wrong</a>.</p>
 
   <h3 id="results">Results for each image</h3>
   <table class="results-table" id="results-table" role="table" aria-labelledby="results-caption">
