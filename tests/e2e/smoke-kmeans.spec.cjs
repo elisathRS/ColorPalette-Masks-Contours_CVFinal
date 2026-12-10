@@ -9,7 +9,7 @@ test.describe('smoke', () => {
   test('start screen renders, no console errors under the real CSP', async ({ page }) => {
     const logs = await A.openApp(page);
     await expect(page.locator('#view-start')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Find the colors in a photo');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Find the fabric colors in your photo');
     await expect(page.locator('#btn-choose-photo')).toBeEnabled();
     await expect(page.locator('#banner-engine')).toBeHidden({ timeout: A.ENGINE_MS }); // engine ready: no banner left
     expect(logs, logs.join('\n')).toEqual([]);

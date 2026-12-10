@@ -1,7 +1,7 @@
 // All user-facing strings, from docs/ux-spec.md §3-§5. Curly quotes and the ellipsis character are intentional.
 // Never put technical words (OpenCV, worker, IndexedDB...) here, except in TECH_* used by the Repair details.
 export const COPY = Object.freeze({
-  appName: 'Color Palette Extractor',
+  appName: 'Quilt Color Picker',
   privacyLine: 'Photos and palettes stay on this device.',
   libraryNote: 'Your library lives only in this browser on this device. Clearing site data or using a private window removes it. Export a backup now and then.',
   libraryStatement: 'Your library lives only in this browser on this device.',
