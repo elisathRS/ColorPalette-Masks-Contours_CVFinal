@@ -476,7 +476,7 @@ Shortcuts: Ctrl/⌘+Z undoes the last delete while the toast is visible. No othe
 - Photo `alt`: "Your photo". Library thumbnails: `alt=""` (the tile button already has the name). The share bar is `aria-hidden`.
 - **Never color alone:** every swatch shows its HEX and percent as text. Error and success states have words and an icon, not color only. Camera
   problems are explained in text (not only a camera icon).
-- Language: `<html lang="en">`. Page `<title>` changes per view ("Library · Color Palette Extractor").
+- Language: `<html lang="en">`. Page `<title>` changes per view ("Library · Quilt Color Picker"; name set in 11.1a).
 
 ### 6.5 Visual and motion
 - **Targets:** 44 × 44 CSS px for every button, tile action, swatch chip and toolbar item (WCAG minimum is 24; 44 is the HIG). Keep 8 px between targets.
@@ -1078,9 +1078,9 @@ Where this section and section 7 differ about the How it works page, **this sect
 
 | Place | Element | Text |
 |---|---|---|
-| `index.html` start view | `p.view__subtitle` under `h1#start-title` (replaces "Choose a photo and see its main colors as HEX and RGB.") | Pick the fabric colors in a photo and see how much of the photo each one covers. |
+| `index.html` start view | `p.view__subtitle` under `h1#start-title` (replaces "Choose a photo and see its main colors as HEX and RGB.") | See each color's HEX code and how much of the photo it covers. (changed in 11.1a) |
 | `index.html` `<meta name="description">` | content | Pick the fabric colors in a photo and see how much of it each covers. Everything runs in your browser; photos never leave your device. |
-| `index.html` `h1#start-title` and the drop zone | unchanged | Keep "Find the colors in a photo" and "Choose a photo to extract its colors". One primary action stays "Choose photo". The quilter sentence is a subtitle only, so the first screen stays short. |
+| `index.html` `h1#start-title` and the drop zone | h1 changed (see 11.1a) | h1 becomes "Find the fabric colors in your photo". The drop zone text "Choose a photo to extract its colors" is unchanged. One primary action stays "Choose photo". The first screen stays short. |
 | `how-it-works.html` `p.page__lede` (replaces "Follow one photo from the first tap to a saved palette.") | S1 | Helps a quilter pick the fabric colors, and how much of each, from a phone photo. |
 | `how-it-works.html` `p.page__intro` (replaces the old lead paragraph) | W + 2 sentences | W, then: Your photo is never sent anywhere: there is no upload and no account. Below, three techniques find and measure the colors, a test shows how well they work, and four parts run it all. |
 | `README.md` "Who it's for." paragraph (replaces "Designers, artists, students and anyone…") | adapted W | **Who it's for.** Quilters and other fabric crafters who have a photo of a quilt, a fabric, a room or a landscape and want to know which fabric colors to buy, how much of each, and where each one sits. The app shows the share of the photo each color covers and where it sits and how many patches it forms. It does not calculate yardage. You need only a recent web browser (tested in Chromium, the engine behind Chrome and Edge; other browsers are unverified): there is no account to make and nothing to install. |
@@ -1090,6 +1090,34 @@ Where this section and section 7 differ about the How it works page, **this sect
 - **Patch** is the quilter's word for what the app calls an **area** (section 10, C4). In the app, the status line, ids and strings keep **area** (frozen, tested). On the How it works page and README, write "patches" and define it once, at the first use in 11.2: "Each patch is one area of the photo closest to a color; the app calls them areas." This is the one place both words appear. If Atlas wants "patches" in the app too, that is a change to section 10.5 and to test L24, decided by Atlas, not done here.
 - **Do not overclaim:** the count is "patches the app found in the photo", not "pieces in the quilt". Photos have angle, shadow, glare and printed fabric, so the count can be off (11.4 shows how). Say so once, in 11.4.
 - No "we", no blame, American spelling, sentence case (section 5).
+
+### 11.1a App name (added 2026-12-10, Wren; supersedes the generic name in sections 1 and 6.4)
+
+**Decision: the app is called "Quilt Color Picker".** Reasons: it names the user (quilt) and the job (pick colors) in three words, in plain language, with no technical word. It is descriptive, not a brand, and uses no Apple or other trademarked asset. Unverified: no trademark search was done; Atlas or the owner should do a quick one before any public launch. "Color Palette Extractor" is retired as a visible name (the word "extractor" is developer talk). It stays only in internal docs and code comments.
+It makes no claim beyond the features: no yardage, no "perfect match".
+
+**Exact strings, file by file** (only the name changes in sections 3 to 10; the "· " separator pattern in 6.4 stays, so the view title is "Library · Quilt Color Picker"):
+
+| File and element | Old | New |
+|---|---|---|
+| `public/index.html` `<title>` | Color Palette Extractor | Quilt Color Picker |
+| `public/index.html` `span.toolbar__title` | Color Palette Extractor | Quilt Color Picker |
+| `public/index.html` `h1#start-title` | Find the colors in a photo | Find the fabric colors in your photo |
+| `public/index.html` `p.view__subtitle` (11.1 had "Pick the fabric colors in a photo and see how much of the photo each one covers.") | see 11.1 | See each color's HEX code and how much of the photo it covers. |
+| `public/how-it-works.html` `<title>` | How it works · Color Palette Extractor | How it works · Quilt Color Picker |
+| `public/how-it-works.html` `span.toolbar__title` | Color Palette Extractor | Quilt Color Picker |
+| `public/resources.html` `<title>` | Resources · Color Palette Extractor | Resources · Quilt Color Picker |
+| `public/resources.html` `span.toolbar__title` | Color Palette Extractor | Quilt Color Picker |
+| `public/js/ui/copy.js` `appName` (feeds `document.title` in `controller.js`, so "Library · …" and other view titles follow) | 'Color Palette Extractor' | 'Quilt Color Picker' |
+| `README.md` line 1 (H1) | Color Palette Extractor: masks and contours (version 2) | Quilt Color Picker: fabric colors from a photo |
+| `README.md` line 2 (new, one line under the H1, italic) | none | *Formerly "Color Palette Extractor". A browser tool for quilters; it runs on your device.* (Drop this line if Atlas does not want the old name shown.) |
+
+Subtitle check: the h1 now says "fabric colors in your photo", so the subtitle must not repeat it. The new subtitle adds what the h1 does not (HEX and share), is 12 words, and fits one to two lines at 320 px. The quilter sentence S1 stays on `how-it-works.html` `p.page__lede` and in the README (11.1 table), so the quilter is named on the first screen by the app name, the h1 and the `<meta name="description">`. In 11.1 the subtitle row is replaced by this one.
+
+**Not changed (frozen, say so in the hand-off):**
+- IndexedDB database name `palette-extractor` (`js/storage/db.js` `DB_NAME`), `EXPORT_APP = 'palette-extractor'` in `export-import.js`, the probe name in `quota.js`, and the Repair details row "palette-extractor, version 1" (section 4). These are technical identifiers, not product copy; renaming them would orphan every saved library and break import of old export files.
+- Export file name `palette-library-<date>.json` stays.
+- Design tokens, ids, `public/_headers` and `public/css/app.css` first-line comments carry the old name only in comments; Sable and Harbor may update them whenever they next edit those files, with no review needed.
 
 ### 11.2 New section "The three techniques" (`h2#techniques`)
 
