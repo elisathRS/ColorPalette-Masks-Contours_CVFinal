@@ -1,0 +1,147 @@
+{
+  "file": "discs-on-brown.png",
+  "width": 200,
+  "height": 200,
+  "note": "three orange discs (A r30, B r24, C r18), one green disc r26, brown background, one tiny orange disc r5 and 40 isolated orange speckle pixels",
+  "generator": "tests/fixtures/make-region-fixtures.mjs (seeded, deterministic; counts come from the analytic disc masks)",
+  "noise": {
+    "type": "gaussian per channel",
+    "sigma": 6,
+    "speckles": 40,
+    "speckleColor": "#F28C28"
+  },
+  "params": {
+    "k": 3,
+    "colorSpace": "lab",
+    "maxSide": 200,
+    "attempts": 3,
+    "alphaThreshold": 128,
+    "regionMinShare": 0.005,
+    "regionOpen": 3
+  },
+  "minRegionPixels": 200,
+  "colors": [
+    {
+      "name": "brown",
+      "hex": "#6B4A2F",
+      "rgb": [
+        107,
+        74,
+        47
+      ],
+      "share": 0.8034
+    },
+    {
+      "name": "orange",
+      "hex": "#F28C28",
+      "rgb": [
+        242,
+        140,
+        40
+      ],
+      "share": 0.1436
+    },
+    {
+      "name": "green",
+      "hex": "#3FA34D",
+      "rgb": [
+        63,
+        163,
+        77
+      ],
+      "share": 0.053
+    }
+  ],
+  "regions": {
+    "#6B4A2F": {
+      "count": 1,
+      "regions": [
+        {
+          "disc": null,
+          "center": [
+            100,
+            100
+          ],
+          "share": 0.8034,
+          "trueColor": "brown",
+          "note": "one connected region with holes; bbox is the whole image"
+        }
+      ],
+      "scatteredShare": 0
+    },
+    "#F28C28": {
+      "count": 3,
+      "regions": [
+        {
+          "disc": "a",
+          "center": [
+            52,
+            52
+          ],
+          "share": 0.0705,
+          "trueColor": "orange"
+        },
+        {
+          "disc": "b",
+          "center": [
+            150,
+            48
+          ],
+          "share": 0.0448,
+          "trueColor": "orange"
+        },
+        {
+          "disc": "c",
+          "center": [
+            48,
+            150
+          ],
+          "share": 0.0252,
+          "trueColor": "orange"
+        }
+      ],
+      "scatteredShare": 0.0031
+    },
+    "#3FA34D": {
+      "count": 1,
+      "regions": [
+        {
+          "disc": "d",
+          "center": [
+            148,
+            148
+          ],
+          "share": 0.053,
+          "trueColor": "green"
+        }
+      ],
+      "scatteredShare": 0
+    }
+  },
+  "dropped": {
+    "tinyDisc": {
+      "center": [
+        100,
+        100
+      ],
+      "pixelsBeforeOpen": 81,
+      "pixelsAfterOpen": 77,
+      "share": 0.0019,
+      "reason": "below regionMinShare (200 px), still counted in the orange color share"
+    },
+    "speckles": {
+      "count": 40,
+      "reason": "removed by the 3x3 open, still counted in the orange color share"
+    }
+  },
+  "tolerance": {
+    "rgbPerChannel": 4,
+    "deltaE76": 3,
+    "colorShare": 0.01,
+    "regionShare": 0.003,
+    "centroidPx": 2,
+    "regionCounts": "exact"
+  },
+  "howToCompare": "Sort colors by hex or match each expected color to its nearest center (k-means order is random). For every color compare region count exactly, region shares sorted descending within regionShare, centroids within centroidPx. Colors with an unbroken background region (brown) compare share only.",
+  "verified": "real opencv.js 4.13.0 in Node, 2026-12-10: float Lab k-means k=3 attempts=3, 3x3 MORPH_RECT open, connectedComponentsWithStats (8-connectivity). Region pixel counts after open are 4 to 12 px below the analytic disc counts (corner shave)."
+}

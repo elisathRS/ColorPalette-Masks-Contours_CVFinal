@@ -29,6 +29,18 @@
   --capture-edge: rgb(255 255 255 / .9);
   --toolbar-h: 64px;
   --content-max: 1080px;
+
+  /* "Where this color appears" (section 18). ADDED tokens, same value in light and dark: they sit on the photo, and the photo never changes with the theme. */
+  --region-stroke: #ffffff;              /* contour core: opaque white 2 px on top (Alex: two-tone casing, worst case 4.58:1 vs any sRGB color) */
+  --region-halo: #000000;                /* casing: opaque black 4 px underneath, never below 85% alpha */
+  --region-stroke-w: 2px; --region-halo-w: 4px;   /* screen px, non-scaling stroke, constant at any zoom */
+  --region-mask-gray: .9; --region-mask-bright: .5;   /* non-selected pixels: grayscale(.9) brightness(.5) */
+  --region-badge-size: 24px; --region-badge-bg: #0a66d6; --region-badge-fg: #ffffff;   /* white on #0a66d6: 5.4:1 */
+  --region-badge-ring: #ffffff;
+  --region-edge-light: rgb(255 255 255 / .65);   /* inner edge of chip and toggle: reads on a black photo */
+  --region-edge-dark: rgb(0 0 0 / .5);           /* outer ring: reads on a white photo (3.9:1) */
+  --region-chip-tint-strength: 88%;      /* chip text sits on it: >= 10:1 over a white or black photo, both schemes */
+  --select-ring-w: 3px; --select-ring-gap: 2px;  /* selected swatch ring, drawn OUTSIDE the swatch */
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -646,4 +658,134 @@ img, video, canvas { max-width: 100%; display: block; }
   .segmented__input:checked + .segmented__label { background: Highlight; color: HighlightText; }
   .spinner, .btn[aria-busy="true"]::before { border-color: GrayText; border-top-color: Highlight; }
   .progress__bar::before { background: Highlight; }
+}
+
+/* ============ 18. Where this color appears (ADDED; nothing above changed) ============
+   Layers, bottom to top, all inside div.photo-preview__stage (same box as the photo, so percentages and SVG coordinates line up):
+     img.photo-preview__img                   the photo. ONLY while data-mask="on" it is dimmed + desaturated (the one sanctioned filter on the photo)
+     img.region-layer.region-layer--selected  the SAME photo again, unfiltered, shown only through the alpha mask --mask-url: selected pixels stay exact
+     svg.region-layer.region-layer--outline   contours, two-tone (white halo, blue core), then .region-badges with numbered badges
+     .region-chip.glass, button.region-toggle.glass   chrome over the photo (the only glass here)
+   Swatches are never dimmed, tinted or blurred, not even the non-selected ones. */
+
+/* Stage: sized to the photo's exact displayed rectangle. Loom sets style="--ar: <width/height>" (no letterbox, so layers need no math). */
+.photo-preview__stage { position: relative; width: min(100%, calc(60vh * var(--ar, 1.5))); margin-inline: auto; }
+.photo-preview__stage > .photo-preview__img { width: 100%; height: auto; max-height: none; transition: filter var(--dur-normal) var(--ease-standard); }
+
+.region-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.region-layer--selected, .region-layer--outline, .region-badges {
+  opacity: 0; visibility: hidden;
+  transition: opacity var(--dur-normal) var(--ease-standard), visibility 0s linear var(--dur-normal);
+}
+.region-layer--selected { display: none; filter: none; mix-blend-mode: normal; }
+.region-layer--outline { overflow: visible; fill: none; }
+.region-badges { position: absolute; inset: 0; pointer-events: none; }
+
+/* Mask. Needs mask-image; without it the photo is left alone and only outlines + badges + chip show (no half-working dim). */
+@supports ((mask-image: linear-gradient(#000, #000)) or (-webkit-mask-image: linear-gradient(#000, #000))) {
+  .photo-preview__stage[data-mask="on"] > .photo-preview__img { filter: grayscale(var(--region-mask-gray)) brightness(var(--region-mask-bright)); }
+  .region-layer--selected {
+    display: block; object-fit: fill;
+    -webkit-mask-image: var(--mask-url); mask-image: var(--mask-url);   /* inline style: --mask-url: url(blob:...), alpha 1 = selected pixel */
+    -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; mask-mode: alpha;
+  }
+  .photo-preview__stage[data-mask="on"] > .region-layer--selected { opacity: 1; visibility: visible; transition-delay: 0s; }
+}
+/* Outlines and badges: shown with the mask unless data-outlines="off". */
+.photo-preview__stage[data-mask="on"]:not([data-outlines="off"]) > .region-layer--outline,
+.photo-preview__stage[data-mask="on"]:not([data-outlines="off"]) > .region-badges { opacity: 1; visibility: visible; transition-delay: 0s; }
+
+/* Contour: one <path> pair per region, black 4 px casing under a white 2 px core. Put ALL casing paths first, then ALL core paths. */
+.region-outline__halo, .region-outline__line { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.region-outline__halo { stroke: var(--region-halo); stroke-width: var(--region-halo-w); }
+.region-outline__line { stroke: var(--region-stroke); stroke-width: var(--region-stroke-w); }
+
+/* Badge: numbered, solid (not glass: up to ~12 of them, and the blur budget is 3). Inline style="--x:42.5; --y:30" = percent of the stage. */
+.region-badge {
+  position: absolute; left: calc(var(--x, 0) * 1%); top: calc(var(--y, 0) * 1%); transform: translate(-50%, -50%);
+  display: grid; place-items: center; min-width: var(--region-badge-size); height: var(--region-badge-size); padding: 0 var(--space-1);
+  border-radius: var(--radius-pill); background: var(--region-badge-bg); color: var(--region-badge-fg);
+  box-shadow: 0 0 0 2px var(--region-badge-ring), 0 0 0 3px var(--region-edge-dark);
+  font: var(--weight-bold) var(--text-xs)/1 var(--font-ui); font-variant-numeric: tabular-nums;
+}
+
+/* Selected swatch: ring drawn outside (never over the color), plus a check and text in .swatch__where, so color is not the only cue. */
+.swatch[data-selected="true"] {
+  box-shadow: 0 0 0 1px var(--hairline), 0 0 0 var(--select-ring-gap) var(--bg), 0 0 0 calc(var(--select-ring-gap) + var(--select-ring-w)) var(--accent);
+}
+.swatch__where {
+  appearance: none; display: flex; align-items: center; justify-content: center; gap: var(--space-2); width: 100%; min-height: 44px; margin: 0; padding: 0 var(--space-3);
+  border: 0; border-top: 1px solid var(--hairline); background: transparent; color: var(--accent); cursor: pointer;
+  font: var(--weight-semibold) var(--text-sm)/1.2 var(--font-ui); text-align: center;
+}
+.swatch__where:hover { background: var(--fill-quiet); }
+.swatch__where:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
+.swatch__where[aria-pressed="true"] { background: color-mix(in oklab, var(--accent) 14%, var(--surface-solid)); color: var(--text-primary); }
+.swatch__where[aria-pressed="true"]::before { content: "\2713" / ""; font-weight: var(--weight-bold); color: var(--accent); }
+@supports not (content: "x" / "") { .swatch__where[aria-pressed="true"]::before { content: "\2713"; } }
+
+/* Glass over the photo (regular variant, near-opaque, two-tone edge). Two blurred layers on the photo + toolbar = 3. */
+.region-chip, .region-toggle {
+  position: absolute; z-index: 2; border: 1px solid var(--region-edge-light);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 0 0 1px var(--region-edge-dark), var(--shadow-float);   /* light inner edge + dark outer ring: visible on white AND black photos */
+}
+.region-chip {
+  --glass-tint-strength: var(--region-chip-tint-strength);
+  inset-inline-start: var(--space-3); inset-block-end: var(--space-3); max-width: calc(100% - 2 * var(--space-3));
+  display: flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: var(--space-2) var(--space-4); border-radius: var(--radius-lg);   /* pill on one line, rounded rectangle when wrapped */
+  font: var(--weight-semibold) var(--text-md)/1.3 var(--font-ui); font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.region-chip--top { inset-block-end: auto; inset-block-start: var(--space-3); }   /* move it when it would cover a badge */
+.region-chip__text { min-width: 0; overflow-wrap: anywhere; }
+.region-chip__dot {   /* optional legend dot: opaque child, exact --c, no overlay. Inline style="--c:#E76F51" on the chip */
+  width: 16px; height: 16px; flex: none; border-radius: 50%; background: var(--c, transparent);
+  box-shadow: 0 0 0 2px var(--region-halo), 0 0 0 3px var(--region-edge-dark);
+}
+.region-toggle {
+  appearance: none; inset-block-start: var(--space-3); inset-inline-end: var(--space-3);
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 44px; min-width: 44px; padding: 0 var(--space-4); margin: 0;
+  border-radius: var(--radius-pill); color: var(--text-primary); cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+  font: var(--weight-semibold) var(--text-md)/1.2 var(--font-ui);
+  transition: transform var(--dur-fast) var(--ease-standard);
+}
+.region-toggle:hover { background-image: linear-gradient(var(--fill-quiet), var(--fill-quiet)); }   /* a layer on top, so the glass background-color is kept */
+.region-toggle:active { transform: scale(.97); }
+.region-toggle[aria-pressed="true"] { background: var(--accent); background-image: none; color: var(--on-accent); }
+.region-toggle[aria-pressed="true"]::before { content: "\2713" / ""; font-weight: var(--weight-bold); }
+@supports not (content: "x" / "") { .region-toggle[aria-pressed="true"]::before { content: "\2713"; } }
+/* Focus over a photo: white inner ring + focus-ring outer ring, so one of the two always contrasts with the photo (>= 3:1). */
+.region-toggle:focus-visible { outline: 3px solid var(--region-halo); outline-offset: 0; box-shadow: 0 0 0 6px var(--focus-ring), var(--shadow-float); }
+/* 4th blurred layer (a sheet or dialog is open over the page): drop the chip's and toggle's blur and use the solid surface. */
+:root:has(dialog[open]) .region-chip, :root:has(dialog[open]) .region-toggle:not([aria-pressed="true"]) { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--surface-solid); }
+
+@media (max-width: 480px) {
+  .region-chip { font-size: var(--text-sm); padding: var(--space-1) var(--space-3); inset-inline-start: var(--space-2); inset-block-end: var(--space-2); max-width: calc(100% - 2 * var(--space-2)); }
+  .region-toggle { inset-block-start: var(--space-2); inset-inline-end: var(--space-2); }
+}
+
+@media (prefers-contrast: more) {
+  :root { --region-stroke-w: 3px; --region-halo-w: 6px; --region-mask-gray: 1; --region-mask-bright: .35; --region-badge-size: 28px; }
+  .region-chip, .region-toggle { border-color: currentColor; }
+  .region-toggle[aria-pressed="true"] { border-color: var(--on-accent); }
+  .swatch[data-selected="true"] {
+    box-shadow: 0 0 0 1px currentColor, 0 0 0 var(--select-ring-gap) var(--bg), 0 0 0 calc(var(--select-ring-gap) + var(--select-ring-w) + 1px) currentColor;
+  }
+  .swatch__where { border-top-color: currentColor; }
+}
+@media (forced-colors: active) {
+  .photo-preview__img, .region-layer--selected { forced-color-adjust: none; }      /* the photo is content */
+  .region-outline__halo { stroke: CanvasText; }
+  .region-outline__line { stroke: Canvas; }
+  .region-badge { forced-color-adjust: none; background: Highlight; color: HighlightText; box-shadow: none; outline: 2px solid Canvas; }
+  .region-chip, .region-toggle { border: 1px solid CanvasText; box-shadow: none; }
+  .region-chip__dot { forced-color-adjust: none; box-shadow: none; outline: 2px solid CanvasText; }
+  .region-toggle[aria-pressed="true"] { background: Highlight; color: HighlightText; }
+  .region-toggle:focus-visible { outline: 3px solid Highlight; box-shadow: none; }
+  .swatch[data-selected="true"] { outline: 3px solid Highlight; outline-offset: 2px; }
+  .swatch__where { border-top: 1px solid CanvasText; color: LinkText; }
+  .swatch__where[aria-pressed="true"] { background: Highlight; color: HighlightText; }
+  .swatch__where[aria-pressed="true"]::before { color: HighlightText; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .region-toggle:active { transform: none; }   /* fades and the filter transition are already off via the global rule in section 17 */
 }

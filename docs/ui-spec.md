@@ -182,3 +182,44 @@ New: `.btn--saved`, `.btn[aria-pressed]`, `.btn[aria-busy]`, `.btn__label`, `.we
 - No `popover` support: toast region falls back to a fixed layer at z-index 60 (hidden behind modal dialogs; in-sheet inline feedback covers that case).
 - Contrast (computed, not yet screenshot-measured; Vera to measure): glass text over pure white/black photo >= 6.2:1 in both schemes; toast at 92 % tint with `--text-primary` underlined Undo >= 6:1; white on `--accent` 5.4:1; black on dark `--accent` 7.5:1;
   capture label white on 72 % black over a white frame >= 9:1; `--field-border` 3.7:1 (light, on white), 5.2:1 (dark, on `#1c1c1e`); danger text 5.9:1 light on white.
+
+## 8. Where this color appears (additive; CSS section 18 in `app.css`)
+Select one swatch and the photo shows where that color is: everything else is dimmed and desaturated, the selected pixels stay exact, contours get numbered badges,
+and a glass chip reads out the result. Design only; Wren owns the interaction, Loom the markup, Iris/Forge the mask and contours. No existing class or token changed.
+
+### 8.1 Classes (Loom uses these names exactly)
+| Part | Class / attribute | Notes |
+|---|---|---|
+| Selected swatch | `li.swatch[data-selected="true"]` | 3 px `--accent` ring drawn outside (2 px `--bg` gap). Swatch color is untouched. Other swatches are NOT dimmed. Cue is also the check + text in `__where` (not color alone) |
+| Swatch trigger | `button.swatch__where` (direct child of `li.swatch`, after `__copy-rgb`) | `aria-pressed="true\|false"`, 44 px, text from Wren (e.g. "Show on photo"). Pressed = check + tinted solid fill. Use it, or set `data-selected` from any trigger Wren chooses |
+| Stage | `div.photo-preview__stage` inside `figure.photo-preview`, wrapping the `img` and all layers (not the caption) | Inline `style="--ar: 1.5"` = image width / height (required: it sizes the stage to the exact photo rectangle, so there is no letterbox and percentages match). `data-mask="on\|off"` switches everything; `data-outlines="off"` hides only contours and badges |
+| Photo | `img.photo-preview__img` (unchanged) | Only while `data-mask="on"` gets `grayscale(.9) brightness(.5)` (tokens). It is the single sanctioned filter on the photo |
+| Selected pixels | `img.region-layer.region-layer--selected` (same `src`, `alt=""`, `aria-hidden="true"`) | Inline `style="--mask-url: url(blob:...)"`: PNG, alpha 1 = selected pixel, any size (it is stretched to 100 % and smoothed). Same decode as the photo, so selected colors are pixel-exact. Without `mask-image` support the layer and the dim are off and only contours + chip show |
+| Contours | `svg.region-layer.region-layer--outline` (`aria-hidden="true"`, `viewBox` = image pixels, `preserveAspectRatio="none"`) | Per region two `<path>`: `.region-outline__halo` and `.region-outline__line`. Put all halos first, then all lines. Stroke widths are screen px (non-scaling) |
+| Badges | `div.region-badges` > `span.region-badge` | Text = region number, `aria-hidden="true"`. Inline `style="--x:42.5; --y:30"` = percent of the stage; place at a point inside the region. 24 px, solid (not glass) |
+| Chip (glass) | `div.region-chip.glass` > `__dot` (optional), `__text` | Text "3 regions · largest 12% of the image". `--top` modifier moves it to the top when it would cover a badge. Optional `style="--c:#E76F51"` for the dot. Not interactive, no `role`, no `aria-live`: the same sentence goes to `#status` |
+| Toggle (glass) | `button.region-toggle.glass` | `aria-pressed`; pressed = solid `--accent` + check. Top right of the stage, 44 px. Controls `data-mask` |
+Do not use `.btn.glass`; `.region-toggle` is its own class. Chip and toggle go in the stage after the layers.
+
+### 8.2 Tokens (added; same value in light and dark, because the photo does not follow the theme)
+`--region-stroke` #ffffff (core) · `--region-halo` #000000 (casing) · `--region-stroke-w` 2px · `--region-halo-w` 4px · `--region-mask-gray` .9 · `--region-mask-bright` .5 ·
+`--region-badge-size` 24px · `--region-badge-bg` #0a66d6 · `--region-badge-fg` #ffffff · `--region-badge-ring` #ffffff · `--region-edge-light` white 65 % ·
+`--region-edge-dark` black 50 % · `--region-chip-tint-strength` 88 % · `--select-ring-w` 3px · `--select-ring-gap` 2px.
+
+### 8.3 Why two-tone
+- **Contour = opaque black casing (4 px) under an opaque white core (2 px)**, per Alex (color science, replaces my earlier blue idea). A single white, black or palette-colored stroke fails on some photos; with both tones one always differs from whatever is adjacent (worst case 4.58:1 against any sRGB color, above the 3:1 of WCAG 1.4.11). Black never below 85 % alpha. Widths are screen px (non-scaling), constant at any zoom. The `.region-outline__halo` class is the black casing and `.region-outline__line` the white core (names kept). Casings are drawn before all cores. Contours always come with a text cue (the chip text and numbered badges, SC 1.4.1). The mask only dims and desaturates other pixels; the selected region is never tinted.
+- **Chip and toggle edge = light inner border + dark 1 px outer ring.** Glass tint alone has no boundary over a white photo (light scheme) or a black one (dark scheme); the dark ring shows on white (3.9:1), the light border on black.
+- **Chip tint 88 %** (regular, not clear): text >= 10:1 over a pure white or black photo in both schemes (computed; Vera to measure). Under reduced transparency or increased contrast it is `--surface-solid`.
+- **Mask limit:** a selected region that is itself near black cannot stand out from a dimmed black background, so contours and badges always accompany the mask; do not offer the mask without them.
+
+### 8.4 Settings and fallbacks
+- Light/dark: chip and toggle follow the scheme through the glass tokens; contours, badges and the mask are identical in both.
+- `prefers-reduced-motion`: the fade (250 ms) and filter transition are off; the state changes instantly. No animation is added.
+- `prefers-reduced-transparency` / `prefers-contrast: more`: chip and toggle solid, `currentColor` borders; stroke 3 px + casing 6 px, mask `grayscale(1) brightness(.35)`, badges 28 px, selected ring 4 px of `currentColor`.
+- `forced-colors`: contours `Canvas` core over a `CanvasText` casing, badges `Highlight`/`HighlightText`, chip and toggle system colors; the photo and the selected layer keep `forced-color-adjust: none`.
+- No `backdrop-filter`: `.glass` is solid. Blur budget: toolbar + chip + toggle = 3; while a sheet or dialog is open the chip and toggle drop their blur (CSS `:has(dialog[open])`).
+- Narrow (<= 480 px): chip and toggle use `--space-2` insets and the chip text `--text-sm`.
+- Toggle focus: white 3 px ring inside a 3 px `--focus-ring` ring (visible on any photo).
+
+### 8.5 Unverified (Vera to measure)
+Pixel-exact selected colors (screenshot of the selected region vs the unmasked photo, tolerance 0, across Chromium); chip text contrast over `white` and `black` fixtures in light, dark and contrast-more; mask edge smoothing; two-tone contour visibility on a blue-sky and a night photo.

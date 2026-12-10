@@ -757,3 +757,263 @@ one above; Vera checks the new path before release.
   save = Choose another photo · library = none (Choose photo only in the empty state) · Settings = Done · Repair = none (Restart engine is first but not primary) ·
   Reset step 2 = Cancel is the default and Delete all app data is destructive.
 - No technical words in normal copy, no "we", no banned blame words (lint with the same regexes as `states.json` verify).
+- Section 10 (below) adds its own acceptance criteria (L1 to L24) and also counts toward this definition of done.
+
+## 10. Where this color appears ("Show in photo")
+
+Added 2026-12-10 (Wren). Owner of the idea: Atlas. Readers: Loom builds, Sable styles, Vera tests (ids, copy and criteria L1 to L24 are the test targets).
+Sources: sections 2.3, 3, 5, 6 of this file · `knowledge/ux-designer-apple-hig/docs/01` to `05` · task card from Atlas (decisions D1 to D4 below).
+
+The idea in one line: choose a color, and the photo shows where that color is. Everything else on the photo goes dark, the areas of that color get a blue
+outline with a number, and a short line says how many areas there are and how big the largest is. It is a way to look, not a way to change anything.
+
+**Decisions given by Atlas (not re-opened here)**
+- D1. The mask and the regions are computed once, after the photo is analyzed, and live only in the current session (in memory).
+- D2. The saved library record does not change. A palette opened from the library has no photo, so it has no mask.
+- D3. The swatch already copies HEX on tap. This section decides how selection avoids that conflict (10.1).
+- D4. Copy is English.
+
+**What this section changes elsewhere (Atlas: please approve the one-line cross-references, I did not edit those sections).** Where this section and an
+earlier one disagree about the points below, this section wins for this feature only.
+1. 2.2 `#result-photo` says "Nothing is ever drawn over it". New rule: nothing is drawn over the photo **except** the temporary overlay in 10.4, which the
+   person asked for and can remove at any moment. The `<img>` itself is never filtered, tinted or re-encoded, and the overlay is a separate layer.
+2. 2.3 Swatch: every swatch gets a third button, "Show in photo" (10.1). Chip behavior (tap copies HEX) is unchanged.
+3. 6.1 Keyboard order, `#view-result`: each swatch is now copy HEX, Copy RGB, Show in photo (10.6).
+4. 5 Glossary: add **region** (one connected area of a color in the photo). "Mask" and "contour" are internal words and never appear in copy.
+5. 6.1 Shortcuts: Esc also clears a selected color (10.6). It is not a character key, so WCAG 2.1.4 does not apply.
+6. 3.8 Timeouts: one new row, 10 s for finding regions (10.3).
+
+### 10.1 The interaction, and why it does not collide with copy
+
+**Decision: a separate button on each swatch, "Show in photo", a toggle (`aria-pressed`). The swatch chip keeps copying HEX.**
+
+| Option | Verdict | Why |
+|---|---|---|
+| A. Separate "Show in photo" button on each swatch (chosen) | Yes | Nothing existing changes, so no regression and no relearning. One visible, named control per color: works with keyboard, touch, voice control and screen readers. No hidden gesture. Same pattern as "Copy RGB" (2.3). |
+| B. Long-press the chip | No | 2.3 already forbids long-press-only features (no keyboard, no screen reader, easy to miss). |
+| C. A "Find in photo" mode that changes what a tap on a swatch does | No | A mode hides what a tap will do. A person who forgot the mode copies nothing, or highlights by accident. Costs an extra step and a visible mode state to explain. |
+| D. Tap the chip to select and copy at the same time | No | Looking around the photo would fill the clipboard and raise a "Copied" toast on every try. Copy must stay a deliberate act. |
+| E. Tap selects, and copy moves to a separate button | No | Reverses the behavior people know and the tests already cover (3.4 `copied`). Direct manipulation says a tap on a color copies it. |
+
+The honest trade-off: the person does not tap the chip itself, they tap the button on it. The label says exactly what happens, and "Show in photo" sits
+next to "Copy RGB" so the pair reads as "things you can do with this color". Touch users get two more 44 px targets per swatch; the palette keeps its two
+columns below 600 px, and the buttons wrap under the share line.
+
+**Selecting.**
+- Press "Show in photo" on color 2. Its button becomes pressed (`aria-pressed="true"`), the swatch gets a selected look, the photo dims, outlines appear, the line under
+  the photo reports the result (10.5). Focus stays on the button.
+- Only one color is selected at a time. Pressing the button of another color switches at once (no clear flash in between). The earlier button becomes not pressed.
+- Pressing the pressed button again clears (the "tap the swatch again" rule).
+- **Tapping elsewhere clears, with a precise meaning.** Clears: a click or tap on the photo, a click or tap on empty page background inside `#view-result`,
+  the **Clear** button, and Esc (10.6). Does **not** clear: using any other control (Copy HEX, Copy RGB, Copy all, the name field, Save, the colors
+  stepper, Settings, Repair, the toast). So a person can copy the HEX of the color they are looking at without losing the view. A drag or scroll that starts on the photo does
+  not clear (only a completed click or tap does), so scrolling the page on a phone is safe. Clearing by mistake costs one tap to undo, so there is no
+  confirmation.
+- Things that **end** the selection because the content changed: Update palette (new colors), Choose another photo, a new photo from the camera, or leaving
+  the Extract view by any route. These clear without an announcement (the person's own action already announces its result).
+- Things that **keep** it: Save (the photo is still on screen and the mask is still in memory, so after "Saved" the buttons still work until the person
+  leaves), the toast, opening Settings or Repair, and the engine restarting (the mask is already computed, so it does not need the engine).
+
+### 10.2 Where things go (ids; classes belong to Sable)
+
+| Id or hook | What | Notes |
+|---|---|---|
+| `button[data-role="locate"]` | The "Show in photo" button, one per swatch, last child of `li.swatch` after Copy RGB | Visible text "Show in photo" (icon optional, hidden from AT). `aria-pressed`. `aria-label="Show in photo for color 1"` (the visible text is the start of the name, WCAG 2.5.3). When pressed it also has `aria-describedby="locate-text"`. 44 px high. `aria-disabled="true"` (not `disabled`, so it stays focusable and explained) only while the colors are being re-found |
+| `li.swatch[data-locating="true"]` | The selected swatch | Gets a selected look that is not color alone (ring plus the pressed check on its button). Swatch colors are never dimmed, tinted or blurred |
+| `#view-result[data-locating="<index>"]` | Index (0 based) of the selected color; attribute absent when none | Test hook |
+| `#locate-overlay` | The overlay layer on top of `#result-photo` (a `<canvas>` or equivalent) | `aria-hidden="true"`, same box as the displayed photo, stays aligned when the window or text size changes. Draws the dim and the outlines |
+| `#locate-badges` | Container for the numbers, inside the same layer | `aria-hidden="true"`. Children `[data-role="locate-badge"]`, text "1" to "9" |
+| `#locate-status` | The status line under the photo (sibling right after `#result-figure`, before `#result-status`) | Plain text, **not** a live region (6.3). `data-state="idle \| preparing \| one \| many \| small \| unavailable \| timeout \| error"`, plus `data-regions="3"` and `data-largest="12"` when known. Always reserves at least 44 px of height while the feature is available (see 10.2a) |
+| `#locate-text` | The text inside it | |
+| `#btn-locate-clear` | "Clear", inside `#locate-status` in states `preparing`, `one`, `many`, `small`, `timeout`, `error` | Plain button. Accessible name "Clear", with `aria-describedby="locate-text"` |
+| `#btn-locate-retry` | "Try again", only in `timeout` and `error` | Secondary button |
+
+**10.2a No jumping layout.** The status line has a fixed minimum height from the moment the palette is ready (it holds the idle hint). If it grew only when a
+color is selected, the swatches would slide down under the person's finger and the next tap would hit the wrong button. Copy for the longest state must fit
+in two lines at 320 px wide and 200% text; keep it that short.
+
+### 10.3 State inventory
+
+Conventions as in section 3. Every waiting state has a timeout and a next state. Every error has an action. Nothing here blocks the rest of the screen: copy,
+save, the stepper and navigation all keep working in every state.
+
+| id | kind | Trigger | User sees (where) | Copy | Recovery | Timeout → next | Announce |
+|---|---|---|---|---|---|---|---|
+| `locate-idle` | idle | `palette-ready`, nothing selected, the photo and its mask are in memory | Photo normal. Each swatch has an unpressed "Show in photo". `#locate-status` holds a quiet hint | T: Choose Show in photo to see where a color appears. | Press a button | – | – |
+| `locate-busy` | blocked | Update palette or a new photo is being processed (`extracting`) | The buttons are `aria-disabled="true"`. Any selection was already cleared. The hint stays | Same hint as `locate-idle` | Wait. The colors will come back with `palette-ready` | Follows `extracting` limits (3.8) | – (the palette announcements already cover it) |
+| `locate-preparing` | waiting | A color was chosen but its regions are not ready yet (they are computed right after the colors, so this is rare) | Button pressed. `#locate-status` shows an indeterminate indicator, the text and **Clear**. The photo is **not** dimmed yet (never dim before there is something to show) | T: Finding where this color appears… · Btn: Clear | Clear cancels. The result is shown on its own when ready | 10 s → `locate-timeout` | Finding where this color appears |
+| `locate-one` | success | Ready, exactly one region | Photo dimmed except that color. One blue outline with badge "1". Pressed button, selected swatch | T: 1 region · 12% of the photo · Btn: Clear | Clear, press again, tap the photo, Esc | – | Showing #3A7CA5: 1 region, 12 percent of the photo |
+| `locate-many` | success | Ready, 2 or more regions | Dim, one outline plus one badge per region (numbered from the largest, 1 = largest) | T: 3 regions · largest 12% of the photo · Btn: Clear | Same | – | Showing #3A7CA5: 3 regions, largest 12 percent of the photo |
+| `locate-many-capped` | success | More than 9 regions | As `locate-many`, but only the 9 largest get an outline and a badge. The count in the text still counts every region | T: 14 regions · largest 12% of the photo · B (second line): Outlining the 9 largest. · Btn: Clear | Same | – | Showing #3A7CA5: 14 regions, largest 12 percent of the photo. Outlining the 9 largest |
+| `locate-small` | success (an honest "nothing to outline") | The color exists but no region reaches the minimum size (10.7), or the mask has no region at all | Photo **is** dimmed so the person still sees where the scattered pixels are. No outlines, no badges. If the mask has no pixels at all, the photo is not dimmed and the same text shows | T: Spread in small spots · B: No region is big enough to outline. · Btn: Clear | Same | – | #3A7CA5 is spread in small spots. No region to outline |
+| `locate-unavailable` | blocked | A palette opened from the library (saved mode), an imported palette, or any result whose photo is no longer in memory | **No "Show in photo" buttons are drawn** (a row of dead buttons would be noise). `#locate-status` shows the note, directly under the thumbnail or the placeholder strip. The saved thumbnail, if there is one, stays as it is, with no overlay | T: Color locations aren’t saved. Choose the photo again to see where each color appears. | The existing "Choose another photo" button starts a new extraction (the palette in the library is not touched) | – | – (static text; read when reached) |
+| `locate-timeout` | error | 10 s in `locate-preparing` with no result | Photo not dimmed. Button not pressed (nothing is shown). `#locate-status` shows the text with the two buttons | T: This took too long. Try again. · Btn: Try again, Clear | **Try again** asks for the same color again. The "Show in photo" button of that color does the same (a keyboard user does not have to go back). Clear dismisses | – | This took too long |
+| `locate-error` | error | The regions or mask could not be built or read (any error from the engine or from the data) | Same layout as `locate-timeout` | T: Couldn’t find where this color appears. Try again. · Btn: Try again, Clear | Same. The palette, Copy and Save are unaffected, so the person can still finish | – | Couldn’t find where this color appears |
+
+Timing row for `config.js` (adds to the table in 3.8):
+
+| Wait | Limit | Leads to |
+|---|---|---|
+| Finding regions for a chosen color (`locate-preparing`) | 10 s | `locate-timeout` |
+| Dim and outline appear | 150 ms fade, or instant under reduced motion (10.8) | – |
+
+No toast for showing or clearing: the result is visible at once, so a toast would only repeat it (HIG Feedback: match the weight of the feedback to the
+event). No alert and no dialog anywhere in this feature.
+
+### 10.4 The overlay, in words (Sable chooses exact values and token names)
+
+Layers, from the bottom: the photo (`<img>`, untouched), then `#locate-overlay` (dim and outlines), then `#locate-badges`.
+- **Dim:** every pixel that is not the chosen color is darkened (a black scrim of about 60%). Pixels of the chosen color are **not** changed in any way:
+  no tint, no brighten, no blur, so the true color stays visible. Under `prefers-contrast: more` the scrim is about 75%.
+- **Outline:** one closed outline around each region, two-tone: a blue core with a thin white edge on both sides, so it can be seen over a white sky, a
+  black shadow and a blue sea alike (WCAG 1.4.11, 3:1). Blue is the app accent. Under `prefers-contrast: more` the outline is thicker.
+- **Badge:** a solid blue circle with a white number, white ring, number at least 14 px and bold, text contrast at least 4.5:1 (white on the accent blue is
+  5.4:1). One per region, placed inside the region (Iris supplies an anchor point), nudged so two badges never overlap. The number is the region's rank by
+  size (1 = largest). A badge is not a button. It is only a label, so it does not need a 44 px target.
+- **Edge case, very dark or very light colors.** When the chosen color is almost black, lit and dimmed pixels look alike. The outline and badges carry the
+  meaning there, which is why they exist.
+- **Photo scaling.** The mask comes from the small analysis image, so its edges look blocky when scaled up. Show it crisp (no smoothing). Do not pretend it is finer than it is.
+- **The swatches never dim.** Only the photo does. The selected swatch gets a ring, and every swatch keeps its true color.
+- **Alignment.** The overlay must line up with the photo at any window size, at 200% text, and for photos that carry a rotation flag (phone photos). See risk R1.
+
+### 10.5 Exact copy
+
+| Where | Text |
+|---|---|
+| Button, visible | Show in photo |
+| Button, accessible name | Show in photo for color 1 (color number, same pattern as "Copy RGB for color 1") |
+| Idle hint | Choose Show in photo to see where a color appears. |
+| Preparing | Finding where this color appears… |
+| One region | 1 region · 12% of the photo |
+| Several regions | 3 regions · largest 12% of the photo |
+| Over 9 regions, second line | Outlining the 9 largest. |
+| No region big enough | Spread in small spots / No region is big enough to outline. |
+| Clear button | Clear |
+| Try again button | Try again |
+| Timeout | This took too long. Try again. |
+| Error | Couldn’t find where this color appears. Try again. |
+| Unavailable (library) | Color locations aren’t saved. Choose the photo again to see where each color appears. |
+
+Notes on the copy:
+- "Photo", not "image", because the glossary (section 5) says photo. Atlas's example said "image": say if you want it back.
+- Percent is the region's share of the whole **photo** (not of the color), whole numbers, "<1%" for less than 1 (same formatter as the swatch share, so
+  Loom reuses `formatShare`). The largest region cannot be bigger than the color's own share, so "largest 12%" next to a swatch that says 31% reads correctly.
+- Singular and plural: "1 region", "2 regions". The word after the dot changes: one region says its share, several say "largest".
+- The dot ( · ) is decoration. In the markup the separator is `aria-hidden="true"` and is followed by a visually hidden ", " so a screen reader reads "3 regions, largest 12% of the photo".
+- "Choose the photo again" is accurate: choosing it again runs a new extraction, so the new palette can differ slightly from the saved one. The text does not promise the same colors.
+- No "we", no blame, no technical words (no mask, contour, pixel, k-means, cluster). Status lines have no final period; sentences do (section 5).
+- The unavailable note uses the curly apostrophe like the rest of the spec (aren’t).
+
+### 10.6 Keyboard and screen reader
+
+**Order (`#view-result`, unsaved or just saved).** Photo (not focusable) → `#locate-status` buttons (Clear, Try again, present only in some states) → for each swatch in order:
+copy HEX chip → Copy RGB → **Show in photo** → `#btn-copy-all` → `#stepper-k` → `#btn-update` → `#input-name` → `#btn-save` → `#btn-new-photo`. The overlay and badges are not
+focusable. In saved mode: no Show buttons (`locate-unavailable`); the note is plain text.
+
+- **Enter and Space** press "Show in photo" (a native `<button>`).
+- **Esc** clears the selection when focus is anywhere inside `#view-result` and no dialog is open (a dialog gets Esc first). It does nothing when nothing is selected.
+  It does not move focus.
+- **Focus is never lost.** Pressing Show, switching and clearing with the same button leave focus where it is. Pressing **Clear** (the chip is removed or changes), or
+  **Try again**, moves focus to the "Show in photo" button of the color that was selected (it is still there). Clearing by tapping the photo is a pointer action and
+  moves no focus. Clearing by Update palette follows the existing focus rules.
+- **Tab count.** Each swatch now has three tab stops (18 for 6 colors). That is accepted for this version (see risk R2). Nothing in this feature traps focus.
+- No arrow-key handling and no custom shortcuts, so nothing conflicts with screen reader keys.
+
+**Names.**
+- `Show in photo for color 1`, role button, state pressed or not pressed. When pressed, its description is the status text ("3 regions, largest 12% of the photo").
+- `#locate-overlay` and `#locate-badges` are `aria-hidden="true"`. A number floating over a photo means nothing without seeing the picture, and the same facts (count, largest share) are in text.
+  The photo's `alt` stays "Your photo". It does not change per selection (less chatter).
+- The selected swatch needs no extra name: the pressed state and the description say it.
+
+**Live announcements.** Everything goes to `#status` (polite), as in 6.3. The visible status line is plain text and is not a live region, so nothing is announced twice.
+Announce on: preparing, a result (one, many, many-capped, small), clear (see below), timeout, error. Announce text is in the table in 10.3.
+- Clear: **Showing the whole photo** (when the person clears with Clear, Esc, the same button or a tap on the photo).
+- Not announced: clearing caused by Update palette, a new photo or leaving the view; showing the idle hint; the unavailable note.
+- Switching from one color to another announces only the new result, not a clear first.
+- To repeat the same text (the person presses the same color twice quickly), clear `#status` and set it in the next frame, as in 6.3.
+- Errors are polite, not assertive: the person is looking at that area (6.3). Nothing here puts their data at risk.
+
+### 10.7 What counts as a region (the contract with Iris and Atlas)
+
+A region is one connected area of the chosen color's pixels. UX asks for:
+- Regions sorted by size, largest first. Number 1 is the largest.
+- A **minimum size of 0.5% of the photo's area** (a smaller area is not worth an outline and a badge, and a badge would be larger than the area). Proposed by UX, Iris decides the real threshold. If it changes, only the example numbers in tests change, not the copy.
+- An anchor point inside each region for its badge.
+- Each region's area as a share of the **whole photo** (not of the color), so the text can say "largest 12%".
+- If more than 9 regions, the full count and the shares of all of them (the text counts all), with the outline data for at least the 9 largest.
+
+### 10.8 Motion, transparency, contrast, zoom
+
+- **Reduced motion (`prefers-reduced-motion: reduce`):** the dim and outline appear instantly (no fade), the status indicator in `locate-preparing` is static text plus a non-animated bar, no pulse on the badges or the outline at any time.
+  With motion allowed: a 150 ms fade of the dim only. The outline and badges never animate or "draw themselves".
+- **Reduced transparency (`prefers-reduced-transparency: reduce`):** `#locate-status` is a solid surface (it is not glass in any case, it sits under the photo, not over it). The dim stays a
+  see-through scrim: it is how the feature works, not decoration, so it is kept.
+- **Increased contrast (`prefers-contrast: more`):** scrim about 75%, outline thicker, badge ring thicker, status text at the strongest text color.
+- **Forced colors:** the photo, dim, outlines and badge fills keep their colors (they carry the meaning; `forced-color-adjust: none` on the overlay). The status line and buttons use system colors. The badge keeps its number text.
+- **Contrast of text:** `#locate-text` at least 4.5:1 on its surface in light and dark. The idle hint uses secondary text at 4.5:1 or better. The selected-swatch ring and the pressed look of the button are at least 3:1 against what they touch.
+- **Zoom and reflow:** at 320 CSS px and at 200% text the overlay still lines up, the status line wraps to at most two lines, nothing scrolls sideways, "Show in photo" wraps under the share line without being cut off.
+- **Not by color alone:** the lit versus dimmed difference is brightness, not hue. The outline is two-tone and numbered. The selected swatch has a ring, a pressed check on its button, and the HEX in the description.
+
+### 10.9 Flow
+
+```
+ #view-result [palette-ready, photo + mask in memory]                  locate-idle
+        │  press "Show in photo" on color 2
+        ▼
+   regions ready? ──no──▶ locate-preparing ──10 s──▶ locate-timeout ──Try again / Show again──▶ locate-preparing
+        │ yes                  │ Clear                  │ Clear                  (error: locate-error, same exits)
+        ▼                      ▼                        ▼
+   one / many / many-capped / small   ──press same button · Clear · tap photo or empty background · Esc──▶ locate-idle
+        │  press "Show in photo" on color 4
+        ▼
+   switch directly to color 4's result (no clear in between)
+
+ Update palette / Choose another photo / leave Extract ──▶ cleared, silently ──▶ new result ──▶ locate-idle
+ Open a palette from the library (saved mode, no photo) ──▶ locate-unavailable (no buttons, note only)
+```
+
+### 10.10 Acceptance criteria for Vera
+
+Fixtures (to be built by Alex or Vera, generated, not downloaded): **F1** a photo where one palette color forms exactly 3 separate blocks of about 12%, 5% and 2% of the area. **F2** a
+photo where a color forms exactly 1 block of about 20%. **F3** a photo where a color is scattered as single pixels, none reaching 0.5% as one area. **F4** a photo with a color in 12 or more blocks of at least 0.6% each.
+**F5** a phone-style photo with a rotation flag (EXIF orientation 6). Tolerance for every percent: plus or minus 1 point.
+
+| # | Check | Expected |
+|---|---|---|
+| L1 | Result of F1 is ready | Each swatch `li` has one `button[data-role="locate"]`, visible text "Show in photo", accessible name `Show in photo for color N`, `aria-pressed="false"`. `#locate-status[data-state="idle"]` shows the idle hint |
+| L2 | The swatch chip still copies | Click the chip: clipboard has the HEX, toast "Copied #…", **no** overlay, `#view-result` has no `data-locating`. Copy RGB and Copy all unchanged |
+| L3 | Press Show in photo on the F1 color | Within 1 s: button `aria-pressed="true"`, `#view-result[data-locating]` = that index, `#locate-status[data-state="many"][data-regions="3"][data-largest="12"]`, text exactly "3 regions · largest 12% of the photo" (use the real number), 3 `[data-role="locate-badge"]` with texts "1","2","3" |
+| L4 | Overlay pixels | In `#locate-overlay`, a pixel inside a region has alpha 0, a pixel outside all regions has alpha about 0.6 (0.5 to 0.7). The `<img>` has no `filter`, `opacity` or `mix-blend-mode`, and the swatch backgrounds are unchanged |
+| L5 | Alignment | The overlay box equals the displayed photo box (±1 px) at 1280 px, at 320 px, and at 200% text. Also true for F5 (the rotated photo): the first region's badge lies inside the region as shown in the photo |
+| L6 | One region (F2) | `data-state="one"`, text "1 region · 20% of the photo", one badge "1" |
+| L7 | Small spots (F3) | `data-state="small"`, text "Spread in small spots" and "No region is big enough to outline.", photo dimmed, **0** badges, `#btn-locate-clear` present |
+| L8 | Over 9 regions (F4) | `data-state="many"` or `many-capped` with `data-regions` at least 12, exactly 9 badges ("1" to "9"), second line "Outlining the 9 largest." |
+| L9 | Switch | With color 2 selected, press the button of color 4: color 2's button is `aria-pressed="false"`, color 4's is `true`, `data-locating` changes, no cleared state in between (the dim never goes to zero, sampled each frame or with a mutation observer) |
+| L10 | Toggle off | Press the pressed button: overlay and badges removed, `data-locating` absent, `#status` says "Showing the whole photo", focus still on that button |
+| L11 | Tap elsewhere | Click the photo: cleared as in L10. Click empty background inside `#view-result`: cleared. Click Copy HEX, Copy RGB, the colors stepper, `#input-name` or Save: **not** cleared. A scroll or drag that starts on the photo: not cleared |
+| L12 | Clear button | `#btn-locate-clear` clears, and focus moves to the "Show in photo" button of that color (never to `<body>`) |
+| L13 | Esc | With focus in `#view-result` and a color selected: Esc clears, focus does not move. With `#sheet-settings` open: Esc closes the sheet only, the selection stays. With nothing selected: nothing happens |
+| L14 | Content changes | Update palette, "Choose another photo", Library tab: selection is cleared, `data-locating` absent, **no** "Showing the whole photo" announcement. After Save (button "Saved"), the Show buttons still work |
+| L15 | Library | Save F1, open it from the library: no `[data-role="locate"]` in the page, `#locate-status[data-state="unavailable"]` with the exact unavailable text, no overlay, and the saved record is byte-identical to one saved before this feature (no schema or field change). An imported palette behaves the same |
+| L16 | Waiting and timeout | With regions made slow on purpose: press Show: `data-state="preparing"`, text "Finding where this color appears…", button pressed, **no** dim. After 10 s (use a faked clock): `data-state="timeout"`, text "This took too long. Try again.", "Try again" and "Clear" present, button `aria-pressed="false"`. Pressing Try again, or the color's own button, goes back to `preparing`. Clear dismisses |
+| L17 | Error | With regions forced to throw: `data-state="error"`, exact text, same buttons as L16, Copy and Save still work |
+| L18 | Layout stability | The y position of every swatch is identical before and after selecting a color and in every state (±1 px). The status line is at least 44 px tall in `idle` |
+| L19 | Announcements | `#status` text in order for L3, L7, L10, L16: "Showing #…: 3 regions, largest 12 percent of the photo" · "#… is spread in small spots. No region to outline" · "Showing the whole photo" · "This took too long". `#locate-status`, the overlay and badges have no `aria-live` and no `role` that announces |
+| L20 | Names and ARIA | axe: no violations in the result view with a color selected. Overlay and badges have `aria-hidden="true"`. The pressed button has `aria-describedby="locate-text"`. Every `[data-role="locate"]` is at least 44 px high and at least 44 px wide (24 px minimum, WCAG 2.5.8) |
+| L21 | Keyboard only | Tab order per swatch is chip → Copy RGB → Show in photo. Space or Enter on Show selects, Enter again clears. Esc clears. No keyboard trap. Focus ring at least 3:1 and visible on the button |
+| L22 | Reduced motion | With `prefers-reduced-motion: reduce`, computed transition and animation durations on the overlay, badges and the status indicator are 0 (or none). Without it, the only transition is the 150 ms fade of the dim |
+| L23 | Contrast and modes | Light, dark, `prefers-contrast: more`, `prefers-reduced-transparency: reduce`, forced colors: `#locate-text` at least 4.5:1, badge text at least 4.5:1, outline visible (3:1 between its two tones and against a white-sky fixture and a black-shadow fixture). Under contrast more, dim alpha about 0.75. The two glass layers rule (6.5) is unaffected: `#locate-status` has no `.glass` |
+| L24 | Copy lint | All new strings pass the rules of section 5: no "we", no banned blame words, no mask, contour, pixel, k-means, cluster, OpenCV. Singular and plural correct for 1 and 2 regions. Photos and swatches contain no text added by this feature |
+
+### 10.12 Risks named in this section
+- **R1, alignment.** The photo on screen is the original file shown by the browser, and the mask comes from a small copy decoded separately. If the two treat a
+  rotation flag differently, the overlay lands sideways on phone photos. Loom and Iris must decode with the same orientation rule as the `<img>`. Test L5 with F5.
+- **R2, tab stops.** Three buttons per swatch makes 18 tab stops for 6 colors. Accepted for now. If testers complain, the next step is one roving group per swatch row, decided by Atlas, not done here.
+- **R3, a dark color.** Dimming is hard to read when the chosen color is nearly black. The outline and badges are the backup (10.4).
+- **R4, a promise the app cannot keep.** After reopening from the library there is no mask (D2). The note says so in plain words, so nobody thinks the feature is broken.
+
+### 10.11 Out of scope (on purpose)
+- Saving masks, outlines or region data in the library, export or import (D2).
+- Tapping a point on the photo to find its color (a different feature: pick from photo).
+- Selecting more than one color at once, or dragging, resizing or editing a region.
+- Showing the overlay in library tiles or on the thumbnail.
