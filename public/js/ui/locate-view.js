@@ -13,9 +13,6 @@ let scrim = null;      // reusable RGBA buffer
 
 /** One-time setup: the status line reserves its room (no layout jump), the photo uses the same orientation as the analysis decode. */
 export function initLocateView() {
-  // Layout glue until css/app.css has a .locate-status rule (listed for Sable): text card and buttons side by side, wrapping when narrow.
-  const box = $('locate-status');
-  Object.assign(box.style, { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2)' });
   const img = $('result-photo');
   img.style.imageOrientation = 'from-image';          // same rule as createImageBitmap(..., {imageOrientation:'from-image'})
   const setAr = () => { if (img.naturalWidth && img.naturalHeight) $('result-stage').style.setProperty('--ar', String(img.naturalWidth / img.naturalHeight)); };
