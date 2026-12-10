@@ -6,18 +6,18 @@ import { renderBanner, renderProgress, renderPlain, hideMessage } from './messag
 import { LIMITS } from '../app/config.js';
 import { nearDuplicates } from '../color/format.js';
 
-const memo = { colors: undefined, url: undefined, saved: undefined };
+const memo = { colors: undefined, url: undefined, saved: undefined, locatable: undefined };
 
 const setAria = (node, disabled) => node.setAttribute('aria-disabled', String(!!disabled));
 
 /** No result: drop the photo (src) and the swatches so nothing stays decoded in the hidden view. */
 function resetView() {
   const img = $('result-photo');
-  img.removeAttribute('src'); img.hidden = true;
+  img.removeAttribute('src'); img.hidden = true; $('result-stage').hidden = true;
   $('result-figure').hidden = true;
   clear($('result-placeholder'));
   const list = $('palette-list'); clear(list); list.hidden = true;
-  memo.colors = undefined; memo.url = undefined; memo.saved = undefined;
+  memo.colors = undefined; memo.url = undefined; memo.saved = undefined; memo.locatable = undefined;
 }
 
 export function renderResult(s, h) {
@@ -34,16 +34,18 @@ export function renderResult(s, h) {
   if (memo.url !== r.previewUrl || memo.saved !== saved) {
     memo.url = r.previewUrl; memo.saved = saved;
     if (r.previewUrl) { img.src = r.previewUrl; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; }
+    $('result-stage').hidden = img.hidden;
   }
   $('result-figure').hidden = !(r.previewUrl || (saved && r.colors));
   clear(ph); ph.hidden = !(saved && !r.previewUrl && r.colors);
   if (!ph.hidden) ph.append(renderStrip(r.colors, { large: true }));
 
   // palette
-  if (memo.colors !== r.colors) {
-    memo.colors = r.colors;
+  const locatable = !!r.locatable && !saved;
+  if (memo.colors !== r.colors || memo.locatable !== locatable) {
+    memo.colors = r.colors; memo.locatable = locatable;
     const list = $('palette-list');
-    if (r.colors) renderPalette(list, r.colors, h); else clear(list);
+    if (r.colors) renderPalette(list, r.colors, h, { locate: locatable }); else clear(list);
     list.hidden = !r.colors;
   }
   const note = $('palette-note');
@@ -102,6 +104,7 @@ function renderStatus(s, r, saved, busy, h) {
   if (err === 'decode-failed') return renderBanner(box, { kind: 'error', text: COPY.decodeFailed, buttons: [{ ...other, primary: true }] });
   if (err === 'extract-timeout') return renderBanner(box, { kind: 'error', text: COPY.extractTimeout, buttons: [again, { label: 'Settings', id: 'btn-error-settings', onClick: h.openSettingsSize }] });
   if (err === 'extract-error') return renderBanner(box, { kind: 'error', text: COPY.extractError, buttons: [again, other] });
+  if (err === 'engine-failed' && /version mismatch/i.test(s.engine.error?.message || '')) return renderBanner(box, { kind: 'error', text: COPY.engineVersion, buttons: [{ label: 'Reload', id: 'btn-error-reload', onClick: h.reload, primary: true }] });
   if (err === 'engine-failed') return renderBanner(box, { kind: 'error', text: COPY.engineFailed, buttons: [{ ...again, onClick: h.retryEngineAndExtract }, { label: 'Open Repair', id: 'btn-error-repair', onClick: h.openRepair }] });
   if (r.colors) { clear(box); box.hidden = false; box.append(el('p', { class: 'inline-message', text: COPY.colorsFound(r.colors.length) })); return; }
   hideMessage(box);

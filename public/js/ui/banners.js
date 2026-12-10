@@ -19,6 +19,10 @@ export function renderEngineBanner(engine, h) {
   if (id === 'engine-loading') return renderBanner(box, { text: COPY.engineLoading, wait: true });
   if (id === 'engine-restarting') return renderBanner(box, { text: COPY.engineRestarting, wait: true });
   if (id === 'engine-offline') return renderBanner(box, { kind: 'error', text: COPY.engineOffline, buttons: [{ label: 'Try again', id: 'btn-engine-retry', onClick: h.retryEngine, primary: true }] });
+  if (/version mismatch/i.test(engine.error?.message || '')) {       // ruling 8: the page and the worker speak different protocol versions
+    return renderBanner(box, { kind: 'error', text: COPY.engineVersion, buttons: [
+      { label: 'Reload', id: 'btn-engine-reload', onClick: h.reload, primary: true }, { label: 'Open Repair', id: 'btn-engine-repair', onClick: h.openRepair }] });
+  }
   renderBanner(box, { kind: 'error', text: COPY.engineFailed, buttons: [
     { label: 'Try again', id: 'btn-engine-retry', onClick: h.retryEngine, primary: true },
     { label: 'Open Repair', id: 'btn-engine-repair', onClick: h.openRepair }] });

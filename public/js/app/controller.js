@@ -23,6 +23,9 @@ import { showToast, toastActionButton } from '../ui/toast.js';
 import { renderBanner, renderPlain, hideMessage } from '../ui/message.js';
 import { renderEngineBanner, renderDbBanner, engineBannerState, BANNER_ANNOUNCE } from '../ui/banners.js';
 import { renderResult } from '../ui/result-view.js';
+import { renderLocate, initLocateView } from '../ui/locate-view.js';
+import * as locate from './locate.js';
+import { LOCATE } from './config.js';
 import { renderLibrary, focusTile } from '../ui/library-view.js';
 import { flashCopied } from '../ui/swatches.js';
 
@@ -138,6 +141,7 @@ function focusAfterError() { if (!modalOpen()) focusEl($('result-title')); }
 const defaultName = (fileName) => (String(fileName || '').replace(/\.[^.]*$/, '').trim() || 'Photo').slice(0, LIMITS.nameMax);
 
 function releasePhoto() {
+  locate.dropAnalysis();                             // label map and regions belong to this photo only
   if (photo?.previewUrl) URL.revokeObjectURL(photo.previewUrl);
   photo = null;
 }
@@ -210,14 +214,18 @@ function failureFor(e) {
 async function runExtract(seq, { first = false, k } = {}) {
   const s = store.get();
   if (!photo?.prepared) return;
-  const params = { k: k ?? s.result.k, colorSpace: s.settings.colorSpace, attempts: s.settings.attempts, alphaThreshold: s.settings.alphaThreshold };
+  const params = { k: k ?? s.result.k, colorSpace: s.settings.colorSpace, attempts: s.settings.attempts, alphaThreshold: s.settings.alphaThreshold,
+    regions: true, regionMinShare: LOCATE.regionMinShare };         // one round trip: colors + label map + areas ("Show in photo")
+  locate.clearSelection();
   const ready = s.engine.status === 'ready' || s.engine.status === 'busy';
   setJob(ready ? 'extracting' : 'waiting-engine');
   announce(ready ? 'Finding colors' : 'Preparing color engine');
   try {
     const out = await client.extract(cloneImageData(photo.prepared), params, { timeoutMs: extractTimeoutFor(s.settings.maxSide) });
     if (seq !== jobSeq) return;                                           // a newer photo/update won
-    setResult({ colors: out.colors, compactness: out.compactness, requestedK: params.k, draftId: crypto.randomUUID(), saveStatus: 'idle', storageEstimate: null });
+    locate.setAnalysis(out.labelMap instanceof ArrayBuffer && Array.isArray(out.regions)
+      ? { colors: out.colors, width: out.width, height: out.height, labelMap: new Uint8Array(out.labelMap), regions: out.regions } : null);
+    setResult({ locatable: !!locate.getAnalysis(), colors: out.colors, compactness: out.compactness, requestedK: params.k, draftId: crypto.randomUUID(), saveStatus: 'idle', storageEstimate: null });
     setJob('idle');
     announce(COPY.paletteReady(out.colors.length));
     if (first && !modalOpen()) focusEl($('result-title'));
@@ -297,6 +305,8 @@ async function copy(text, toastText, li) {
 }
 const resultHandlers = {
   onCopyHex: (c, i, li) => copy(c.hex, COPY.copied(c.hex), li),
+  onLocate: (c, i) => locate.toggle(i),
+  reload: () => location.reload(),
   onCopyRgb: (c) => copy(formatRgb(c.rgb), COPY.copied(formatRgb(c.rgb))),
 };
 
@@ -483,7 +493,7 @@ function afterReset() {
 function scheduleRender() {
   if (scheduleRender.q) return;
   scheduleRender.q = true;
-  queueMicrotask(() => { scheduleRender.q = false; renderResult(store.get(), resultUi); });
+  queueMicrotask(() => { scheduleRender.q = false; renderResult(store.get(), resultUi); renderLocate(store.get(), locate.getAnalysis()); });
 }
 const resultUi = {
   ...resultHandlers,
@@ -499,6 +509,7 @@ function wireStore() {
   store.watch((s) => s.view, () => applyView(store.get()));
   store.watch((s) => s.result, () => { applyView(store.get()); scheduleRender(); });
   store.watch((s) => s.job, scheduleRender);
+  store.watch((s) => s.locate, () => renderLocate(store.get(), locate.getAnalysis()));
   store.watch((s) => s.db, scheduleRender);
   store.watch((s) => s.camera, (c) => renderCamera(c));
   store.watch((s) => s.library, (lib) => {
@@ -618,6 +629,7 @@ export function init() {
   panels.initSettings(); panels.initRename(); panels.initRepair(); panels.initReset();
   panels.setResetDoneHandler(afterReset);
   registerRoute(route);
+  initLocateView(); locate.initLocate();
   wireStore();
   wireEvents();
   onDbEvent(onDb);

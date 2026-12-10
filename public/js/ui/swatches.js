@@ -16,8 +16,8 @@ export function renderStrip(colors, { large = false, cls = '' } = {}) {
   return strip;
 }
 
-/** handlers: { onCopyHex(color, i, li), onCopyRgb(color, i) }. Re-renders the whole list. */
-export function renderPalette(list, colors, handlers) {
+/** handlers: { onCopyHex(color, i, li), onCopyRgb(color, i), onLocate(color, i) }. locate:true adds "Show in photo" to each swatch. Re-renders the whole list. */
+export function renderPalette(list, colors, handlers, { locate = false } = {}) {
   clear(list);
   list.setAttribute('role', 'list');
   list.setAttribute('aria-label', COPY.paletteLabel(colors.length));
@@ -34,6 +34,10 @@ export function renderPalette(list, colors, handlers) {
       el('span', { class: 'swatch__bar', 'aria-hidden': 'true' }));
     const copyRgb = el('button', { class: 'btn btn--plain btn--sm swatch__copy-rgb', type: 'button', 'aria-label': `Copy RGB for color ${i + 1}`, text: 'Copy RGB', onclick: () => handlers.onCopyRgb(c, i) });
     li.append(chip, meta, copyRgb);
+    if (locate) {
+      li.append(el('button', { class: 'btn btn--plain btn--sm swatch__where', type: 'button', 'data-role': 'locate', 'aria-pressed': 'false', 'aria-disabled': 'false',
+        'aria-label': COPY.locateButtonLabel(i + 1), text: COPY.locateButton, onclick: (e) => { if (e.currentTarget.getAttribute('aria-disabled') !== 'true') handlers.onLocate(c, i); } }));
+    }
     list.append(li);
   });
 }

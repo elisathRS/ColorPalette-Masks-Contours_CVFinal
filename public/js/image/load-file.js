@@ -8,14 +8,17 @@ export function validateFile(file) {
   return null;
 }
 
+// Same orientation rule as the displayed <img> (CSS image-orientation: from-image), so the overlay cannot land sideways.
+export const ORIENT = Object.freeze({ imageOrientation: 'from-image' });
+
 /** Decode to an ImageBitmap (EXIF orientation applied by default). The caller closes it. Wrap in withTimeout. */
 export function decodeFile(file) {
-  return createImageBitmap(file);
+  return createImageBitmap(file, ORIENT);
 }
 
 /** Dimensions of the decoded (EXIF-oriented) image. Decoding is off the main thread; the bitmap is closed at once. */
 export async function probeSize(file) {
-  const bmp = await createImageBitmap(file);
+  const bmp = await createImageBitmap(file, ORIENT);
   const size = { width: bmp.width, height: bmp.height };
   bmp.close();
   return size;

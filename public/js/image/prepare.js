@@ -11,9 +11,9 @@ export function fitSize(w, h, maxSide) {
  */
 export async function resizeTo(src, size) {
   try {
-    return await createImageBitmap(src, { resizeWidth: size.width, resizeHeight: size.height, resizeQuality: 'high' });
+    return await createImageBitmap(src, { imageOrientation: 'from-image', resizeWidth: size.width, resizeHeight: size.height, resizeQuality: 'high' });
   } catch {
-    return createImageBitmap(src);
+    return createImageBitmap(src, { imageOrientation: 'from-image' });
   }
 }
 

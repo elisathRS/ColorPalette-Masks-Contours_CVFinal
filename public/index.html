@@ -80,9 +80,15 @@
         </div>
       </div>
       <figure id="result-figure" class="photo-preview">
-        <img id="result-photo" class="photo-preview__img" alt="Your photo" hidden>
+        <div id="result-stage" class="photo-preview__stage" data-mask="off" hidden>
+          <img id="result-photo" class="photo-preview__img" alt="Your photo" hidden>
+          <canvas id="locate-overlay" class="region-layer" aria-hidden="true" hidden></canvas>
+          <svg id="locate-outline" class="region-layer region-layer--outline" aria-hidden="true" focusable="false" preserveAspectRatio="none" hidden></svg>
+          <div id="locate-badges" class="region-layer region-badges" aria-hidden="true" hidden></div>
+        </div>
         <div id="result-placeholder" class="photo-preview--placeholder" hidden></div>
       </figure>
+      <div id="locate-status" class="locate-status" data-state="idle" hidden></div>
       <div id="result-status"></div>
       <ul id="palette-list" class="palette" role="list" aria-label="Palette"></ul>
       <p id="palette-note" class="view__subtitle" hidden></p>

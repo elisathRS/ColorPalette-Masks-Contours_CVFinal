@@ -19,6 +19,8 @@ export const TIMEOUTS = Object.freeze({
   undoMs: 6000,           // delete is undoable for this long
   toastMs: 3000, toastCopyMs: 2000, toastLongMs: 6000, toastErrorMs: 5000,
   copiedLabelMs: 1500,    // "Copied" on a swatch
+  locateMs: 10000,        // "Show in photo" preparing -> locate-timeout (ux-spec 10.3)
+  locatePreparingAnnounceMs: 250, // announce "Finding the parts..." only if the result is not there yet
 });
 
 export const LIMITS = Object.freeze({
@@ -38,3 +40,15 @@ export const DEFAULT_SETTINGS = Object.freeze({ k: 6, colorSpace: 'lab', maxSide
 /** Extraction limit grows with the photo size setting (200 px is the baseline). */
 export const extractTimeoutFor = (maxSide) => Math.round(TIMEOUTS.extractMs * Math.max(1, maxSide / 200));
 export const clampK = (k) => Math.max(LIMITS.kMin, Math.min(LIMITS.kMax, Math.round(Number(k)) || DEFAULT_SETTINGS.k));
+
+// "Where this color appears" (docs/ux-spec.md section 10, docs/color-rules.md). Values are proposals from those docs unless noted.
+export const LOCATE = Object.freeze({
+  regionMinShare: 0.005,        // sent as params.regionMinShare (same as the protocol default)
+  maxOutlined: 9,               // outlines, badges and the screen-reader list stop here (ux-spec 10.3 many-capped)
+  scatteredMinShare: 0.01,      // "Plus small scattered spots" when (swatch share - covered share) >= 1 point (10.5)
+  scrimAlpha: 0.55,             // fallback only: the dim really comes from the --region-dim token (55%, 72% under contrast more)
+  scrimAlphaContrast: 0.72,
+  badgeSizePx: 24,              // Sable --region-badge-size (28 under contrast more); used only to keep badges apart
+  hint: false,                  // C6 "Different shade? Try more colors." Off until Vera has checked it on real photos
+  hintMinScatteredOfColor: 0.3, // UNVERIFIED: show the hint when the scattered part is at least this fraction of the swatch share
+});

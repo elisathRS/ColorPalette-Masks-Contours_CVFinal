@@ -30,6 +30,7 @@ export const store = createStore({
   start: { message: null },                        // { id, text, kind }
   camera: { status: 'idle', message: null },       // idle | asking | ready | camera-* error ids
   job: { phase: 'idle', error: null },             // idle | decoding | waiting-engine | extracting | error(decode-failed|extract-timeout|extract-error|engine-failed)
+  locate: { index: null, state: 'idle', model: null }, // "Show in photo": idle | preparing | one | many | many-capped | small | timeout | error
   result: null,                                    // see controller.freshResult()
   library: { status: 'loading', items: [], total: 0, favoritesOnly: false, busy: null, message: null },
 });
