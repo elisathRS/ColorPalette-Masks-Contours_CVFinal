@@ -258,9 +258,9 @@ simplified outer contour is exactly 4 vertices, each within ±2 px of one of the
 pairs (`8 ≤ points.length ≤ 400`). The UI must not draw an empty polygon, but it still counts such a region and highlights its area
 (from `labelMap` for that color, or from `bbox`).
 The worker validates this contract (length, alignment, index range, caps, sort order, finite numbers, integer `bbox` and `points`
-inside the label map, `area` not larger than its `bbox`, `points: []` only with a full-frame `bbox`, and one color's region shares
-adding up to at most its `share`). It does not reject an outline with fewer than 4 pairs, so a degenerate outline of a tiny region
-never fails the job. A violation is a pipeline bug and
+inside the label map, `area` not larger than its `bbox`, `points` either `[]` with a full-frame `bbox` or `8 ≤ points.length ≤ 400`,
+and one color's region shares adding up to at most its `share`). The pipeline replaces an outline that simplifies to fewer than
+4 vertices with its `bbox` rectangle, so tiny regions still meet the 4-pair minimum. A violation is a pipeline bug and
 returns `error{code:'KMEANS_FAILED', message:'regions contract: …'}`, and the worker stays up. `CvClient` checks the shape
 (`labelMap.byteLength === width*height`, `regions.length === colors.length`) and passes the fields through untouched.
 

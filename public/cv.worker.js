@@ -146,12 +146,11 @@ function wireRegions(out, nColors, inW, inH, colors) {
         throw contractError(where + '.bbox must be integer [x,y,w,h] inside the ' + lw + '×' + lh + ' label map');
       }
       if (r.area > b[2] * b[3]) throw contractError(where + '.area ' + r.area + ' exceeds its bbox');
-      // 00 §5.3: [] only with a full-frame bbox; otherwise up to MAX_POINTS (x,y) pairs. The documented minimum of 4 pairs is
-      // NOT enforced here on purpose: a degenerate outline of a tiny region must not fail the whole extraction.
+      // 00 §5.3: [] only with a full-frame bbox; otherwise 4..MAX_POINTS (x,y) pairs (8 <= points.length <= 400).
       var full = b[0] === 0 && b[1] === 0 && b[2] === lw && b[3] === lh;
       if (!pts || typeof pts.length !== 'number' || pts.length % 2 !== 0 || pts.length > 2 * R.MAX_POINTS
-        || (pts.length === 0 && !full)) {
-        throw contractError(where + '.points must be [] (full-frame bbox only) or at most ' + R.MAX_POINTS + ' (x,y) pairs');
+        || (pts.length === 0 ? !full : pts.length < 8)) {
+        throw contractError(where + '.points must be [] (full-frame bbox only) or 4..' + R.MAX_POINTS + ' (x,y) pairs');
       }
       var p = new Array(pts.length);
       for (var k = 0; k < pts.length; k++) {
