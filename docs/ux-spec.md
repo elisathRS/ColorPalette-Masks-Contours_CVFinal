@@ -502,6 +502,8 @@ hosting, accessibility and credits. Plain words first; each technical name is ex
 page). Same toolbar as the app. Loom pastes the copy below exactly as written (curly quotes and apostrophes included). If this section and the plan draft
 differ, this section wins.
 
+> **Update 2026-12-10:** section 11 adds the quilter lede and intro, `h2#techniques` and `h2#how-well`. Where this section and section 11 differ, section 11 wins (11.5 lists the changes).
+
 ### 7.1 Page order (top to bottom)
 
 | # | Element | Markup | Id |
@@ -1052,3 +1054,308 @@ photo where a color forms exactly 1 block of about 20%. **F3** a photo where a c
 - Tapping a point on the photo to find its color (a different feature: pick from photo).
 - Selecting more than one color at once, or dragging, resizing or editing a region.
 - Showing the overlay in library tiles or on the thumbnail.
+
+## 11. Named user and evaluation (quilter; techniques; test results)
+
+Added 2026-12-10 (Wren). Task card from Atlas; decision D5 (owner-approved default): the named user is a **quilter or fabric crafter**. Readers: Loom builds
+the pages, Sable styles, Alex supplies the test set and numbers (`docs/evaluation.md`, not written yet when this was drafted), Vera tests, Atlas freezes
+`results.json` with Vera. Sources: sections 5, 6, 7, 10 of this file · `knowledge/ux-designer-apple-hig/docs/01` to `05`.
+Where this section and section 7 differ about the How it works page, **this section wins** (section 7 carries a pointer). No UI string in sections 3 to 10 changes.
+
+### 11.1 The problem statement and who it is for
+
+**The person, in their words** (design brief, not shown as copy): "I have a photo of a quilt I love. Which fabrics do I buy, and about how much of each?"
+
+**One-sentence problem statement (S1).** Used word for word in 3 places:
+> Helps a quilter pick the fabric colors, and how much of each, from a phone photo.
+
+(Atlas's wording used a dash; the project voice uses commas and colons. Same meaning.)
+
+**Who it's for (W), 3 sentences.** Used word for word on the How it works page and, lightly adapted, in the README:
+> It is for quilters and other fabric crafters who have a photo of a quilt, a fabric, a room or a landscape and want to know which fabric colors to buy, how much of each, and where each one sits. The app lists the photo’s main colors with the share of the photo each one covers, and Show in photo outlines where a color sits and counts its patches. The share is a guide to proportions, not yardage: the app does not measure fabric.
+
+**Where it goes**
+
+| Place | Element | Text |
+|---|---|---|
+| `index.html` start view | `p.view__subtitle` under `h1#start-title` (replaces "Choose a photo and see its main colors as HEX and RGB.") | Pick the fabric colors in a photo and see how much of the photo each one covers. |
+| `index.html` `<meta name="description">` | content | Pick the fabric colors in a photo and see how much of it each covers. Everything runs in your browser; photos never leave your device. |
+| `index.html` `h1#start-title` and the drop zone | unchanged | Keep "Find the colors in a photo" and "Choose a photo to extract its colors". One primary action stays "Choose photo". The quilter sentence is a subtitle only, so the first screen stays short. |
+| `how-it-works.html` `p.page__lede` (replaces "Follow one photo from the first tap to a saved palette.") | S1 | Helps a quilter pick the fabric colors, and how much of each, from a phone photo. |
+| `how-it-works.html` `p.page__intro` (replaces the old lead paragraph) | W + 2 sentences | W, then: Your photo is never sent anywhere: there is no upload and no account. Below, three techniques find and measure the colors, a test shows how well they work, and four parts run it all. |
+| `README.md` "Who it's for." paragraph (replaces "Designers, artists, students and anyone…") | adapted W | **Who it's for.** Quilters and other fabric crafters who have a photo of a quilt, a fabric, a room or a landscape and want to know which fabric colors to buy, how much of each, and where each one sits. The app shows the share of the photo each color covers and where it sits and how many patches it forms. It does not calculate yardage. You need only a recent web browser (tested in Chromium, the engine behind Chrome and Edge; other browsers are unverified): there is no account to make and nothing to install. |
+
+**Word choices (decided here)**
+- **Share** means "the part of the photo this color covers" (unchanged on the swatch, section 10 C1). On the pages it is explained as "how much of each", with the limit "a guide to proportions, not yardage". Never write "you need X yards", "buy N meters" or any quantity of fabric. No such calculation exists.
+- **Patch** is the quilter's word for what the app calls an **area** (section 10, C4). In the app, the status line, ids and strings keep **area** (frozen, tested). On the How it works page and README, write "patches" and define it once, at the first use in 11.2: "Each patch is one area of the photo closest to a color; the app calls them areas." This is the one place both words appear. If Atlas wants "patches" in the app too, that is a change to section 10.5 and to test L24, decided by Atlas, not done here.
+- **Do not overclaim:** the count is "patches the app found in the photo", not "pieces in the quilt". Photos have angle, shadow, glare and printed fabric, so the count can be off (11.4 shows how). Say so once, in 11.4.
+- No "we", no blame, American spelling, sentence case (section 5).
+
+### 11.2 New section "The three techniques" (`h2#techniques`)
+
+Page position: after the journey diagram, **before** `#opencv`. Reason: this and 11.3 are what the reader came for; the engineering sections follow. Existing sections, ids and copy are unchanged apart from 11.5.
+
+Markup: `h2#techniques`, one `p` intro, then three `h3` each followed by 3 `p` (what it is, how the app uses it, "For you"). Function names in `<code>` (they are explained in the sentence that follows, so nothing is a bare technical word). No script, no image required. The "For you" paragraph starts with `<strong>For you:</strong>`.
+
+**`h2#techniques`: The three techniques**
+- `p`: The app finds colors and patches with three techniques from computer vision, the field of getting computers to understand images. Each builds on the one before.
+
+**`h3#technique-kmeans`: Color segmentation: sorting the photo into color piles**
+- `p`: Every tiny dot of the photo, called a pixel, joins the pile of dots with the most similar color. The method is called k-means, and “k” is the number of piles. Each pile gives one palette color: the average of its dots. [Link: “See the four steps” to `#kmeans`.]
+- `p`: The app writes each color as a HEX code and RGB numbers and measures how much of the photo its pile covers.
+- `p`: **For you:** this is your shopping list: the main colors of the photo, biggest first, with the share each one covers. A color with a large share is one to buy more of.
+
+**`h3#technique-masks`: Masks and morphology: finding the patches of one color**
+- `p`: A mask is a black-and-white copy of the photo: white where the dots belong to one chosen color, black everywhere else. Real fabric has speckles from texture and stitching, so the mask has stray white dots and tiny holes. Morphology cleans that up. Opening is one such step: it shrinks every white shape a little, which removes the specks, then grows what is left back to its size.
+- `p`: Connected components then looks at the clean mask and groups white dots that touch into one patch each. Each patch is one area of the photo closest to a color; the app calls them areas. The app counts them and measures each one.
+- `p`: **For you:** this tells you how many patches a color forms and how big each is, with fabric texture ignored. Three small patches and one large patch call for different amounts of fabric.
+
+**`h3#technique-contours`: Contours: tracing the edge of each patch**
+- `p`: A contour is the line around the edge of a patch. `findContours` follows that edge in the mask. `arcLength` measures how long the line is. `approxPolyDP` then simplifies the line to a few straight sides, so a wobbly edge becomes a clean outline.
+- `p`: The app draws these outlines on your photo when you choose Show in photo, and numbers each patch.
+- `p`: **For you:** you see where each color sits, so you can check that the patches match the quilt you have in mind before you buy.
+
+**Facts to confirm before Loom pastes this (Iris, via Atlas):** (a) opening is the morphology step used, with the kernel size not stated on the page; (b) `arcLength` feeds the simplification tolerance of `approxPolyDP` (the usual use) and is not used for anything else shown to the user; (c) outlines come from `findContours` on the opened mask. If any differs, Iris corrects the sentence, Wren edits the copy. The page must describe what the code does, nothing more.
+
+**Glossary exception:** section 5 and section 10 keep "mask", "contour", "pixel", "k-means" out of **app** copy. How it works is the page that explains these words on purpose, as it already does for k-means and Lab. They appear only here, never in the app UI.
+
+### 11.3 New section "How well it works" (`h2#how-well`)
+
+Page position: right after `#techniques`. Static HTML (recommendation in 11.3.7).
+
+#### 11.3.1 Order inside the section
+
+| # | Element | Markup | Id |
+|---|---|---|---|
+| 1 | Heading and intro | `h2`, `p` | `#how-well` |
+| 2 | What was measured | `h3`, `dl` with 2 pairs | `#measures` |
+| 3 | The score: 3 numbers | `h3`, `dl.score` with 3 pairs | `#score` |
+| 4 | Per-image results | `h3`, `table` with `caption` | `#results` (on the `table`: `#results-table`) |
+| 5 | Honest limit | `p.note` | `#limits` |
+| 6 | Where it gets it wrong | `h3`, `p`, 2 `article` cards (each with an `h4`) | `#wrong`, `#wrong-1`, `#wrong-2` |
+| 7 | Source of the numbers | `p` with a link to `/eval/results.json` | `#source` |
+
+Heading levels: `h2` then `h3`, with `h4` only inside the two cards. No level is skipped.
+
+#### 11.3.2 Exact copy: intro and measures
+
+**`h2#how-well`: How well it works**
+- `p` (intro): To check the app, it was run on {imageCount} test images. A program drew each one, so the right answer is known: which colors it holds and how many patches each color forms. The images look like what a quilter might photograph: patchwork, printed fabric, soft light and shadow. They are not real photographs, so a real photo can score lower.
+
+**`h3#measures`: What was measured** (`dl`)
+- `dt`: Palette accuracy
+- `dd`: The share of the true colors that the app found. A true color counts as found when the palette holds a color within {deltaELimit} ΔE of it. ΔE (say “delta E”) 2000 is a standard score for how different two colors look to people: the lower it is, the closer they look.
+- `dt`: Patch count error
+- `dd`: For each color, how far the app’s patch count is from the true count, averaged over all colors (mean absolute error, in patches). “Exact” is the share of colors where the count is exactly right.
+
+**`h3#score`: The score** (`dl.score`: three pairs, big number in `dd`, label in `dt`; the order is `dt` then `dd`)
+
+| `dt` (label) | `dd` (value) | `dd` second line (`small`) |
+|---|---|---|
+| Palette accuracy | {paletteAccuracy}% | {foundColors} of {trueColors} true colors found |
+| Patch count error | {countMae} patches on average | across {countedColors} colors |
+| Exact patch counts | {countExactPct}% | {countExactN} of {countedColors} colors counted exactly |
+
+Number formats: whole percent for accuracy and exact share; one decimal for count error ("0.4 patches"; "1 patch" only when the value is exactly 1.0); ΔE limit to one decimal. Never show a bare number: each carries its unit or its "x of y" line, so no value is color-only or unit-less.
+
+#### 11.3.3 Per-image table (`#results-table`)
+
+`<caption>`: Results for each of the {imageCount} test images. Caption is visible (not visually hidden) above the table, and the table is also named by it.
+
+| Column (`th scope="col"`) | Cell content |
+|---|---|
+| Image | `th scope="row"`: thumbnail (`img`, 96 × 72 CSS px, `width`/`height` attributes, `loading="lazy"`) next to the name, e.g. "Patchwork 3". The thumbnail's `alt` is the image's `alt` field (11.3.8); the name is plain text next to it |
+| True colors | the number of true colors, e.g. "6" |
+| Colors found | "5 of 6" |
+| Patch count error | "0.5 patches" (the image's mean absolute error) |
+| Result | a text label, never color alone (below) |
+
+**Result labels** (text; a status icon is optional and `aria-hidden`; the word carries the meaning)
+
+| Case (`status` in JSON) | Label |
+|---|---|
+| `ok` | All colors found, counts right |
+| `counts-off` | All colors found, patch counts off |
+| `missed` | Missed {n} color (singular) / Missed {n} colors |
+| `missed-and-counts-off` | Missed {n} color(s), counts off |
+
+For the two images shown in 11.3.5, the Result cell ends with the link **See why** (to `#wrong-1` or `#wrong-2`), so a reader who finds a bad row can reach the explanation, and the cards link back (below).
+
+Row order: by image number, as in the JSON. No sorting script. 
+Reflow (WCAG 1.4.10): at viewport < 40em, each row becomes a stacked block with a visible label before each value (CSS `display:block` with `data-label`; Sable's call), so there is no horizontal scroll at 320 px. If Sable keeps a real table at that width, the table is wrapped in `div[role="region"][tabindex="0"][aria-labelledby="results-caption-id"]` that scrolls inside itself (allowed exception for data tables); the page itself never scrolls sideways.
+Targets: thumbnails and cells are not interactive; "See why" links are inline links (exempt, section 7.3). Dark mode: the table is a solid surface, no glass (6.5).
+
+**`p.note#limits` (honest limit):** These images were drawn by a program under tidy lighting. Real photos add glare, folds, angle and printed fabric, so expect the app to find fewer colors and to miscount patches more often. The score shows how well the method works, not a promise for every photo.
+
+#### 11.3.4 Why a compact table and not a chart
+
+24 or more items, three numbers each, and the reader's question is "is any image bad?": a table answers that and works with a screen reader. The three summary numbers are text, so no chart is needed. If Sable wants a visual, a single thin bar per row for "Colors found" is allowed only if the text "5 of 6" stays beside it.
+
+#### 11.3.5 "Where it gets it wrong" (`h3#wrong`)
+
+- `h3#wrong`: Where it gets it wrong
+- `p`: These two images fared worst. For each one: the right answer, what the app said, and why in plain words.
+
+**Choosing the two:** one with the largest palette error (a missed color), one with the largest patch count error (counts), so a reader sees both kinds. If one image is worst on both, Alex picks the second-worst image of the other kind. Alex writes `why` after studying the real output; **no text below is final** until the numbers exist.
+
+**Card anatomy** (`article.fail-card`, `aria-labelledby` = its `h4` id)
+
+1. `h4`: a short title naming the situation, e.g. "Two shades of green became one". Sentence case, no "we".
+2. `figure`: the test image (max 320 px wide, `width`/`height` set, `alt` = the image's `alt`), with a `figcaption`: "Test image {id}: {name}". Optional second `figure` with the app's outlines drawn on it (`overlayFile` field; `alt`: "The same image with the app’s outlines drawn on it"). Optional; omit if missing.
+3. `dl`, three pairs:
+   - `dt` **The right answer** · `dd`: for a palette miss, the true colors as solid swatches with HEX text and share; for a count miss, "{color name}: {truePatches} patches".
+   - `dt` **What the app said** · `dd`: the app's colors the same way, or "{color name}: {appAreas} patches".
+   - `dt` **Why** · `dd`: 1 to 3 plain sentences (see the drafts below).
+4. A link: **Back to the results table** (to `#results-table`).
+
+Swatches in cards are solid and true-color with HEX text, with accessible names like the real swatch (6.4: "#E76F51, coral, 31 percent"), using the existing swatch class. Never tinted, no glass.
+
+**Draft `why` text (to be replaced or confirmed by real data; each must be true for the two chosen images)**
+- *Palette miss, likely case:* “Two greens in the image are very close. The app asks for {k} colors, and when the photo has more shades than that, it sorts the two nearest shades into one pile and reports their average. The fix in the app: choose more colors in Settings.” (Only keep the fix sentence if a re-run with more colors really fixes it. Alex checks.)
+- *Count miss, likely case:* “Two squares of the same color touch along an edge. The app groups touching dots of one color into one patch, so it counted one patch where there are two.” Alternative cause: “A shadow cuts one patch in two. The shadowed part is closest to a darker color, so the patch splits and the count goes up by one.” Or: “A very small patch was smaller than the cleanup step keeps, so it was removed as a speck.”
+- Rule: the `why` names the cause in everyday words and links it to a technique when true (“the cleanup step” = opening; “touching dots are grouped” = connected components). Do not blame the person or the photo ("bad photo").
+
+**If real results show no failure** (all images perfect): do not invent one. The two cards show the two lowest-scoring images and say “Still right, but the closest call”. This is unlikely; flag to Atlas if it happens (a perfect score on a generated set suggests the set is too easy).
+
+#### 11.3.6 Source of the numbers (`p#source`)
+
+`p`: The numbers come from running the app’s own method on each test image, with the default settings: {k} colors, {space} matching, {photoSize} pixel photos. Raw results: <a href="/eval/results.json">results.json</a>. How the images were made: <a href="…">docs/evaluation.md</a> on GitHub. (The GitHub link follows the existing "Source code" link in the footer; the repo URL is `https://github.com/elisathRS/ColorPalette-Masks-Contours_CVFinal`, rel="noopener". Loom chooses the exact path.)
+
+The `results.json` link has an accessible name that says it is a file: “results.json (raw data file)”. It is an ordinary link; opening it needs no state.
+
+#### 11.3.7 Static HTML or loading the JSON? (recommendation: static)
+
+**Recommended: static HTML.** The numbers, the table and both cards are written into `how-it-works.html`, generated once from `results.json` by a small script (run by Alex or Vera by hand, not part of any deploy build: there is still no build step) and committed. Reasons:
+- No waiting state exists, so there is no spinner, timeout or error copy to design, and the page works offline and with no script (matches 7.3).
+- Screen readers and search get the real table at once; the page keeps "no `<script>` in `main`".
+- The rubric reader sees the score without waiting.
+Cost: the page and the JSON can drift. Vera's test (11.6) recomputes the numbers from `results.json` and fails if they differ.
+
+**If Atlas chooses to load the JSON** (`fetch('/eval/results.json')` in a module script), then:
+- The section shows its heading, the intro and the table `caption` at once. The score and table areas hold one status line: `Loading test results…` with the shared spinner, `role="status"`.
+- Timeout **8 s** (single source: `config.js` `TIMEOUTS.evalResults`). On timeout or any non-200 or parse error the line becomes: **The test results didn’t load. Check your connection and reload the page.** with a **Reload** button (`btn--secondary`) and the link to `/eval/results.json`. Status announced politely; focus not moved.
+- The page body above and below still reads and works. No `<script>` is allowed in `main` today (7.4), so this option needs that rule relaxed for this one script: Atlas decides.
+
+#### 11.3.8 `results.json` fields the page needs (proposal for Atlas and Vera to freeze)
+
+All numbers are raw and unrounded; the page rounds (formats in 11.3.2). All text fields are plain English with no "we".
+
+```json
+{
+  "schema": 1,
+  "generatedAt": "2026-12-10T12:00:00Z",
+  "settings": { "k": 6, "space": "lab", "photoSize": 200, "attempts": 3 },
+  "deltaELimit": 10.0,
+  "summary": {
+    "imageCount": 24,
+    "trueColors": 140,        "foundColors": 128,   "paletteAccuracyPct": 91.4,
+    "countedColors": 128,     "countMae": 0.4,      "countExactN": 96,   "countExactPct": 75.0
+  },
+  "images": [
+    {
+      "id": "p03",
+      "name": "Patchwork 3",
+      "file": "/eval/images/p03.png",
+      "thumb": "/eval/images/p03-thumb.png",
+      "width": 400, "height": 300,
+      "alt": "Nine squares in red, blue, green and yellow with soft shadow across one corner",
+      "trueColors": [ { "hex": "#C0392B", "share": 0.22, "patches": 3 } ],
+      "appColors":  [ { "hex": "#BF3A2D", "share": 0.21, "areas": 3 } ],
+      "found": 5, "total": 6,
+      "countMae": 0.5, "countExactN": 4, "countedColors": 6,
+      "status": "ok | counts-off | missed | missed-and-counts-off",
+      "missedColors": 1
+    }
+  ],
+  "failures": [
+    {
+      "imageId": "p03",
+      "kind": "palette | count",
+      "title": "Two shades of green became one",
+      "rightAnswer": "…",
+      "appSaid": "…",
+      "why": "…",
+      "overlayFile": "/eval/images/p03-app.png"
+    }
+  ]
+}
+```
+
+Field notes for Atlas and Vera:
+- **Invariants the page and tests rely on:** `images.length == summary.imageCount` and is **at least 24**; `summary.trueColors == sum(images[].total)`; `foundColors == sum(found)`; `paletteAccuracyPct == 100 * foundColors / trueColors`; `countedColors == sum(countedColors)`; `countExactN == sum(countExactN)`; `countExactPct == 100 * countExactN / countedColors`; `countMae` is the mean of the absolute count errors over all counted colors (not the mean of per-image means unless every image has the same number of colors; say which in `docs/evaluation.md`). `failures.length == 2`, `failures[].imageId` exists in `images`, and the two are of different `kind` where the data allows.
+- `share` is the fraction (0 to 1) of the image, as in the color object (`docs/00-architecture.md`); the page shows whole percent.
+- `deltaELimit` is the ΔE2000 limit used to count a color as found (Alex sets it; the page quotes it).
+- `trueColors[].patches` and `appColors[].areas` are the true and found patch counts; for `appColors` they come from the same pipeline as Show in photo (up to 12 areas per color, section 10.5), so the score reflects what the user sees.
+- Image files are same-origin, small (full image at most 400 px wide, thumb 96 × 72 or 192 × 144), PNG or WebP, with explicit `width`/`height`. No third-party origin (CSP).
+- `alt` is written per image, 125 characters or fewer, naming the content, not "test image".
+- `status`, `missedColors` and each label are precomputed so the page logic is a copy, not a calculation.
+
+#### 11.3.9 Placeholder map
+
+| Placeholder | JSON path |
+|---|---|
+| {imageCount} | `summary.imageCount` |
+| {deltaELimit} | `deltaELimit` (one decimal) |
+| {paletteAccuracy} | `summary.paletteAccuracyPct` (whole %) |
+| {foundColors} | `summary.foundColors` |
+| {trueColors} | `summary.trueColors` |
+| {countMae} | `summary.countMae` (one decimal) |
+| {countedColors} | `summary.countedColors` |
+| {countExactPct} | `summary.countExactPct` (whole %) |
+| {countExactN} | `summary.countExactN` |
+| {k}, {space}, {photoSize} | `settings.k`, `settings.space` (shown as “Natural” for `lab`, “Simple” for `rgb`), `settings.photoSize` |
+| {id}, {name} | `images[].id`, `images[].name` |
+| {truePatches}, {appAreas} | the failure's color entries |
+| {n} | `images[].missedColors` |
+
+### 11.4 Accessibility for the new content (WCAG 2.2 AA)
+
+- **Headings:** `h1`, then `h2#techniques`, `h2#how-well`, then the existing 7 `h2`. Under `#techniques`: 3 `h3`. Under `#how-well`: `h3#measures`, `h3#score`, `h3#results`, `h3#wrong` (4 `h3`) with 2 `h4` in the cards. No level skipped. One heading per card, so a screen reader user can jump card to card.
+- **Table:** real `table` with visible `caption`, `th scope="col"` for 5 headers, `th scope="row"` for each image name. No merged cells. No sorting widget. Result is text.
+- **Images:** every thumbnail, card image and overlay has an `alt` that describes content (not "image"). A decorative status icon has `alt=""`/`aria-hidden`. Images carry `width` and `height`.
+- **Color is never the only cue:** the score and results are numbers and words; swatches in cards carry HEX text and an accessible name (6.4).
+- **Numbers read well:** write "91%" not "91 %"; units are words ("0.4 patches"). `dl.score` is a real description list so each number is announced with its label.
+- **Keyboard:** the only new tab stops are the "See why" links, the "Back to the results table" links and the `results.json` link (plus the scroll region if Sable uses it). Tab order follows reading order. Visible focus ring (3:1). In-sentence links are exempt from 44 px (7.3); links inside table cells and the card back link are ≥ 24 px tall at least (WCAG 2.5.8) and Sable should aim for 44.
+- **Reflow:** 320 px no sideways page scroll; 200% text at 1280 px nothing cut off (as 7.3). The score `dl` is 3 columns at viewport ≥ 40em, 1 column below.
+- **Motion and transparency:** none; solid surfaces; nothing animates.
+- **States:** static page, so no loading or timeout state. A broken thumbnail still leaves the name and numbers in the row (alt shown). Offline: works (same files).
+- **Reading level:** short sentences, ΔE and “mean absolute error” explained where they first appear; "we" never used.
+
+### 11.5 Changes to section 7 (How it works)
+
+1. `p.page__lede` and `p.page__intro`: as in 11.1.
+2. New `h2#techniques` and `h2#how-well` after the journey diagram, before `#opencv`. The `h2` order becomes: `techniques`, `how-well`, `opencv`, `wasm`, `indexeddb`, `recover`, `where`, `a11y`, `credits` (9). `h3` ids add `technique-kmeans`, `technique-masks`, `technique-contours`, `measures`, `score`, `results`, `wrong` (13 in all, with the existing 6).
+3. The journey diagram and its four tiles are unchanged. Its intro sentence ("The four parts below do the work") is replaced by the last sentence in 11.1.
+4. Page text must still contain the facts in 7.2 ("200 pixels", "about 11 MB", "30 seconds", "about 20 seconds", "Reset app data").
+5. The rule "No `<script>` in `main`" stays if static is chosen (11.3.7).
+6. Glossary: add **patch** (page and README only; the app says area) and the techniques' words (mask, morphology, opening, connected components, contour, `findContours`, `arcLength`, `approxPolyDP`) as allowed **on How it works only**.
+7. Closing cards: unchanged.
+
+### 11.6 Acceptance criteria and test hooks for Vera
+
+| # | Check | Expected |
+|---|---|---|
+| Q1 | Problem statement | `index.html` subtitle, How it works lede and `README.md` all contain the quilter text in 11.1. How it works lede equals S1 exactly. README no longer contains "Designers, artists" |
+| Q2 | No overclaim | Page text and README contain "not yardage" (page) / "does not calculate yardage" (README). No "yards", "meters" or "how much fabric to buy" as a quantity anywhere |
+| Q3 | Headings | `h2` ids in order: `techniques`, `how-well`, `opencv`, `wasm`, `indexeddb`, `recover`, `where`, `a11y`, `credits`. `#techniques` has 3 `h3` (`technique-kmeans`, `technique-masks`, `technique-contours`). `#how-well` has `h3` ids `measures`, `score`, `results`, `wrong`. No skipped level |
+| Q4 | Techniques text | Page contains `findContours`, `arcLength`, `approxPolyDP`, "opening", "connected components", "k-means". Each of the 3 technique blocks has a paragraph starting "For you:" |
+| Q5 | Numbers match the file | Every number in `#score`, the table and the intro equals the value recomputed from `public/eval/results.json` (formats in 11.3.2). No `{` or `}` and no "NaN", "undefined" or "null" in the page text |
+| Q6 | Test set size | `images.length >= 24` and the table has `images.length` body rows, each `th[scope=row]` name unique |
+| Q7 | Table a11y | `table#results-table` has a visible `caption`, 5 `th[scope=col]`, one `th[scope=row]` per row; every `img` has a non-empty `alt` (≤ 125 characters) and `width` and `height`. Result cell text is one of the 4 labels |
+| Q8 | Failure cards | Exactly 2 `article` in `#wrong`, each with `h4`, an image with `alt`, `dl` with the three `dt`s ("The right answer", "What the app said", "Why"), and a link back to `#results-table`. Each card's `imageId` exists, its row in the table has a "See why" link to the card, and the two cards have different `kind` where the data allows |
+| Q9 | Images local | All image `src` values are same-origin and return 200; no third-party origin (CSP unchanged) |
+| Q10 | Reflow | 320 px: no horizontal page scroll with the table; 1280 px at 200% text: nothing cut off |
+| Q11 | Contrast and modes | Text 4.5:1, borders 3:1 in light and dark, forced colors; swatches in cards are solid true-color (sampled pixel equals the HEX) |
+| Q12 | Copy lint | No "we" or "our" as words; no banned blame words (5); technical words appear only in `#techniques` and the existing How it works sections, never in the app UI. "patch" appears on the pages and README, "area" in the app |
+| Q13 | No wait, no script | If static: no `<script>` in `main`, no `fetch` of the JSON, page text complete with JS off. If fetch is chosen: the 8 s timeout and error copy in 11.3.7 exist and are tested by blocking the file |
+| Q14 | Console | 0 errors on `/how-it-works.html` |
+
+### 11.7 Risks named in this section
+
+- **R5, numbers drift.** Static HTML and `results.json` can disagree after a re-run. Q5 catches it; the script that writes the HTML should be committed with the JSON.
+- **R6, a generated set flatters the app.** Drawn images are easier than photos. The honest limit (11.3.3) says so. If Atlas can add 3 to 5 real, license-clean photos with hand-counted answers as a clearly separate "Real photos" row group, the claim gets stronger; not required here.
+- **R7, patch is not area.** Two words for one thing across the pages and the app. Defined once at first use (11.2). Decision for Atlas: keep (recommended, no change to frozen UI copy and tests) or rename in the app.
+- **R8, the technique copy can drift from the code** (11.2, "Facts to confirm"). Iris confirms before Loom pastes.
+- **R9, the `why` texts are drafts.** They are examples of the form, not findings. Alex supplies the cause from real output.
+- **R10, the "worst two" can be one image.** Rule in 11.3.5 picks the second-worst of the other kind.
+- **R11, a ΔE limit that is too loose makes accuracy look good.** Alex sets `deltaELimit` and justifies it in `docs/evaluation.md`; the page quotes it so the claim is checkable.
