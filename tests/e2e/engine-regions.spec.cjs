@@ -1,45 +1,13 @@
 // Engine-level specs for protocol v2 "Where this color appears" (docs/00-architecture.md §5.2-5.4). Owner: Forge.
 // Real CvClient + real cv.worker.js + real OpenCV.js 4.13.0. No app UI.
-// Iris implements the data side in worker/extract-palette.js in parallel. To keep these protocol tests independent of it,
-// STUB_IF_MISSING adds a labelMap/regions (nearest-color per pixel, one bbox region per color) ONLY when the real pipeline
-// returned none. The test 'real pipeline' runs without any stub and skips (with a reason) until the data side lands.
+// Runs against the real pipeline (worker/extract-palette.js, Iris). Tests that need a deliberately broken pipeline wrap it with
+// E.routeExtract (stub bodies below); none of them fake a missing labelMap, so a regression in the data side fails here.
 const { test, expect } = require('@playwright/test');
 const E = require('./helpers/engine.cjs');
 
 const PARAMS = { k: 4, colorSpace: 'lab', attempts: 3, alphaThreshold: 128 };
 const V1_RESULT_KEYS = ['colors', 'compactness', 'id', 'ms', 'sampled', 'type', 'v'];
 const V1_PARAM_KEYS = ['alphaThreshold', 'attempts', 'colorSpace', 'k'];
-
-// Body of the wrapped self.extractPalette(rgba, w, h, p, stage); `real` = Iris's function. Records what it returned.
-const STUB_IF_MISSING = `
-  var out = real.apply(this, arguments);
-  if (!p || p.regions !== true) return out;
-  if (!out.labelMap) {
-    var n = w * h, lm = new Uint8Array(n), C = out.colors, cnt = C.map(function () { return 0; });
-    var bb = C.map(function () { return [w, h, -1, -1]; }), thr = p.alphaThreshold == null ? 128 : p.alphaThreshold;
-    for (var i = 0; i < n; i++) {
-      if (rgba[i * 4 + 3] < thr) { lm[i] = 255; continue; }
-      var best = 0, bd = Infinity;
-      for (var c = 0; c < C.length; c++) {
-        var dr = rgba[i * 4] - C[c].rgb[0], dg = rgba[i * 4 + 1] - C[c].rgb[1], db = rgba[i * 4 + 2] - C[c].rgb[2];
-        var d = dr * dr + dg * dg + db * db; if (d < bd) { bd = d; best = c; }
-      }
-      lm[i] = best; cnt[best]++;
-      var x = i % w, y = (i / w) | 0, b = bb[best];
-      if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y;
-    }
-    var regions = C.map(function (_, c) {
-      if (!cnt[c]) return [];
-      var b = bb[c];
-      return [{ area: cnt[c], share: cnt[c] / out.sampled, bbox: [b[0], b[1], b[2] - b[0] + 1, b[3] - b[1] + 1],
-                points: [b[0], b[1], b[2], b[1], b[2], b[3], b[0], b[3]] }];
-    });
-    out = Object.assign({}, out, { labelWidth: w, labelHeight: h, labelMap: lm, regions: regions });
-    self.__stubbed = true;
-  }
-  self.__lastLabelMap = out.labelMap;
-  return out;
-`;
 
 /** Capture every raw message between page and worker (both directions) in window.__wire. Call BEFORE page.goto. */
 async function spyWire(context) {
@@ -64,7 +32,7 @@ async function spyWire(context) {
   });
 }
 
-async function setup(page, context, { stub = STUB_IF_MISSING, fixture = 'four-colors' } = {}) {
+async function setup(page, context, { stub = null, fixture = 'four-colors' } = {}) {
   if (stub) await E.routeExtract(context, stub);
   await spyWire(context);
   const { bytes, meta } = E.loadFixture(fixture);
@@ -118,11 +86,10 @@ test.describe('engine: protocol v2 regions', () => {
   test.setTimeout(120_000);
 
   test('regions:true returns labelMap (w*h bytes, transferred) and regions aligned with colors', async ({ page, context }) => {
-    const { meta, logs } = await setup(page, context);
+    // pass-through wrapper: only remembers the labelMap the real pipeline returned, so the test can check it was detached after transfer
+    const { meta, logs } = await setup(page, context, { stub: 'var out = real.apply(this, arguments); if (out.labelMap) self.__lastLabelMap = out.labelMap; return out;' });
     const res = await extractRegions(page, { ...PARAMS, regions: true });
     expect(res.ok, `${res.code} ${res.message} | console: ${logs.join(' | ')}`).toBe(true);
-    const stubbed = await workerHandle(page).evaluate(() => !!self.__stubbed);
-    test.info().annotations.push({ type: 'data side', description: stubbed ? 'STUBBED (Iris pipeline returned no labelMap)' : 'real pipeline' });
 
     expect(res.keys).toEqual(['colors', 'compactness', 'height', 'labelMap', 'ms', 'regions', 'roundTripMs', 'sampled', 'width']);
     expect([res.width, res.height]).toEqual([meta.width, meta.height]);
@@ -167,7 +134,7 @@ test.describe('engine: protocol v2 regions', () => {
 
   test('a labelMap that is a view on the Wasm heap is copied, never transferred (heap survives, next job works)', async ({ page, context }) => {
     // The pipeline "forgets" to copy: it returns mat.data (a view on cv.HEAPU8.buffer). One Mat is kept on purpose.
-    await setup(page, context, { stub: `
+    const { meta } = await setup(page, context, { stub: `
       var out = real.apply(this, arguments); if (!p.regions) return out;
       var m = self.__heapMat || (self.__heapMat = new cv.Mat(h, w, cv.CV_8U)); var view = m.data; view.fill(0);
       self.__lastLabelMap = view;
@@ -175,11 +142,11 @@ test.describe('engine: protocol v2 regions', () => {
     ` });
     const res = await extractRegions(page, { ...PARAMS, regions: true });
     expect(res.ok, res.message).toBe(true);
-    expect(res.labelMap.byteLength).toBe(200 * 200);
-    expect(res.labelMap.counts).toEqual({ 0: 40000 });
+    expect(res.labelMap.byteLength).toBe(meta.width * meta.height);
+    expect(res.labelMap.counts).toEqual({ 0: meta.width * meta.height });
     const w = await workerHandle(page).evaluate(() => ({ heap: cv.HEAP8.buffer.byteLength, matLen: self.__heapMat.data.length }));
     expect(w.heap, 'Wasm heap must not be detached').toBeGreaterThan(0);
-    expect(w.matLen).toBe(200 * 200);
+    expect(w.matLen).toBe(meta.width * meta.height);
     const again = await extractRegions(page, PARAMS);
     expect(again.ok, again.message).toBe(true);
     expect(await page.evaluate(() => window.__cv.restarts)).toBe(0);
@@ -194,7 +161,7 @@ test.describe('engine: protocol v2 regions', () => {
     // Mutant: pass the heap view through, and let reply() transfer its buffer (= the whole Wasm heap).
     await context.route('**/cv.worker.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript',
       body: src.replace(from, 'var own = u8;') }));
-    await setup(page, context, { stub: `
+    const { meta } = await setup(page, context, { stub: `
       var out = real.apply(this, arguments); if (!p.regions) return out;
       var m = new cv.Mat(h, w, cv.CV_8U); var view = m.data; view.fill(0);
       return Object.assign({}, out, { labelWidth: w, labelHeight: h, labelMap: view, regions: out.colors.map(function () { return []; }) });
@@ -202,7 +169,7 @@ test.describe('engine: protocol v2 regions', () => {
     const res = await extractRegions(page, { ...PARAMS, regions: true });
     console.log(`mutant (heap view transferred): ${JSON.stringify(res.ok ? { ok: true, len: res.labelMap && res.labelMap.byteLength } : res)}`);
     // Either postMessage refuses the non-detachable Wasm buffer (worker error -> crash/respawn) or the payload is not w*h bytes.
-    expect(res.ok && res.labelMap && res.labelMap.byteLength === 200 * 200).toBe(false);
+    expect(res.ok && res.labelMap && res.labelMap.byteLength === meta.width * meta.height).toBe(false);
   });
 
   test('a pipeline result that breaks the regions contract becomes KMEANS_FAILED, the worker stays up', async ({ page, context }) => {
@@ -258,7 +225,6 @@ test.describe('engine: protocol v2 regions', () => {
     await E.loadNoise(page, 400);
     const P = { k: 12, colorSpace: 'lab', attempts: 5, alphaThreshold: 128 };
     const probe = await extractRegions(page, { ...P, regions: true });
-    test.skip(!probe.ok && /pipeline without regions support/.test(probe.message || ''), 'Iris\'s data side not delivered yet');
     expect(probe.ok, `${probe.code} ${probe.message}`).toBe(true);
     const t = { off: [], on: [] };
     for (let i = 0; i < 3; i++) {
@@ -273,8 +239,6 @@ test.describe('engine: protocol v2 regions', () => {
   test('real pipeline (no stub): regions:true on four-colors and both region fixtures; reports ms with/without regions', async ({ page, context }) => {
     await setup(page, context, { stub: null });
     const probe = await extractRegions(page, { ...PARAMS, regions: true });
-    test.skip(!probe.ok && /pipeline without regions support/.test(probe.message || ''),
-      'Iris\'s data side (worker/extract-palette.js) does not return labelMap/regions yet');
     expect(probe.ok, `${probe.code} ${probe.message}`).toBe(true);
     expect(probe.labelMap.byteLength).toBe(probe.width * probe.height);
     checkRegionsShape(probe);
@@ -287,8 +251,7 @@ test.describe('engine: protocol v2 regions', () => {
     const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
     console.log(`four-colors 200x200 k=4: worker ms median off=${med(t.off)} on=${med(t.on)} (off ${t.off} | on ${t.on})`);
     for (const fx of ['discs-on-brown', 'discs-with-yellow']) {
-      // these fixtures (Iris) ship a .truth.json, not the .json E.loadFixture expects: read the PNG directly
-      await E.loadImage(page, Array.from(require('node:fs').readFileSync(require('node:path').join(E.ROOT, 'tests/fixtures', fx + '.png'))));
+      await E.loadImage(page, E.loadFixture(fx).bytes);
       const r = await extractRegions(page, { k: 6, colorSpace: 'lab', attempts: 3, alphaThreshold: 128, regions: true });
       expect(r.ok, `${fx}: ${r.code} ${r.message}`).toBe(true);
       expect(r.labelMap.byteLength).toBe(r.width * r.height);

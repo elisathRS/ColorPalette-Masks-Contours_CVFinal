@@ -43,13 +43,13 @@ test.describe('engine', () => {
   // A leaked 480 KB Mat per run adds up to 144 MB over 300 runs: enough to force a growth step (the old 200 px / 50 run test could not see it).
   // Known limit: a leak below ~400 KB per run stays inside the 128 MB initial heap and is not seen.
   const LEAK_PARAMS = { ...PARAMS, attempts: 1 };
-  async function leakRun(page, context, leakBody) {
+  async function leakRun(page, context, leakBody, params = LEAK_PARAMS) {
     if (leakBody) await E.routeExtract(context, leakBody);
     await E.openBlank(page);
     await E.loadNoise(page, 400);
     await E.createClient(page, { readyTimeoutMs: 60_000, extractTimeoutMs: 20_000 });
     await E.waitReady(page);
-    const g = await E.heapGrowth(page, LEAK_PARAMS, { runs: 300 });
+    const g = await E.heapGrowth(page, params, { runs: 300 });
     console.log(`${leakBody ? 'CONTROL (leaks 480 KB/run)' : 'real engine'}: heapBytes before=${g.before} after=${g.after} delta=${g.delta}`);
     expect(typeof g.before).toBe('number');
     return g;
@@ -61,6 +61,44 @@ test.describe('engine', () => {
     expect(g.delta, 'heap grew over 300 runs: likely a cv.Mat leak in extract-palette.js').toBe(0);
   });
 
+  test('300 regions:true extractions of 400x400 noise: worker heap does not grow (labelMap/regions path leaks nothing)', async ({ page, context }) => {
+    test.setTimeout(300_000);
+    const g = await leakRun(page, context, null, { ...LEAK_PARAMS, regions: true });
+    expect(g.delta, 'heap grew over 300 regions:true runs: likely a Mat/MatVector leak in the regions step').toBe(0);
+  });
+
+  // ---- small-allocation probe: heapBytes cannot see a leak below ~400 KB/run (Iris's finding) -----------------------------------
+  // heapFrontier = address of a 1 MB _malloc (dlmalloc top chunk), byte-granular. Detection limit measured: a sustained leak of ~7.5 KB/run
+  // (50x50x3 Mat, 200 runs -> +170 KB) is seen; 30x30x3 is not (it fills holes below the frontier). Leaks smaller than that are covered by
+  // Iris's unit tests (tests/unit/extract-*.node.test.cjs: 16-byte probe + MatVector.get() spy). Uses discs-on-brown (many connected
+  // components -> the most contours/MatVectors in the regions step).
+  async function frontierRun(page, context, params, { leakBody } = {}) {
+    if (leakBody) await E.routeExtract(context, leakBody);
+    const { bytes } = E.loadFixture('discs-on-brown');
+    await E.openBlank(page);
+    await E.loadImage(page, bytes);
+    await E.createClient(page, { readyTimeoutMs: 60_000, extractTimeoutMs: 20_000 });
+    await E.waitReady(page);
+    const g = await E.frontierGrowth(page, params, { runs: 200 });
+    console.log(`${leakBody ? 'CONTROL (leaks 7.5 KB/run)' : 'real engine'} heap frontier (regions=${!!params.regions}): before=${g.before} after=${g.after} delta=${g.delta} bytes`);
+    return g;
+  }
+
+  for (const regions of [false, true]) {
+    test(`small-leak probe: 200 extractions do not move the heap frontier by a single byte (regions:${regions})`, async ({ page, context }) => {
+      test.setTimeout(240_000);
+      const g = await frontierRun(page, context, { ...PARAMS, regions });
+      expect(g.delta, 'heap frontier moved up: a leaked cv.Mat/MatVector per run (the 128 MB heapBytes would not show it)').toBe(0);
+    });
+  }
+
+  test('negative control: a leaked 50x50 Mat (7.5 KB) per run is invisible to heapBytes but IS caught by the frontier probe', async ({ page, context }) => {
+    test.setTimeout(240_000);
+    const g = await frontierRun(page, context, { ...PARAMS, regions: true }, { leakBody: 'new cv.Mat(50, 50, cv.CV_8UC3); return real.apply(this, arguments);' });
+    expect(g.delta, 'the probe is blind: a deliberate 7.5 KB/run leak did not move the frontier').toBeGreaterThan(0);
+    expect((await E.info(page)).heapBytes, 'control must stay under one heap growth step, otherwise it proves nothing new').toBe(134217728);
+  });
+
   test('negative control: a leaked 480 KB Mat per run IS detected by the same measurement', async ({ page, context }) => {
     test.setTimeout(300_000);
     const g = await leakRun(page, context, 'new cv.Mat(400, 400, cv.CV_8UC3); return real.apply(this, arguments);');
@@ -68,7 +106,8 @@ test.describe('engine', () => {
   });
 
   // ---- watchdog: hang the worker for real (routed while(true){}), no 1 ms trick -------------------------------------------
-  const RAW_EXTRACT = { v: 1, id: 'raw-hang', type: 'extract', width: 2, height: 2, buffer: null, params: { k: 2, colorSpace: 'rgb', attempts: 1, alphaThreshold: 128 } };
+  // v comes from PROTOCOL.VERSION (imported in the page), so a wire-version bump cannot silently turn this into a PROTOCOL-error test.
+  const RAW_EXTRACT = { id: 'raw-hang', type: 'extract', width: 2, height: 2, buffer: null, params: { k: 2, colorSpace: 'rgb', attempts: 1, alphaThreshold: 128 } };
 
   async function watchdogExtract(page, context, { mutant } = {}) {
     await E.spyTerminate(context);
@@ -112,7 +151,11 @@ test.describe('engine', () => {
     await E.createClient(page, { readyTimeoutMs: 60_000, extractTimeoutMs: 60_000, pingTimeoutMs: 2_000 });
     await E.waitReady(page);
     // hang the worker behind the client's back (no in-flight request, so only the ping watchdog can notice)
-    await page.evaluate((raw) => { raw.buffer = new ArrayBuffer(16); window.__cv._worker.postMessage(raw, [raw.buffer]); }, RAW_EXTRACT);
+    await page.evaluate(async (raw) => {
+      const { PROTOCOL } = await import('/js/compute/protocol.js');
+      const msg = { ...raw, v: PROTOCOL.VERSION, buffer: new ArrayBuffer(16) };
+      window.__cv._worker.postMessage(msg, [msg.buffer]);
+    }, RAW_EXTRACT);
     const t0 = Date.now();
     const r = await page.evaluate(() => window.__cv.ping().then(() => ({ ok: true }), (e) => ({ ok: false, code: e.code })));
     const ms = Date.now() - t0;

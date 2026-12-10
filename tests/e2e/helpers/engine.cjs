@@ -152,4 +152,25 @@ async function heapGrowth(page, params, { runs = 200, warmup = 5 } = {}) {
   return { before, after, delta: after - before };
 }
 
-module.exports = { loadNoise, routeExtract, routeClientMutant, spyTerminate, heapGrowth, ROOT, BLANK_PAGE, loadFixture, openBlank, loadImage, createClient, waitReady, extract, tryExtract, info, restart, expectedColors, matchColors };
+/** Heap "frontier": address returned by a 1 MB _malloc (served from dlmalloc's top chunk, then freed again). Every block that is still
+ *  allocated and sits at the top pushes it up, in bytes, while heapBytes (HEAP8.length) only moves in 128 -> 256 -> 512 MB steps.
+ *  NOTE: cv.getInheritedInstanceCount() is NOT usable: it counts only embind classes with inheritance and reads 0 for cv.Mat (verified).
+ *  Call after waitReady(). */
+async function heapFrontier(page) {
+  const ws = page.workers();
+  const w = ws[ws.length - 1];
+  if (!w) throw new Error('no engine worker found on the page');
+  return w.evaluate(() => { const a = cv._malloc(1 << 20); cv._free(a); return a; });
+}
+
+/** Frontier growth over `runs` extractions after a warm-up. Leaked blocks first fill holes below the frontier, so this sees a sustained
+ *  leak of roughly >= 5-8 KB per run over 200 runs (measured: 50x50x3 Mat leak -> +170 KB; 30x30x3 -> 0), ~50x finer than heapBytes. */
+async function frontierGrowth(page, params, { runs = 200, warmup = 5 } = {}) {
+  for (let i = 0; i < warmup; i++) await extract(page, params);
+  const before = await heapFrontier(page);
+  for (let i = 0; i < runs; i++) await extract(page, params);
+  const after = await heapFrontier(page);
+  return { before, after, delta: after - before };
+}
+
+module.exports = { heapFrontier, frontierGrowth, loadNoise, routeExtract, routeClientMutant, spyTerminate, heapGrowth, ROOT, BLANK_PAGE, loadFixture, openBlank, loadImage, createClient, waitReady, extract, tryExtract, info, restart, expectedColors, matchColors };

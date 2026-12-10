@@ -23,7 +23,9 @@ each expected color to its nearest result. `--trace off` unless debugging one fa
 `new CvClient({ readyTimeoutMs, extractTimeoutMs, pingTimeoutMs })` (named export `CvClient` or default), `ready()` (also resolves again after a
 respawn), `extract(imageData, params)` -> `{colors, compactness, sampled, ms}`, `info()` -> `{build, heapBytes}`, `restart()`.
 A timeout must reject `extract` and respawn the worker. Pages used are `/samples/README.md` (a blank page on the server origin).
-Heap plateau threshold: 32 MiB (one growth step); the test prints before/after `heapBytes`.
+Heap plateau: `engine.spec.cjs` asserts `heapBytes` delta === 0 over 300 runs (regions off and on); the heap only grows by doubling, so this sees leaks >= ~400 KB/run.
+Small leaks: `E.frontierGrowth` reads the address of a 1 MB `_malloc` in the worker (dlmalloc top chunk) before/after 200 runs and expects delta 0. Measured limit: a 7.5 KB/run leak is seen (control test), 2.7 KB/run is not.
+`cv.getInheritedInstanceCount()` is blind to `cv.Mat` (reads 0, verified): do not use it. Leaks below the limit are guarded by Iris's Node unit tests.
 
 ## Wave-3 UI specs (need `index.html`, Loom)
 | Spec | Plan |
