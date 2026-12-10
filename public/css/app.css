@@ -721,16 +721,25 @@ img, video, canvas { max-width: 100%; display: block; }
 /* Status line (.region-chip): normal flow directly under the photo, solid surface, NOT glass. Height is reserved for two lines
    (primary + quiet note) so the layout never jumps when the note appears. Put it in the figure after the stage, or right after the figure.
    If the markup also carries .glass it is harmless: background, blur and shadow are overridden here. */
+/* #locate-status.locate-status: in-flow wrapper under the photo. Holds the .region-chip card and a .locate-actions row (Clear / Try again) beside it,
+   wrapping below at 320 px or 200 % text (rem-based basis, so it follows the text size). Height is reserved for the two-line card, so the
+   swatches below do not move when notes appear or the actions wrap. Hidden with the hidden attribute. */
+.locate-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-height: calc(var(--text-md) * 1.3 + var(--text-sm) * 1.3 + 2 * var(--space-2)); }
+.locate-status > .region-chip { flex: 1 1 min(100%, 16rem); min-width: 0; }
+.locate-actions { flex: 0 1 auto; margin-inline-start: auto; justify-content: flex-end; gap: var(--space-2); }   /* .btn-row + .locate-actions; buttons keep their 44 px */
+.locate-status[data-state="error"] .region-chip { border-inline-start: 6px solid var(--danger); }   /* the text says what failed; the bar only backs it up */
 .region-chip {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-3); row-gap: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; column-gap: var(--space-3); row-gap: 0;
   margin: 0; min-height: calc(var(--text-md) * 1.3 + var(--text-sm) * 1.3 + 2 * var(--space-2)); padding: var(--space-2) var(--space-4);
   background: var(--surface-solid); -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--text-primary);
   border: 0; border-radius: var(--radius-md); box-shadow: 0 0 0 1px var(--hairline);   /* its own card when placed after the figure */
   font-variant-numeric: tabular-nums;
 }
 .photo-preview > .region-chip { border-radius: 0; box-shadow: none; border-top: 1px solid var(--hairline); }   /* inside the figure: a footer row */
-.region-chip__text { grid-column: 2; min-width: 0; overflow-wrap: anywhere; font: var(--weight-semibold) var(--text-md)/1.3 var(--font-ui); }
-.region-chip__note { grid-column: 2; min-width: 0; overflow-wrap: anywhere; font: var(--weight-regular) var(--text-sm)/1.3 var(--font-ui); color: var(--text-secondary); }   /* 7.5:1 light, 6.6:1 dark on --surface-solid */
+.region-chip:has(> .region-chip__dot) { grid-template-columns: auto minmax(0, 1fr); }   /* idle hint and error have no dot: text uses the full width */
+.region-chip:has(> .region-chip__dot) > .region-chip__text, .region-chip:has(> .region-chip__dot) > .region-chip__note { grid-column: 2; }
+.region-chip__text { grid-column: 1; min-width: 0; overflow-wrap: anywhere; font: var(--weight-semibold) var(--text-md)/1.3 var(--font-ui); }
+.region-chip__note { grid-column: 1; min-width: 0; overflow-wrap: anywhere; font: var(--weight-regular) var(--text-sm)/1.3 var(--font-ui); color: var(--text-secondary); }   /* 7.5:1 light, 6.6:1 dark on --surface-solid */
 .region-chip__dot {   /* optional legend dot, exact --c, opaque, hairline edge (like a swatch). Inline style="--c:#E76F51" on the chip */
   grid-column: 1; grid-row: 1 / span 2; width: 16px; height: 16px; border-radius: 50%; background: var(--c, transparent); box-shadow: 0 0 0 1px var(--hairline);
 }
