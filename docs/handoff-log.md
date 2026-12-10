@@ -330,3 +330,8 @@ The format and the reviewer pairings are in the `peer-review-protocol` skill (`.
 | 320 | 2026-12-10 | Iris → Atlas | review | README v2, round 1 | CHANGES REQUESTED | Majors: outlines capped at 9 in the UI (engine keeps 12); area/share/bbox come from `connectedComponentsWithStats`, not from contours. Seven nits. |
 | 321 | 2026-12-10 | Iris → Atlas | review | README v2, round 2 | APPROVE WITH NITS | All round-1 findings fixed. Nit: `arcLength` only sets the `approxPolyDP` tolerance; applied by Harbor without another round. |
 | 322 | 2026-12-10 | Atlas | accept | README v2 + new-repo links | unit 42/0 + e2e 277/0 | ACCEPTED. Pushed to `main` of ColorPalette-Masks-Contours_CVFinal. Open: Wren's round-3 verdict on Loom's UI (row 313); Netlify private-repo knowledge note proposed for Quill. |
+| 323 | 2026-12-10 | Atlas → Harbor | task | `README.md`: "Who it's for" paragraph (audience approved by owner) and "Where it lives" column in the CV techniques table | – | Owner asked that the README say who the app is for and which file each technique lives in. |
+| 324 | 2026-12-10 | Harbor → Atlas | hand-off | `README.md` audience paragraph, "Where it lives" column, main-thread sentence | docs (not run) | Paths and function names grep-verified. |
+| 325 | 2026-12-10 | Iris → Atlas | review | README audience + file column, round 1 | APPROVE WITH NITS | Four nits: regions.js computes, locate-view.js draws; list all extractPalette calls; move importScripts note under the table; browser claim matches Chromium-only testing. |
+| 326 | 2026-12-10 | Harbor → Atlas | hand-off | All four nits applied | docs | – |
+| 327 | 2026-12-10 | Atlas | accept | README audience + file column | docs only | ACCEPTED. Pushed to `claude/beautiful-mendel-xeppfv`. |

@@ -8,6 +8,8 @@ This is version 2 of https://github.com/elisathRS/ColorPaletteExtractor_CVFinal,
 
 Everything runs in the browser. The k-means clustering, the masks and the contours all use OpenCV.js 4.13.0 (OpenCV compiled to WebAssembly) inside a Web Worker. There is no server, no account, no API key and no build step.
 
+**Who it's for.** Designers, artists, students and anyone who wants the main colors of a photo, for example to build a color scheme, to match a color, or to see where a color sits in an image. You need only a recent web browser (tested in Chromium, the engine behind Chrome and Edge; other browsers are unverified): there is no account to make and nothing to install.
+
 ## 1. What it does
 
 1. **Photo or webcam.** Choose a file (or drag one in), or capture one frame from the camera.
@@ -25,11 +27,13 @@ Everything runs in the browser. The k-means clustering, the masks and the contou
 
 The course asks for at least three computer-vision techniques from at least two groups, each doing real work in the app. This app uses three. The lab and group numbers follow the course mapping recorded in `docs/handoff-log.md` row 293.
 
-| Technique | Course lab | Group | What it does in the app | OpenCV.js calls |
-|---|---|---|---|---|
-| k-means color segmentation | Lab 03 | A | Converts the resized photo from RGB to float CIE Lab (the default; Settings "Simple" clusters in RGB instead), then groups its pixels into k clusters. Gives the main colors (HEX, RGB and share) and a label for every sampled pixel (pixels with alpha under 128 get none). The label map is what Show in photo uses. | `cv.matFromImageData`, `cv.resize` (INTER_AREA, only above 400 px), `Mat.convertTo`, `cv.cvtColor` (RGBA2RGB, RGB2Lab), `cv.kmeans` (KMEANS_PP_CENTERS, `cv.TermCriteria_EPS + cv.TermCriteria_MAX_ITER`) |
-| Masks and morphology | Labs 01–02 | A | For each palette color, a binary mask of its pixels, opened with a 3×3 kernel. The opening removes specks and 1–2 px wide lines. Each connected area is then measured: pixel area (the component pixel count), share of the photo and bounding box. Areas are sorted largest first. Areas under 0.5 % of the sampled pixels (never under 9 px) are dropped. The dim overlay is drawn from the label map, so the pixels of that color stay bright and the rest of the photo dims. | `cv.getStructuringElement` (MORPH_RECT 3×3), `cv.morphologyEx` (MORPH_OPEN), `cv.connectedComponentsWithStats` (8-connectivity) |
-| Contours and shape measurement | Lab 05 | B | Traces the outer border of each kept area (RETR_EXTERNAL) and simplifies it to the outline polygon (at most 200 points) drawn on the photo. `arcLength` (the perimeter) sets the simplification tolerance. The contour gives each area's shape. Its area and bounding box come from the components in the row above. | `cv.findContours` (RETR_EXTERNAL, CHAIN_APPROX_SIMPLE), `cv.arcLength`, `cv.approxPolyDP` |
+| Technique | Course lab | Group | What it does in the app | OpenCV.js calls | Where it lives |
+|---|---|---|---|---|---|
+| k-means color segmentation | Lab 03 | A | Converts the resized photo from RGB to float CIE Lab (the default; Settings "Simple" clusters in RGB instead), then groups its pixels into k clusters. Gives the main colors (HEX, RGB and share) and a label for every sampled pixel (pixels with alpha under 128 get none). The label map is what Show in photo uses. | `cv.matFromImageData`, `cv.resize` (INTER_AREA, only above 400 px), `Mat.convertTo`, `cv.cvtColor` (RGBA2RGB, RGB2Lab), `cv.kmeans` (KMEANS_PP_CENTERS, `cv.TermCriteria_EPS + cv.TermCriteria_MAX_ITER`) | `public/worker/extract-palette.js` `extractPalette()` (matFromImageData, resize, convertTo, cvtColor, kmeans). Lab→RGB of the centers: `public/worker/color-convert.js` `lab8ToRgb()` (uses cvtColor Lab2RGB). |
+| Masks and morphology | Labs 01–02 | A | For each palette color, a binary mask of its pixels, opened with a 3×3 kernel. The opening removes specks and 1–2 px wide lines. Each connected area is then measured: pixel area (the component pixel count), share of the photo and bounding box. Areas are sorted largest first. Areas under 0.5 % of the sampled pixels (never under 9 px) are dropped. The dim overlay is drawn from the label map, so the pixels of that color stay bright and the rest of the photo dims. | `cv.getStructuringElement` (MORPH_RECT 3×3), `cv.morphologyEx` (MORPH_OPEN), `cv.connectedComponentsWithStats` (8-connectivity) | `public/worker/extract-palette.js` `computeRegions()` (getStructuringElement, morphologyEx, connectedComponentsWithStats). |
+| Contours and shape measurement | Lab 05 | B | Traces the outer border of each kept area (RETR_EXTERNAL) and simplifies it to the outline polygon (at most 200 points) drawn on the photo. `arcLength` (the perimeter) sets the simplification tolerance. The contour gives each area's shape. Its area and bounding box come from the components in the row above. | `cv.findContours` (RETR_EXTERNAL, CHAIN_APPROX_SIMPLE), `cv.arcLength`, `cv.approxPolyDP` | `public/worker/extract-palette.js` `componentOutline()` (findContours) and `simplifyContour()` (arcLength, approxPolyDP). |
+
+All three techniques run in the Web Worker, which `public/cv.worker.js` loads with `importScripts`. The main thread never calls `cv.*`. `public/js/image/regions.js` turns the worker's label map and outlines into overlay pixels, outline paths and number positions, and `public/js/ui/locate-view.js` draws them.
 
 Limits of Show in photo:
 
