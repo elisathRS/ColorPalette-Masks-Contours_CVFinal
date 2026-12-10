@@ -223,3 +223,37 @@ Round 2: `--region-dim` replaces my unreleased `--region-mask-gray` / `--region-
 
 ### 8.5 Unverified (Vera to measure)
 Photo `<img>` pixels unchanged when the mask is on (screenshot of a selected-color pixel vs the unmasked photo, tolerance 0, with the canvas transparent there); dim canvas aligned with the photo at several widths; status line text contrast in light, dark and contrast-more; dim edge smoothing; two-tone contour visibility on a blue-sky and a night photo.
+
+## 9. How it works: techniques and "How well it works" (additive; CSS section 19 in `app.css`)
+Design for `docs/ux-spec.md` 11.2 and 11.3. Content only: every surface is `--surface-solid` + `--hairline`, never `.glass`, no blur, no tint, no animation, **no inline styles**. No token added or renamed.
+
+### 9.1 Heading rhythm (applies to every `.page`)
+`.page` gap is 20 px. A group start (`h3` after `p/ul/ol/dl/table/figure/article`) gets +16 px (36 px above); `h3` right after `h2` gets 0 extra; the first body element after an `h3` or `h4` is pulled up 8 px (12 px). The `h3` inside `.callout` keeps margin 0. Existing `h3`s on the page shift by these amounts (no markup change).
+
+### 9.2 Classes (Loom uses these names exactly)
+| Part | Markup | Notes |
+|---|---|---|
+| Measures list | `dl.defs` (or a bare `dl` that is a direct child of `main.page`) with plain `dt` + `dd` | `dt` 17 px semibold, `dd` 17 px |
+| Score | `dl.score` > `div.score__item` > `dt` + `dd` | Wrapper `div` is required (valid inside `dl`). 3 cards, `auto-fit` min 11rem: 1 column at 320 px, up to 3 across. `dt` = label (`--text-sm`, `--text-secondary`). `dd` = big number (`--text-2xl` bold, tabular). `dd > small` = second line (`--text-md`, `--text-secondary`, block). Optional `dd > span.score__unit` for a unit after the number ("patches on average", `--text-md` semibold) |
+| Note | `p.note` | Solid card, 4 px start bar in `--text-secondary` (cue only; the text carries the meaning). `--text-md` |
+| Table | `table.results-table` > `caption` (visible) + `thead > tr > th[scope=col]` + `tbody > tr > th[scope=row] + td*4` | One solid surface, caption is its title. Header row `--fill-quiet` with `--text-primary` text |
+| Row header | `th[scope=row] > span.results-table__image` > `img.results-table__thumb` (`width="96" height="72" loading="lazy"` + `alt`) + `span.results-table__name` | Thumbnail is 96 x 72, `filter: none`. Wraps under the image if the cell is narrow |
+| Value cells | `td[data-label="True colors"]`, `td[data-label="Colors found"]`, `td[data-label="Patch count error"]`, `td[data-label="Result"]` | `data-label` must equal the column header text. Shown only below 40em |
+| Result label | `td > span.results-table__result[data-status="ok\|counts-off\|missed\|missed-and-counts-off"]` with the label text | A decorative `::before` icon (check for `ok`, `!` in `--danger` otherwise, `content: ... / ""` so it is not read). The words carry the meaning |
+| See why | `a.results-table__why` after the result span | Only on the two failure rows; inline link under the label |
+| Fail card | `article.fail-card[aria-labelledby]` > `h4` + `div.fail-card__figures` + `dl.fail-card__facts` + `a.fail-card__back` | 16 / 20 px padding, `--radius-md` |
+| Figures | `div.fail-card__figures` > `figure` (+ optional second `figure`, the outlines) > `img` + `figcaption` | Each figure is at most 320 px. Two tracks side by side when the card is >= 2 x 14rem + gap, else stacked. `img` keeps its `width`/`height` attributes; CSS only sets `width: 100%; height: auto` |
+| Facts | `dl.fail-card__facts` > `dt` x 3 + `dd` x 3 | `dt` `--text-sm` semibold `--text-secondary`; `dd` `--text-md` `--text-primary` |
+| Card swatches | `ul.fail-card__swatches` > `li.swatch[data-text="dark\|light"].sw-RRGGBB` > `span.swatch__chip` > `span.swatch__hex` (HEX text), optional `div.swatch__meta` > `span.swatch__share` | Existing `.swatch` styles, 56 px chip, static (`span`, not `button`: no hover, press or pointer). Accessible name: put `aria-label="#E76F51, coral, 31 percent"` on the `li` |
+| Back link | `a.fail-card__back` | 44 px target |
+
+### 9.3 Swatch color without inline styles
+The color is a class, not `style="--c:..."`. A generated sheet `public/css/eval-colors.css`, loaded by `how-it-works.html` after `app.css`, has one rule per color used: `.sw-E76F51 { --c: #E76F51; }` (uppercase, no `#` in the class). The generator (Alex or Vera, by hand, no build step) writes it in the same pass as the HTML and sets `data-text` with the WCAG black/white rule (color-science skill). A swatch with no matching rule would fall back to the `--c: #808080` default, which is a wrong color: Vera's test compares each swatch's computed `background-color` with its HEX text.
+
+### 9.4 Reflow and fallbacks
+- Below `40em` (`max-width: 39.99em`) the table becomes stacked blocks: `thead` is visually hidden, each `tbody tr` is a bordered block, the row header comes first, and each `td` shows `data-label` (`--text-sm` semibold `--text-secondary`) in column 1 and its value in column 2 (2fr / 3fr). No horizontal scroll at 320 px.
+- Light/dark: tokens only. `--text-secondary` on `--surface-solid` is 7.5:1 light and 6.6:1 dark; `--text-primary` on `--fill-quiet` (table header) is about 15:1 light and 9.9:1 dark; `--danger` icon on `--surface-solid` 5.9:1 light, about 6.4:1 dark. By calculation (Unverified, Vera to measure).
+- `prefers-contrast: more`: 2 px `currentColor` outlines on cards, table, note; row dividers and the note bar `currentColor`.
+- `forced-colors`: system-color borders; photos keep their pixels (`forced-color-adjust: none`); swatch chips already keep their color (section 17).
+- `prefers-reduced-motion` / `prefers-reduced-transparency`: nothing here animates or blurs.
+- Unverified: the stacked table keeps its semantics in every browser. `display: block` on table parts can drop the role in some browsers, so Loom should add explicit roles (`table`, `rowgroup`, `row`, `columnheader`, `rowheader`, `cell`) to the table parts, which is harmless in wide mode.

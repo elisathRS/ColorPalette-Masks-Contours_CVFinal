@@ -804,3 +804,121 @@ img, video, canvas { max-width: 100%; display: block; }
   .swatch__where[aria-pressed="true"]::before { color: HighlightText; }
 }
 /* prefers-reduced-motion: the 150 ms dim fade is already off via the global rule in section 17: the dim appears instantly. */
+
+/* ============ 19. How it works: techniques rhythm and "How well it works" (ADDED; nothing above changed) ============
+   Content only: every surface is solid (--surface-solid + hairline). No .glass, no backdrop-filter, no tint, no animation, no inline styles.
+   Photos (thumbnails, card figures) and swatches are never filtered, blurred, overlaid or tinted.
+   Classes: .defs  .score > .score__item > dt + dd (small, .score__unit)  .note  table.results-table (+ __image __thumb __name __result __why)
+            article.fail-card (+ __figures __facts __swatches __back) reusing .swatch / .swatch__chip / .swatch__hex / .swatch__meta / .swatch__share
+   Swatch colors in static HTML: no style="--c:..." (no inline styles). A generated sheet public/css/eval-colors.css holds one rule per color, .sw-RRGGBB { --c: #RRGGBB }. */
+
+/* Heading rhythm (#techniques: h2, intro p, then three h3 + 3 p). A heading sits closer to its own body than to the block before it.
+   Gap in .page is 20 px: a group start gets 20 + 16 = 36 px above, its first line of body 20 - 8 = 12 px below. A callout's h3 keeps margin 0 (higher specificity above). */
+.page h2 + h3 { margin-top: 0; }
+.page :is(p, ul, ol, dl, table, figure, article) + h3 { margin-top: var(--space-4); }
+.page h3 + :is(p, dl, table, article) { margin-top: calc(-1 * var(--space-2)); }
+.page h4 { font-size: var(--text-md); line-height: 1.3; font-weight: var(--weight-semibold); color: var(--text-primary); margin: 0; }
+.page h4 + :is(p, dl, figure, div) { margin-top: calc(-1 * var(--space-2)); }
+
+/* "What was measured": a plain dl (no wrappers) */
+.defs, .page > dl:not(.score) { display: grid; gap: var(--space-1); margin: 0; }
+.defs dt, .page > dl:not(.score) dt { font-size: var(--text-lg); font-weight: var(--weight-semibold); color: var(--text-primary); }
+.defs dd, .page > dl:not(.score) dd { margin: 0 0 var(--space-3); padding: 0; font-size: var(--text-lg); line-height: 1.45; min-width: 0; overflow-wrap: anywhere; }
+
+/* Score: dl.score > div.score__item > dt (label) + dd (number, then <small> line). Three cards, 1 column at 320 px, up to 3 across. */
+.score { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); margin: 0; padding: 0; }
+.score__item {
+  display: grid; align-content: start; gap: var(--space-1); min-width: 0; margin: 0; padding: var(--space-4);
+  border-radius: var(--radius-md); background: var(--surface-solid); box-shadow: 0 0 0 1px var(--hairline);
+}
+.score dt { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-semibold); line-height: 1.3; color: var(--text-secondary); }   /* 7.5:1 light, 6.6:1 dark on --surface-solid */
+.score dd {
+  margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: var(--text-2xl); line-height: 1.15; font-weight: var(--weight-bold);
+  letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--text-primary);
+}
+.score__unit { font-size: var(--text-md); font-weight: var(--weight-semibold); letter-spacing: 0; }   /* unit after the big number, e.g. "patches on average" */
+.score dd small { display: block; margin-top: var(--space-1); font-size: var(--text-md); line-height: 1.35; font-weight: var(--weight-regular); letter-spacing: 0; color: var(--text-secondary); }
+
+/* p.note: honest limit. Solid card with a 4 px bar on the start edge; the text carries the meaning, the bar is only a cue. */
+.page .note {
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-solid); color: var(--text-primary);
+  box-shadow: 0 0 0 1px var(--hairline); border-inline-start: 4px solid var(--text-secondary);
+  font-size: var(--text-md); line-height: 1.5; min-width: 0; overflow-wrap: anywhere;
+}
+
+/* Results table. Wide (>= 40em): a real table on one solid surface; the caption is its visible title. */
+.results-table {
+  width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; border-radius: var(--radius-md);
+  background: var(--surface-solid); color: var(--text-primary); box-shadow: 0 0 0 1px var(--hairline);
+  font-size: var(--text-md); line-height: 1.35; font-variant-numeric: tabular-nums;
+}
+.results-table caption { caption-side: top; padding: var(--space-3) var(--space-4); text-align: start; font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--text-primary); }
+.results-table thead th {
+  padding: var(--space-2) var(--space-4); text-align: start; vertical-align: bottom; font-size: var(--text-sm); font-weight: var(--weight-semibold);
+  background: var(--fill-quiet); color: var(--text-primary);   /* primary, not secondary: secondary on --fill-quiet is 4.2:1 in dark */
+}
+.results-table tbody th, .results-table tbody td { padding: var(--space-3) var(--space-4); text-align: start; vertical-align: middle; border-top: 1px solid var(--hairline); min-width: 0; overflow-wrap: anywhere; }
+.results-table tbody th { font-weight: var(--weight-semibold); }
+.results-table__image { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.results-table__thumb { flex: none; width: 96px; height: 72px; border-radius: var(--radius-sm); box-shadow: 0 0 0 1px var(--hairline); filter: none; }   /* 96 x 72, untouched pixels */
+.results-table__name { min-width: 0; }
+.results-table__result { display: inline-flex; align-items: baseline; gap: var(--space-2); }
+.results-table__result::before { content: "!" / ""; flex: none; width: 1.25em; font-weight: var(--weight-bold); text-align: center; color: var(--danger); }   /* decorative; the words carry the meaning */
+.results-table__result[data-status="ok"]::before { content: "\2713" / ""; color: var(--text-secondary); }
+@supports not (content: "x" / "") {
+  .results-table__result::before { content: "!"; }
+  .results-table__result[data-status="ok"]::before { content: "\2713"; }
+}
+.results-table__why { display: inline-block; margin-top: var(--space-1); }   /* "See why": inline link, shown under the label */
+
+/* Narrow (< 40em, WCAG 1.4.10): every row is a stacked block, each value has its visible label from data-label. No horizontal scroll at 320 px. */
+@media (max-width: 39.99em) {
+  .results-table, .results-table tbody, .results-table tr, .results-table th, .results-table td, .results-table caption { display: block; }
+  .results-table thead {   /* column headers are replaced by data-label; keep them for assistive tech */
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .results-table tbody tr { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--hairline); display: grid; gap: var(--space-2); }
+  .results-table tbody th, .results-table tbody td { padding: 0; border-top: 0; }
+  .results-table tbody td { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-2); align-items: baseline; }
+  .results-table tbody td::before { content: attr(data-label); font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--text-secondary); }
+}
+
+/* Failure cards: article.fail-card > h4, div.fail-card__figures > figure (+ optional overlay figure), dl.fail-card__facts, a.fail-card__back */
+.fail-card {
+  display: grid; gap: var(--space-4); min-width: 0; padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md); background: var(--surface-solid); box-shadow: 0 0 0 1px var(--hairline);
+}
+/* Figures: one track up to 320 px; two tracks side by side when the card is wide enough (2 x 14rem + gap), otherwise stacked. */
+.fail-card__figures { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 320px)); justify-content: start; align-items: start; }
+.fail-card figure { margin: 0; min-width: 0; max-width: 320px; }
+.fail-card figure img { width: 100%; height: auto; border-radius: var(--radius-sm); box-shadow: 0 0 0 1px var(--hairline); filter: none; opacity: 1; mix-blend-mode: normal; }
+.fail-card figcaption { padding-top: var(--space-1); font-size: var(--text-sm); line-height: 1.35; color: var(--text-secondary); }
+.fail-card__facts { display: grid; gap: var(--space-1); margin: 0; min-width: 0; }
+.fail-card__facts dt { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--text-secondary); }
+.fail-card__facts dd { margin: 0 0 var(--space-3); padding: 0; min-width: 0; overflow-wrap: anywhere; font-size: var(--text-md); line-height: 1.45; color: var(--text-primary); }
+.fail-card__facts dd:last-child { margin-bottom: 0; }
+.fail-card__back { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; font-size: var(--text-md); }
+
+/* Swatches inside a card: the existing .swatch, static (a <span> chip, no hover or press). Solid true color, HEX as text. Color comes from .sw-RRGGBB. */
+.fail-card__swatches { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(min(100%, 7rem), 1fr)); list-style: none; margin: 0; padding: 0; }
+.fail-card .swatch { grid-template-rows: 56px auto; }
+.fail-card .swatch__chip { cursor: default; }
+.fail-card .swatch__chip:hover, .fail-card .swatch__chip:active { box-shadow: none; }
+.fail-card .swatch__meta { padding: var(--space-1) var(--space-3) var(--space-2); }
+
+@media (prefers-contrast: more) {
+  .score__item, .note, .results-table, .fail-card { box-shadow: 0 0 0 2px currentColor; }
+  .page .note { border-inline-start-width: 6px; border-inline-start-color: currentColor; }
+  .results-table tbody th, .results-table tbody td, .results-table tbody tr { border-top-color: currentColor; }
+  .results-table__thumb, .fail-card figure img { box-shadow: 0 0 0 2px currentColor; }
+  .results-table__result::before { color: currentColor; }
+}
+@media (forced-colors: active) {
+  .score__item, .note, .results-table, .fail-card { border: 1px solid CanvasText; box-shadow: none; }
+  .page .note { border-inline-start: 4px solid CanvasText; }
+  .results-table thead th { background: Canvas; border-bottom: 1px solid CanvasText; }
+  .results-table tbody th, .results-table tbody td, .results-table tbody tr { border-top-color: CanvasText; }
+  .results-table__thumb, .fail-card figure img { forced-color-adjust: none; box-shadow: none; outline: 1px solid CanvasText; }   /* photos are content */
+  .results-table__result::before { color: CanvasText; }
+  .fail-card .swatch { border: 1px solid CanvasText; }
+}
