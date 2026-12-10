@@ -839,6 +839,10 @@ img, video, canvas { max-width: 100%; display: block; }
 .score__unit { font-size: var(--text-md); font-weight: var(--weight-semibold); letter-spacing: 0; }   /* unit after the big number, e.g. "patches on average" */
 .score dd small { display: block; margin-top: var(--space-1); font-size: var(--text-md); line-height: 1.35; font-weight: var(--weight-regular); letter-spacing: 0; color: var(--text-secondary); }
 
+/* p.jump: "Jump to: A · B · C" link row. Plain text, wraps; each link is an inline-flex box >= 44 px tall (24 px minimum), separators are text in the markup. */
+.page .jump { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); font-size: var(--text-md); line-height: 1.35; color: var(--text-secondary); }
+.page .jump a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: var(--space-1); }
+
 /* p.note: honest limit. Solid card with a 4 px bar on the start edge; the text carries the meaning, the bar is only a cue. */
 .page .note {
   padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-solid); color: var(--text-primary);
@@ -877,9 +881,12 @@ img, video, canvas { max-width: 100%; display: block; }
   .results-table thead {   /* column headers are replaced by data-label; keep them for assistive tech */
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
-  .results-table tbody tr { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--hairline); display: grid; gap: var(--space-2); }
+  /* Compact row: name on top, the three numbers in a 2-column grid (label above value), Result full width. Four lines instead of six. */
+  .results-table tbody tr { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--hairline); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-4); }
   .results-table tbody th, .results-table tbody td { padding: 0; border-top: 0; }
-  .results-table tbody td { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-2); align-items: baseline; }
+  .results-table tbody th { grid-column: 1 / -1; }
+  .results-table tbody td { display: grid; gap: 0; align-content: start; }
+  .results-table tbody td:last-child { grid-column: 1 / -1; }
   .results-table tbody td::before { content: attr(data-label); font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--text-secondary); }
 }
 
@@ -900,7 +907,9 @@ img, video, canvas { max-width: 100%; display: block; }
 .fail-card__back { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; font-size: var(--text-md); }
 
 /* Swatches inside a card: the existing .swatch, static (a <span> chip, no hover or press). Solid true color, HEX as text. Color comes from .sw-RRGGBB. */
-.fail-card__swatches { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(min(100%, 7rem), 1fr)); list-style: none; margin: 0; padding: 0; }
+/* `.page ul` (0,1,1) sets padding-inline-start 24 px and would win over a single class, which indented the list: .page prefix makes this (0,2,0). */
+.page .fail-card__swatches { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr)); list-style: none; margin: 0; padding: 0; padding-inline-start: 0; }
+.fail-card .swatch__share, .fail-card .swatch__share > * { white-space: nowrap; }
 .fail-card .swatch { grid-template-rows: 56px auto; }
 .fail-card .swatch__chip { cursor: default; }
 .fail-card .swatch__chip:hover, .fail-card .swatch__chip:active { box-shadow: none; }

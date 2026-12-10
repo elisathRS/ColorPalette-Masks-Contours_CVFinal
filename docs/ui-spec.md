@@ -247,6 +247,8 @@ Design for `docs/ux-spec.md` 11.2 and 11.3. Content only: every surface is `--su
 | Card swatches | `ul.fail-card__swatches` > `li.swatch[data-text="dark\|light"].sw-RRGGBB` > `span.swatch__chip` > `span.swatch__hex` (HEX text), optional `div.swatch__meta` > `span.swatch__share` | Existing `.swatch` styles, 56 px chip, static (`span`, not `button`: no hover, press or pointer). Accessible name: put `aria-label="#E76F51, coral, 31 percent"` on the `li` |
 | Back link | `a.fail-card__back` | 44 px target |
 
+Round 2: `p.jump` = a "Jump to: A · B · C" row of links (separators are plain text in the markup). Flex, wraps, `--text-md`; each link is 44 px tall. Card swatch list is flush left (`.page .fail-card__swatches`, because `.page ul` padding would otherwise win), tiles min 8rem, share text `nowrap`. Stacked table rows (< 40em) are now: name full width, then True colors / Colors found / Patch count error in a 2-column grid (label above value), Result full width (the last `td`). No markup change.
+
 ### 9.3 Swatch color without inline styles
 The color is a class, not `style="--c:..."`. A generated sheet `public/css/eval-colors.css`, loaded by `how-it-works.html` after `app.css`, has one rule per color used: `.sw-E76F51 { --c: #E76F51; }` (uppercase, no `#` in the class). The generator (Alex or Vera, by hand, no build step) writes it in the same pass as the HTML and sets `data-text` with the WCAG black/white rule (color-science skill). A swatch with no matching rule would fall back to the `--c: #808080` default, which is a wrong color: Vera's test compares each swatch's computed `background-color` with its HEX text.
 
