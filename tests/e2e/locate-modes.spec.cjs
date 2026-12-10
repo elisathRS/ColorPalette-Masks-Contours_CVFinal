@@ -60,12 +60,9 @@ for (const scheme of ['light', 'dark']) {
   });
 }
 
-// BUG (owner: Sable, css/app.css `.swatch__where:hover` + color var(--accent)): the unpressed "Show in photo" button on hover is accent blue on --fill-quiet:
-// 4.37:1 in light (#0a66d6 on #e7e7e8) and 3.91:1 in dark (#4c9dff on #3c3d40), below 4.5:1 for 13 px text. test.fail keeps the test honest: it turns red
-// (and must then lose its test.fail) when the hover color is fixed.
+// Regression test for a fixed bug: the hovered unpressed button was accent blue on --fill-quiet (4.37:1 light, 3.91:1 dark). Sable's round-4 wash passes.
 for (const scheme of ['light', 'dark']) {
   test(`L20/L23: hovered "Show in photo" button keeps 4.5:1 (${scheme})`, async ({ page }) => {
-    test.fail(true, 'Known bug: hover background #e7e7e8 / #3c3d40 under accent text gives 4.37:1 / 3.91:1 (Sable, css/app.css .swatch__where:hover)');
     await page.emulateMedia({ colorScheme: scheme });
     await L.openFixture(page, 'f1-three-blocks');
     await page.locator('#palette-list li.swatch').nth(1).locator('button[data-role="locate"]').hover();
@@ -297,17 +294,15 @@ test.describe('layout: alignment, no horizontal scroll, no jump', () => {
         if (state === 'idle') expect(await page.locator('#locate-status').evaluate((e) => e.getBoundingClientRect().height), 'status line reserves at least 44 px in idle').toBeGreaterThanOrEqual(44);
       });
     });
-    // KNOWN BUGS (owner: Sable CSS for the reserved height; Loom if an element is added in flow). Measured on the tree after Sable's reserved-row fix,
-    // fixture locate-f1-scattered, swatch y against idle (1280 px is fixed and runs without test.fail):
-    //   320 px:             `preparing` +8.6 px, `error` +2.6 px
-    //   1280 px, 200% text: `error` +5.2 px
-    //   320 px, 200% text:  `many` (with the scattered line) +72.4, `preparing` +49.8, `timeout` +4.8, `error` +82.8
-    // ux-spec 10.2a / L18: the swatches must not move (+-1 px) in any state. test.fail turns red when fixed: remove it then.
+    // KNOWN BUG (owner: Sable CSS), only at 320 px with 200% text; the other three cases are fixed and run without test.fail.
+    // Swatch y against idle, fixture locate-f1-scattered, after Sable's round-4 rem tiers: many +10.4 px, preparing -12.2, timeout -23.4, error +20.8
+    // (the reserve is too tall for some states and too short for others). ux-spec 10.2a / L18: +-1 px in every state. Remove the test.fail when fixed.
     test(`L18: ${label}: swatches do not move in any state`, async ({ page }) => {
-      if (label !== '1280 px') test.fail(true, 'Known bug L18: the status line grows (preparing indicator, error actions, scattered line at 200% text) and moves the swatches by 3 to 83 px. See comment above.');
+      if (label === '320 px and 200% text') test.fail(true, 'Known bug L18: at 320 px and 200% text the swatches move +10.4 / -12.2 / -23.4 / +20.8 px in many / preparing / timeout / error. See comment above.');
       let y0 = null; const moved = [];
       await drive(page, vp, big, 'f1-scattered', async (state) => {
         const y = await swatchY(page); if (!y0) y0 = y;
+        if (process.env.LOCATE_DEBUG) console.log(`DELTA ${label} ${state}: ${(y[0] - y0[0]).toFixed(1)} px`);
         if (y.some((v, n) => Math.abs(v - y0[n]) > 1)) moved.push(`${state}: ${y0[0]} -> ${y[0]}`);
       });
       expect(moved, 'swatch y changed').toEqual([]);
