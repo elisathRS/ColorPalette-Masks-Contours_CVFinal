@@ -85,7 +85,7 @@ function buildStatus(box, state, model, colors) {
   const text = el('p', { id: 'locate-text', class: 'region-chip__text' });
   chip.append(text); box.append(chip);
   const actions = [];
-  if (state === 'idle') text.textContent = COPY.locateIdle;
+  if (state === 'idle') { text.textContent = COPY.locateIdle; text.className = 'region-chip__note'; }   // quiet 14 px hint: fits the reserved two lines
   else if (state === 'unavailable') text.textContent = COPY.locateUnavailable;
   else if (state === 'preparing') {
     text.textContent = COPY.locatePreparing; actions.push('clear');
