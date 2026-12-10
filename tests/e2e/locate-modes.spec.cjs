@@ -294,11 +294,7 @@ test.describe('layout: alignment, no horizontal scroll, no jump', () => {
         if (state === 'idle') expect(await page.locator('#locate-status').evaluate((e) => e.getBoundingClientRect().height), 'status line reserves at least 44 px in idle').toBeGreaterThanOrEqual(44);
       });
     });
-    // KNOWN BUG (owner: Sable CSS), only at 320 px with 200% text; the other three cases are fixed and run without test.fail.
-    // Swatch y against idle, fixture locate-f1-scattered, after Sable's round-4 rem tiers: many +10.4 px, preparing -12.2, timeout -23.4, error +20.8
-    // (the reserve is too tall for some states and too short for others). ux-spec 10.2a / L18: +-1 px in every state. Remove the test.fail when fixed.
     test(`L18: ${label}: swatches do not move in any state`, async ({ page }) => {
-      if (label === '320 px and 200% text') test.fail(true, 'Known bug L18: at 320 px and 200% text the swatches move +10.4 / -12.2 / -23.4 / +20.8 px in many / preparing / timeout / error. See comment above.');
       let y0 = null; const moved = [];
       await drive(page, vp, big, 'f1-scattered', async (state) => {
         const y = await swatchY(page); if (!y0) y0 = y;
