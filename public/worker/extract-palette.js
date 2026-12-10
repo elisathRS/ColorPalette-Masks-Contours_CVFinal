@@ -3,9 +3,21 @@
 //
 //   self.extractPalette(rgba, width, height, params, onStage)
 //     rgba    Uint8ClampedArray (or Uint8Array / ArrayBuffer), length === width*height*4, RGBA order (not BGR)
-//     params  { k = 6, colorSpace = 'lab' | 'rgb', attempts = 3, alphaThreshold = 128 }
+//     params  { k = 6, colorSpace = 'lab' | 'rgb', attempts = 3, alphaThreshold = 128,
+//               regions = false, regionMinShare = 0.005 }
 //     onStage optional (stage) => void, called with 'preprocessed' then 'clustering' (between OpenCV calls)
 //   -> { colors: [{ rgb:[r,g,b], hex:'#RRGGBB', share }], compactness, sampled }   (plain arrays, share desc)
+//   With params.regions === true ("Where this color appears", handoff-log task card), also:
+//     labelMap    fresh Uint8Array(labelWidth*labelHeight), row-major; value i = index into `colors`,
+//                 255 (NO_LABEL) = pixel dropped by alphaThreshold. Never a heap view (its buffer is transferable).
+//     labelWidth, labelHeight   size of the worked resolution (== width/height unless the defensive downscale ran)
+//     regions     aligned with `colors`: regions[i] = up to 12 { area, share, bbox:[x,y,w,h], points:[x0,y0,...] },
+//                 area desc (Atlas amendment 2026-12-10, rules in docs/color-rules.md "Where this color appears"):
+//                 mask(labelMap == i) -> one 3×3 MORPH_RECT open -> connectedComponentsWithStats (8-connectivity).
+//                 area  = CC_STAT_AREA pixel count of the opened component (not cv.contourArea, which ignores holes)
+//                 share = area / sampled (same denominator as color share); components < max(9, ceil(regionMinShare*sampled)) px dropped
+//                 bbox  = component stats; points = approxPolyDP of the component's outer contour, ≤ 200 points,
+//                         [] when the region is the whole-image frame (bbox == [0,0,labelWidth,labelHeight]).
 //   throws Error with .code: 'BAD_INPUT' | 'KMEANS_FAILED' | 'OOM' | 'NOT_READY'
 //
 // OpenCV.js 4.13.0 facts this relies on (knowledge/opencvjs-expert, verified by running):
@@ -22,8 +34,10 @@
   const LIMITS = Object.freeze({
     maxSide: 400, maxPixels: 4096 * 4096, kMin: 2, kMax: 12, attemptsMin: 1, attemptsMax: 5,
     maxIter: 20, epsilon: 1.0,
+    maxRegionsPerColor: 12, maxRegionPoints: 200,
   });
-  const DEFAULTS = Object.freeze({ k: 6, colorSpace: 'lab', attempts: 3, alphaThreshold: 128 });
+  const DEFAULTS = Object.freeze({ k: 6, colorSpace: 'lab', attempts: 3, alphaThreshold: 128, regions: false, regionMinShare: 0.005 });
+  const NO_LABEL = 255; // labelMap value for pixels excluded by alphaThreshold (colors.length is ≤ 12)
   const OOM_RE = /Cannot enlarge memory|Aborted\(|abort\(|bad_alloc|Insufficient memory|out of memory|Array buffer allocation failed/i;
 
   function codedError(code, message, cause) {
@@ -69,7 +83,17 @@
     if (typeof params !== 'object') throw badInput('params must be an object');
     const colorSpace = params.colorSpace === undefined || params.colorSpace === null ? DEFAULTS.colorSpace : params.colorSpace;
     if (colorSpace !== 'lab' && colorSpace !== 'rgb') throw badInput("colorSpace must be 'lab' or 'rgb'");
+    const regions = params.regions === undefined || params.regions === null ? DEFAULTS.regions : params.regions;
+    if (typeof regions !== 'boolean') throw badInput('regions must be a boolean');
+    let regionMinShare = DEFAULTS.regionMinShare;
+    if (params.regionMinShare !== undefined && params.regionMinShare !== null) {
+      regionMinShare = params.regionMinShare;
+      if (typeof regionMinShare !== 'number' || !Number.isFinite(regionMinShare)) throw badInput('regionMinShare must be a finite number');
+      regionMinShare = regionMinShare < 0 ? 0 : regionMinShare > 1 ? 1 : regionMinShare;
+    }
     return {
+      regions,
+      regionMinShare,
       k: intParam(params.k, 'k', DEFAULTS.k, LIMITS.kMin, LIMITS.kMax),
       attempts: intParam(params.attempts, 'attempts', DEFAULTS.attempts, LIMITS.attemptsMin, LIMITS.attemptsMax),
       alphaThreshold: intParam(params.alphaThreshold, 'alphaThreshold', DEFAULTS.alphaThreshold, 0, 255),
@@ -99,6 +123,105 @@
     try { onStage(stage); } catch (_) { /* progress is best-effort */ }
   }
 
+  /** Delete a Mat/MatVector, never throwing (used in finally blocks). */
+  function del(m) {
+    try { if (m && !m.isDeleted()) m.delete(); } catch (_) { /* never mask the original error */ }
+  }
+
+  /**
+   * approxPolyDP with a growing epsilon until the outer contour has ≤ maxPts vertices.
+   * Starts at 0.5 % of the perimeter (min 1 px), doubles each round. Returns a plain [x0,y0,x1,y1,...].
+   */
+  function simplifyContour(cnt, maxPts) {
+    const perimeter = cv.arcLength(cnt, true);
+    let eps = Math.max(1, perimeter * 0.005);
+    for (let round = 0; round < 24; round++) {
+      const approx = new cv.Mat();
+      try {
+        cv.approxPolyDP(cnt, approx, eps, true);
+        if (approx.rows <= maxPts) return Array.from(approx.data32S); // copy out before delete
+      } finally { del(approx); }
+      eps *= 2;
+    }
+    // Unreachable in practice (eps ends far beyond the perimeter); keep the contract anyway.
+    const bb = cv.boundingRect(cnt);
+    return [bb.x, bb.y, bb.x + bb.width - 1, bb.y, bb.x + bb.width - 1, bb.y + bb.height - 1, bb.x, bb.y + bb.height - 1];
+  }
+
+  /**
+   * Outer outline of one connected component, as a plain [x0,y0,...] in worked-resolution coordinates.
+   * The component is copied into a (bw+2)×(bh+2) mask with a 1-px zero border, and findContours gets the offset back.
+   */
+  function componentOutline(compLabels, w, id, bx, by, bw, bh) {
+    const pw = bw + 2, ph = bh + 2;
+    const buf = new Uint8Array(pw * ph);
+    for (let y = 0; y < bh; y++) {
+      const row = (by + y) * w + bx, o = (y + 1) * pw + 1;
+      for (let x = 0; x < bw; x++) if (compLabels[row + x] === id) buf[o + x] = 255;
+    }
+    const m = new cv.Mat(ph, pw, cv.CV_8UC1);
+    const contours = new cv.MatVector();
+    const hierarchy = new cv.Mat();
+    try {
+      m.data.set(buf);
+      cv.findContours(m, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE, new cv.Point(bx - 1, by - 1));
+      // One 8-connected component has exactly one outer border; pick the longest in case of surprises.
+      let best = -1, bestRows = -1;
+      const n = contours.size();
+      for (let j = 0; j < n; j++) {
+        const c = contours.get(j); // a new Mat wrapper: must be deleted
+        try { if (c.rows > bestRows) { bestRows = c.rows; best = j; } } finally { del(c); }
+      }
+      if (best < 0) return [];
+      const cnt = contours.get(best);
+      try { return simplifyContour(cnt, LIMITS.maxRegionPoints); } finally { del(cnt); }
+    } finally { del(m); del(contours); del(hierarchy); }
+  }
+
+  /**
+   * "Where this color appears" (docs/color-rules.md): per palette color, mask → one 3×3 MORPH_RECT open →
+   * connectedComponentsWithStats (8-conn) → keep components ≥ minPx (top 12 by area) → outline per kept component.
+   * All Mats are freed here (inner try/finally) or by `track`.
+   */
+  function computeRegions(labelMap, w, h, nColors, minShare, sampled, track) {
+    const total = w * h;
+    const minPx = Math.max(9, Math.ceil(minShare * sampled));
+    const kernel = track(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(3, 3)));
+    const mask = track(new cv.Mat(h, w, cv.CV_8UC1));
+    const opened = track(new cv.Mat());
+    const ccLabels = track(new cv.Mat());
+    const stats = track(new cv.Mat());
+    const centroids = track(new cv.Mat());
+    const buf = new Uint8Array(total);
+    const out = [];
+    for (let ci = 0; ci < nColors; ci++) {
+      for (let i = 0; i < total; i++) buf[i] = labelMap[i] === ci ? 255 : 0;
+      mask.data.set(buf); // fresh view, no allocation since it was taken
+      cv.morphologyEx(mask, opened, cv.MORPH_OPEN, kernel, new cv.Point(-1, -1), 1,
+        cv.BORDER_CONSTANT, cv.morphologyDefaultBorderValue()); // default border value: edge regions are not eroded
+      const nLabels = cv.connectedComponentsWithStats(opened, ccLabels, stats, centroids, 8, cv.CV_32S);
+      const st = stats.data32S.slice(); // nLabels × 5: LEFT, TOP, WIDTH, HEIGHT, AREA; row 0 = background
+      const found = [];
+      for (let id = 1; id < nLabels; id++) {
+        const o = id * 5, area = st[o + cv.CC_STAT_AREA];
+        if (area >= minPx) found.push({ id, area, bbox: [st[o + cv.CC_STAT_LEFT], st[o + cv.CC_STAT_TOP], st[o + cv.CC_STAT_WIDTH], st[o + cv.CC_STAT_HEIGHT]] });
+      }
+      found.sort((a, b) => (b.area - a.area) || (a.id - b.id)); // ties: raster order of the component
+      found.length = Math.min(found.length, LIMITS.maxRegionsPerColor);
+      const regs = [];
+      if (found.length) {
+        const comp = ccLabels.data32S.slice(); // copy before the next OpenCV call
+        for (const f of found) {
+          const [bx, by, bw, bh] = f.bbox;
+          const isFrame = bx === 0 && by === 0 && bw === w && bh === h;
+          regs.push({ area: f.area, share: f.area / sampled, bbox: f.bbox, points: isFrame ? [] : componentOutline(comp, w, f.id, bx, by, bw, bh) });
+        }
+      }
+      out.push(regs);
+    }
+    return out;
+  }
+
   function extractPalette(rgba, width, height, params, onStage) {
     const px = checkPixels(rgba, width, height);
     const p = parseParams(params);
@@ -109,6 +232,17 @@
 
     const mats = [];
     const track = (m) => (mats.push(m), m);
+    // Fill result.labelMap/labelWidth/labelHeight/regions. lab = per-kept-pixel raw labels (JS copy) or null
+    // (all kept pixels are color 0); remap = raw label -> sorted color index.
+    const addRegions = (result, w, h, keep, lab, remap) => {
+      const total = w * h;
+      const labelMap = new Uint8Array(total).fill(NO_LABEL);
+      for (let i = 0, o = 0; i < total; i++) if (keep[i]) labelMap[i] = remap[lab ? lab[o++] : 0];
+      result.labelMap = labelMap;
+      result.labelWidth = w;
+      result.labelHeight = h;
+      result.regions = computeRegions(labelMap, w, h, result.colors.length, p.regionMinShare, result.sampled, track);
+    };
     try {
       // 1) RGBA pixels -> CV_8UC4. matFromImageData only reads {data, width, height}, so no ImageData needed.
       let src = track(cv.matFromImageData({ data: px, width, height }));
@@ -172,7 +306,9 @@
         const triplet = useLab
           ? root.lab8ToRgb(x * 255 / 100, y + 128, z + 128)
           : [root.clamp255(x), root.clamp255(y), root.clamp255(z)];
-        return { colors: [{ rgb: triplet, hex: root.rgbToHex(triplet), share: 1 }], compactness: 0, sampled: 1 };
+        const res1 = { colors: [{ rgb: triplet, hex: root.rgbToHex(triplet), share: 1 }], compactness: 0, sampled: 1 };
+        if (p.regions) addRegions(res1, src.cols, src.rows, keep, null, [0]);
+        return res1;
       }
 
       // 6) k-means++ with EPS + MAX_ITER.
@@ -196,6 +332,7 @@
       // color into several clusters): merge them by summing counts. Different HEX stays separate,
       // even when ΔE is tiny (near-duplicates are a UI hint, never merged silently).
       const byHex = new Map();
+      const rawHex = new Array(kEff).fill(null); // raw label -> HEX (for the labelMap remap)
       for (let i = 0; i < kEff; i++) {
         if (!counts[i]) continue; // empty cluster (fewer distinct colors than k)
         const x = c[i * 3], y = c[i * 3 + 1], z = c[i * 3 + 2];
@@ -203,6 +340,7 @@
           ? root.lab8ToRgb(x * 255 / 100, y + 128, z + 128) // float Lab -> OpenCV 8-bit scaling -> RGB
           : [root.clamp255(x), root.clamp255(y), root.clamp255(z)];
         const hex = root.rgbToHex(triplet);
+        rawHex[i] = hex;
         const prev = byHex.get(hex);
         if (prev) prev.count += counts[i];
         else byHex.set(hex, { rgb: triplet, hex, count: counts[i] });
@@ -210,7 +348,15 @@
       const colors = [];
       for (const v of byHex.values()) colors.push({ rgb: v.rgb, hex: v.hex, share: v.count / n });
       colors.sort((u, w) => (w.share - u.share) || (u.hex < w.hex ? -1 : u.hex > w.hex ? 1 : 0));
-      return { colors, compactness: Number(compactness), sampled: n };
+      const result = { colors, compactness: Number(compactness), sampled: n };
+      if (p.regions) {
+        // raw k-means label -> index in the sorted (HEX-merged) colors array
+        const remap = new Array(kEff).fill(NO_LABEL);
+        const hexIndex = new Map(colors.map((col, i) => [col.hex, i]));
+        for (let i = 0; i < kEff; i++) if (rawHex[i]) remap[i] = hexIndex.get(rawHex[i]);
+        addRegions(result, src.cols, src.rows, keep, lab, remap);
+      }
+      return result;
     } catch (e) {
       throw classify(e);
     } finally {

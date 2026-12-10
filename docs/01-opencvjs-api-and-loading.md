@@ -353,6 +353,44 @@ color-science rule (ΔE76 < 3 → show a "try fewer colors" hint) still applies 
 
 Run: `OPENCV_JS=/path/to/opencv.js node tests/unit/extract-palette.node.test.cjs` (prints `SKIP` and exits 0 if `OPENCV_JS` is unset).
 
+### 5.2 "Where this color appears": label map and regions (2026-12-10)
+
+Contract: Atlas task card plus the amendment of 2026-12-10, based on Alex's rules in `docs/color-rules.md` ("Where this color appears").
+Wire format (protocol v2, `REGIONS` constants): Forge, 00 §5. Off by default, so `params.regions !== true` returns exactly the §5.1 result.
+
+```
+params += { regions = false (boolean, else BAD_INPUT), regionMinShare = 0.005 (finite number, clamped 0..1) }
+result += { labelMap: Uint8Array(labelWidth*labelHeight), labelWidth, labelHeight,
+            regions: [ /* aligned with colors */ [ { area, share, bbox:[x,y,w,h], points:[x0,y0,...] } /* ≤ 12, area desc */ ] ] }
+```
+
+| Step | What the code does | Why |
+|---|---|---|
+| Label map | For each pixel: the index into the **final** `colors` (raw k-means label → HEX → index after the same-HEX merge and the sort). `255` (`REGIONS.NO_LABEL`) = dropped by `alphaThreshold`. Built in JS from the copied `labels.data32S`, so it is a fresh buffer (byteOffset 0, never the heap) and its buffer can be transferred. Row-major at the worked resolution (`labelWidth`×`labelHeight`, equal to the input unless the §5.1 guard resize ran). | Frozen color index; transferable |
+| Mask | Per color, a `CV_8UC1` Mat (allocated once, refilled with `data.set`) = 255 where `labelMap == i`. | Lab 01–02 masks |
+| Open | `cv.morphologyEx(mask, opened, MORPH_OPEN, getStructuringElement(MORPH_RECT, 3×3), (-1,-1), 1, BORDER_CONSTANT, morphologyDefaultBorderValue())`, exactly once. With the default border value, regions touching the image edge are **not** eroded (verified: a full 10×10 frame keeps 100 px). | Removes 1–2 px speckle |
+| Components | `cv.connectedComponentsWithStats(opened, labels, stats, centroids, 8, CV_32S)`. `stats` is nLabels×5 `CV_32S` (`CC_STAT_LEFT, TOP, WIDTH, HEIGHT, AREA` = 0..4), row 0 = background; copied with `data32S.slice()`. Keep components with `AREA ≥ max(9, ceil(regionMinShare·sampled))`, sort by area desc (ties: component id), keep 12. | Lab 05; Alex rule |
+| Measure | `area` = pixel count of the **opened** component. `share = area / sampled` (same denominator as the color share). `bbox` from `stats`. | not `contourArea` (see below) |
+| Outline | Per kept component, it is copied into a (w+2)×(h+2) mask with a zero border, then `cv.findContours(RETR_EXTERNAL, CHAIN_APPROX_SIMPLE, offset = (x−1, y−1))`, which takes the longest contour. `cv.approxPolyDP(closed)` runs with ε = max(1, 0.5 % of `cv.arcLength`), doubling ε until there are ≤ 200 points. If a region's bbox is the whole image (a background frame), `points` is `[]`. | Lab 05 shape approximation |
+| Cleanup | The per-color Mats are tracked and deleted in the outer `finally`. Every `MatVector`, hierarchy Mat, `contours.get(j)` wrapper and approx Mat is deleted in its own inner `finally`. | wasm-memory skill |
+
+**Why pixel count, not `cv.contourArea` (measured on Alex's fixture, Atlas amendment).** `contourArea` is the area of the polygon through the boundary
+pixel **centers**. A filled r-disc gives ≈ π(r−½)², about 3 % low: r=10 gives 284 against 317 px, and a 10×10 square gives 81. With `RETR_EXTERNAL` holes are ignored, so the
+brown background of `discs-on-brown` came out as 0.9900 of the image instead of 0.8034. The first build used `contourArea`, and it was replaced.
+
+**Verified by running (Node 22, official 4.13.0, `tests/unit/extract-regions.node.test.cjs`, 2026-12-10):**
+- These all exist in the vendored build: `morphologyEx`, `getStructuringElement`, `morphologyDefaultBorderValue`, `connectedComponentsWithStats`, `findContours` (with an offset `Point`),
+  `contourArea`, `boundingRect`, `approxPolyDP` and `arcLength`. `MORPH_OPEN = 2`, `MORPH_RECT = 0`, `RETR_EXTERNAL = 0` and `CHAIN_APPROX_SIMPLE = 2`. `cv.getLiveInheritedInstances()` exists but always returns 0 (no embind leak tracking), so it can't be used for leak tests.
+- `discs-on-brown` / `discs-with-yellow` (k=3, lab): the region counts are exactly brown 1, orange 3 and green 1. The shares are 0.8034 (frame, no outline), 0.0704/0.0447/0.0251 (expected 0.0705/0.0448/0.0252)
+  and 0.0529 (0.0530). Centers are within ±2 px. The speckles and the r5 disc (77 px < 200) are dropped from regions but still counted in the color share.
+- Clean discs: the open shaves the 1-px tips, so the bbox loses 1 px per side and the area is 4 px below the disc. A comb whose raw contour has 397 vertices comes out as 119 points.
+- **Leak test.** 50 runs at 400×300 with regions, plus 5 injected `findContours` failures: `HEAPU8.length` stays flat, and the 256 KB probe lands at the same address. A 16-byte `cv._malloc` probe
+  doesn't drift, and a spy shows that all 1400 `MatVector.get()` wrappers were deleted. **The 256 KB probe alone missed leaked `get()` wrappers**, which are about 64-byte Mat headers. Mutation test: with
+  the `del(cnt)` calls removed, the heap and the large probe stayed flat, while the small probe drifted by 11 MB. Both leak tests now include the small probe. It checks only for upward drift, because dlmalloc may reuse a lower chunk.
+- Timing (Node, this container, varies run to run): 200×150, k=6, about **+1 to +8 ms** with regions. 400×300 with regions has a median of about 52 ms.
+
+Run: `OPENCV_JS=public/vendor/opencv-4.13.0/opencv.js node tests/unit/extract-regions.node.test.cjs` (also part of `node tests/run-unit.mjs`).
+
 ## 6. Performance guidance for this build
 
 - Single-threaded, no SIMD → cost ≈ O(N · K · iterations · attempts). A 12 MP phone photo is

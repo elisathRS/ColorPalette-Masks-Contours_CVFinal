@@ -238,9 +238,10 @@ function run() {
   // allocation must land at the same address before and after (dlmalloc reuses freed blocks), which
   // catches leaks far smaller than one heap growth step.
   const probeAddr = () => { const m = new cv.Mat(256, 256, cv.CV_8UC4); try { return m.data.byteOffset; } finally { m.delete(); } };
+  const smallAddr = () => { const a = cv._malloc(16); cv._free(a); return a; }; // catches leaked Mat headers (~64 B)
   const big = quadrants(400, 300, FOUR);
   extractPalette(big, 400, 300, { k: 6, colorSpace: 'lab' }); // warm-up (first-use allocations)
-  const heap0 = cv.HEAPU8.length, addr0 = probeAddr();
+  const heap0 = cv.HEAPU8.length, addr0 = probeAddr(), small0 = smallAddr();
   const heaps = [], ms = [];
   for (let i = 0; i < 50; i++) {
     const t = process.hrtime.bigint();
@@ -249,9 +250,10 @@ function run() {
     if (i % 10 === 0) codeOf(() => extractPalette(new Uint8ClampedArray(16), 2, 2, {})); // failure path too
     heaps.push(cv.HEAPU8.length);
   }
-  const addr1 = probeAddr();
+  const addr1 = probeAddr(), small1 = smallAddr();
   check(heaps.every((h) => h === heap0), `50 runs: cv.HEAPU8.length flat at ${heap0} bytes (min ${Math.min(...heaps)}, max ${Math.max(...heaps)})`);
   check(addr0 === addr1, `50 runs: probe Mat allocates at the same heap address before/after (${addr0} vs ${addr1}) -> no leaked Mats`);
+  check(small1 - small0 < 1024, `50 runs: 16-byte malloc probe did not drift up (${small0} -> ${small1}) -> no leaked Mat headers`);
 
   // timing, typical app input (200×150, k=6, attempts=3)
   {
