@@ -1,6 +1,8 @@
-# Color Palette Extractor: masks and contours (version 2)
+# Quilt Color Picker: fabric colors from a photo
 
 Helps a quilter pick the fabric colors, and how much of each, from a phone photo.
+
+*Formerly "Color Palette Extractor".*
 
 **Live site:** https://colorpalette-masks-contours.netlify.app/
 
@@ -25,7 +27,7 @@ Everything runs in the browser. The k-means clustering, the masks and the contou
 
 **Privacy.** Images and palettes never leave the device. The site has no analytics, no third-party scripts and no fonts or CDNs from other origins. Links on the Resources page open other sites only when you click them.
 
-**Browser support.** The tested target is Chromium (end-to-end tests run in Chromium through Playwright). The app needs Web Workers, WebAssembly, IndexedDB and `getUserMedia`. Firefox and Safari are *unverified*. The camera needs HTTPS or `http://localhost`.
+**Browser support.** The tested target is Chromium (end-to-end tests run in Chromium through Playwright). The app needs Web Workers, WebAssembly, IndexedDB and `getUserMedia`. The owner confirmed on the live site (version 1) that the library works in Safari with "Prevent cross-site tracking" on (the default), after a storage hardening (log rows 218–244 and 279). Version 2 on phones is being checked by the owner. Firefox is *unverified*. The camera needs HTTPS or `http://localhost`.
 
 ### Computer-vision techniques
 
@@ -199,8 +201,9 @@ This project was built by a team of Claude Code agents, coordinated by the orche
 10. **Footer (rows 245–278):** Wren (spec) ∥ Sable (red style) ∥ Loom (Source code link and **Reset app data** button) ∥ Vera (tests). Reviews found two bugs (a 10 s dead click when the library was broken, focus lost on close), and Loom fixed both in two more rounds.
 11. **Footer label (rows 279–292):** the owner asked to drop the "…" from the footer button. Atlas, run as a subagent without the Agent tool, made that one-label edit itself (row 281). To keep the rule that experts own their files, Atlas then sent it to each owner for review: Loom (HTML) and Vera (tests) adopted it, Wren requested changes to three stale spec sentences and fixed them in round 2, and Sable updated her CSS comment and ui-spec.
 12. **Masks and contours, version 2 (rows 293–313):** the course asked for at least three computer-vision techniques from at least two groups, so the set in section 1 was chosen and "Show in photo" was built with the experts. Design ran in parallel: Wren ∥ Sable ∥ Alex (UX and UI specs, CSS, color rules and region fixtures). The engine ran in parallel: Iris ∥ Forge (the regions pipeline, and protocol v2 with a label map). Loom built the UI and Vera tested it. Cross-reviews: Forge and Alex → Iris, Iris → Forge, Alex → Wren, and Wren → Loom, where Wren reviewed the UI in two rounds.
+13. **Rubric Part 1: named user, evaluation and "How well it works" (rows 328–337).** The course asked for one named user, a test set of at least 20 images with known right answers, the app's score, and two failures with reasons. The named user is the quilter in "Who it's for" above. Alex built the test set: 26 synthetic photos with 100 true colors, generated deterministically by `tests/eval/make-eval-set.mjs`, with k fixed at 6 and the truth read from a class map, not from the pixels (`docs/evaluation.md`). Vera wrote the scorer, `tests/eval/score.cjs`, with two measures: palette accuracy (a palette color within ΔE2000 10 of a true color, matched one-to-one) and the area count for Show in photo. Result: 93.0 % palette accuracy and a count mean absolute error of 0.47 (76 % exact). The How it works page (`/how-it-works.html#how-well`) shows these numbers and the two failures with their causes: 11-coast-bands (a shaded sky) and 03-gingham (a red split into two clusters). Wren and Vera reviewed the page (APPROVE WITH NITS, rows 335, fixed in round 2).
 
-**Results:** version 2 (log rows 312–313) passes 42/42 unit tests and 277/277 browser tests. Wren's round-3 verdict on the UI was still open at acceptance. At release, 28/28 unit tests and 84/84 browser tests passed. Today (log row 291) 29/29 unit tests and 220/220 browser tests pass. The final reviews were APPROVE or APPROVE WITH NITS, and every nit was fixed before Atlas accepted the work.
+**Results:** version 2 (log rows 312–313) passes 42/42 unit tests and 277/277 browser tests. Wren's round-3 verdict on the UI was still open at acceptance. At release, 28/28 unit tests and 84/84 browser tests passed. Today (log row 336) 49/49 unit tests and 291/291 browser tests pass. The final reviews were APPROVE or APPROVE WITH NITS, and every nit was fixed before Atlas accepted the work.
 
 ## 7. Known limitations
 
@@ -208,6 +211,6 @@ This project was built by a team of Claude Code agents, coordinated by the orche
 - **k-means is random.** The same photo can give slightly different colors from run to run. Raising the accuracy setting (more attempts) makes results more stable.
 - **Single-threaded OpenCV.js build** (no threads, no SIMD). Extraction runs on one worker thread, which is why images are shrunk first.
 - **Netlify badge (free tier).** Netlify injects a badge into every page. Its script is allowed by one hash in `script-src`. Its inline CSS needs `'unsafe-inline'` in `style-src`, because the CSS embeds the window size and no hash can cover every size. Scripts stay strict. Details: `docs/04-netlify-deployment.md` §3.1.
-- **About 11 MB first load** (`opencv.js` is 10,964,323 bytes). The browser caches it for later visits. Netlify's compressed transfer size is *unverified* until the first live deploy.
+- **About 11 MB first load** (`opencv.js` is 10,964,323 bytes). The browser caches it for later visits. The site is live, but this README does not yet record Netlify's compressed transfer size. The post-deploy script (section 4) checks the compressed encoding of `opencv.js` but does not print a byte count, so read the size from DevTools → Network (Transferred column) on the first load.
 - **Show in photo** outlines the 9 largest areas per color, and areas under 0.5 % of the sampled pixels are not counted. Limits are in section 1.
-- **Browsers other than Chromium** are *unverified*.
+- **Browsers other than Chromium.** Safari was confirmed by the owner on the live site (version 1), not by automated tests. Firefox is *unverified*. Version 2 on phones is being checked by the owner.
