@@ -255,6 +255,26 @@ function run() {
     const fb = rf.regions[nearest(rf.colors, BROWN).i];
     check(fb.length === 1 && fb[0].area >= 0.98 * W * H && fb[0].points.length === 0, `near-full background (${fb[0] && fb[0].area} px) is a frame: points []`);
   }
+  // Tiny edge strips (Forge stress run): approxPolyDP gives 2 vertices (e.g. bbox [66,0,10,2] -> [66,0,75,1]).
+  // Every non-frame outline must have ≥ 4 vertices; < 4 falls back to the bbox rectangle.
+  {
+    const E = canvas(W, H, BROWN);
+    const strips = [[66, 0, 10, 2], [0, 40, 2, 10], [120, 148, 12, 2], [198, 90, 2, 6], [30, 0, 5, 2]];
+    for (const [x, y, sw, sh] of strips) E.rect(x, y, sw, sh, ORANGE);
+    const re = extractPalette(E.px, W, H, { k: 2, colorSpace: 'rgb', regions: true, regionMinShare: 0 });
+    const eo = re.regions[nearest(re.colors, ORANGE).i];
+    const rectOf = ([x, y, w, h]) => [x, y, x + w - 1, y, x + w - 1, y + h - 1, x, y + h - 1].join();
+    const byBox = new Map(eo.map((g) => [g.bbox.join(), g]));
+    let ok = eo.length === strips.length; const msgs = [];
+    for (const s of strips) {
+      const g = byBox.get(s.join());
+      if (!g || g.area !== s[2] * s[3] || g.points.join() !== rectOf(s)) ok = false;
+      msgs.push(`${s} -> ${g ? '[' + g.points + ']' : 'missing'}`);
+    }
+    check(ok, `thin edge strips (regionMinShare 0) get their 4-corner bbox outline: ${msgs.join('; ')}`);
+    check(re.regions.flat().every((g) => g.points.length === 0 || (g.points.length >= 8 && g.points.length % 2 === 0)),
+      'every outline is [] (frame) or has ≥ 4 vertices');
+  }
   // bad params
   {
     const code = (fn) => { try { fn(); return 'no error'; } catch (e) { return e.code; } };

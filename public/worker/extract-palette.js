@@ -22,8 +22,9 @@
 //                 kept   = area >= max(9, ceil(regionMinShare * sampled)); the 9 px floor only matters at the image
 //                          border (inside the image an opened component always holds a 3×3 square)
 //                 bbox   = [x, y, w, h] of the component in label-map pixels
-//                 points = approxPolyDP of the component's outer contour, at most REGIONS.MAX_POINTS (200) (x,y) pairs
-//                          (points.length <= 400). [] only for a true background frame: bbox is the whole label map
+//                 points = approxPolyDP of the component's outer contour, 4..REGIONS.MAX_POINTS (200) (x,y) pairs
+//                          (8 <= points.length <= 400); if it simplifies to < 4 vertices (thin edge strips), the
+//                          bbox rectangle's 4 corners [x,y, x+w-1,y, x+w-1,y+h-1, x,y+h-1] are used. [] only for a true background frame: bbox is the whole label map
 //                          AND (area >= 98 % of it, or the simplified outer contour is the 4 image corners ±2 px).
 //                          A region that merely touches all four edges (L-shape, diagonal band) keeps its outline.
 //     cv.worker.js (wireRegions) validates this, renames labelWidth/labelHeight to width/height and transfers
@@ -175,7 +176,13 @@
     }
     // Unreachable in practice (eps ends far beyond the perimeter); keep the contract anyway.
     const bb = cv.boundingRect(cnt);
-    return [bb.x, bb.y, bb.x + bb.width - 1, bb.y, bb.x + bb.width - 1, bb.y + bb.height - 1, bb.x, bb.y + bb.height - 1];
+    return bboxOutline(bb.x, bb.y, bb.width, bb.height);
+  }
+
+  /** The 4 corners of a bbox as a closed outline [x0,y0,...] (inclusive pixel coordinates, like findContours). */
+  function bboxOutline(bx, by, bw, bh) {
+    const x1 = bx + bw - 1, y1 = by + bh - 1;
+    return [bx, by, x1, by, x1, y1, bx, y1];
   }
 
   /**
@@ -203,9 +210,13 @@
         const c = contours.get(j); // a new Mat wrapper: must be deleted
         try { if (c.rows > bestRows) { bestRows = c.rows; best = j; } } finally { del(c); }
       }
-      if (best < 0) return [];
+      if (best < 0) return bboxOutline(bx, by, bw, bh); // not expected (component is non-empty); never return a non-polygon
       const cnt = contours.get(best);
-      try { return simplifyContour(cnt, LIMITS.maxRegionPoints); } finally { del(cnt); }
+      let pts;
+      try { pts = simplifyContour(cnt, LIMITS.maxRegionPoints); } finally { del(cnt); }
+      // Thin edge components (e.g. a 10×2 strip, Forge stress run) simplify to 2–3 vertices, which is not a polygon.
+      // Use the bbox rectangle instead, so every outline has at least 4 vertices.
+      return pts.length < 8 ? bboxOutline(bx, by, bw, bh) : pts;
     } finally { del(m); del(contours); del(hierarchy); }
   }
 
