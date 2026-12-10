@@ -41,7 +41,7 @@ function dimColor() {
 
 function clearOverlay() {
   const c = $('locate-overlay'), svg = $('locate-outline'), b = $('locate-badges');
-  c.hidden = true; svg.hidden = true; b.hidden = true;
+  c.hidden = true; svg.toggleAttribute('hidden', true); b.hidden = true;   // SVGElement has no .hidden property
   $('result-stage').dataset.mask = 'off';
   clear(svg); clear(b);
   memo.model = undefined;
@@ -69,7 +69,7 @@ function drawOverlay(model, a, index) {
       svg.append(p);
     });
   }
-  svg.hidden = !svg.firstChild;
+  svg.toggleAttribute('hidden', !svg.firstChild);
   const stage = $('result-stage');
   stage.dataset.mask = 'on';                          // Sable: shows the dim (fade), outlines and badges
   if (!svg.firstChild && !model.shown.length) stage.dataset.outlines = 'off'; else delete stage.dataset.outlines;
@@ -99,8 +99,8 @@ function buildStatus(box, state, model, colors) {
     chip.append(el('p', { class: 'region-chip__note', text: COPY.locateSmallNote }));
     actions.push('clear');
   } else {
-    // "3 areas · 14% of the photo": the dot is decoration, a hidden comma keeps the spoken text natural
-    text.append(COPY.locateAreas(model.count), el('span', { 'aria-hidden': 'true', text: ' · ' }), el('span', { class: 'visually-hidden', text: ', ' }), COPY.locateOfPhoto(formatShare(model.covered)));
+    // "3 areas · 14% of the photo" (the spoken text comes from #status and #locate-areas)
+    text.append(COPY.locateAreas(model.count), el('span', { 'aria-hidden': 'true', text: ' · ' }), COPY.locateOfPhoto(formatShare(model.covered)));
     if (model.capped) chip.append(el('p', { class: 'region-chip__note', text: COPY.locateCapped(model.capped) }));
     if (model.hasScattered) chip.append(el('p', { class: 'region-chip__note', text: COPY.locateScattered }));
     if (LOCATE.hint && model.scattered >= LOCATE.hintMinScatteredOfColor * (colors[model.index]?.share || 1)) chip.append(el('p', { class: 'region-chip__note', text: COPY.locateHint }));

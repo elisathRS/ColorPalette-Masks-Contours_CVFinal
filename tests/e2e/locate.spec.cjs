@@ -37,8 +37,11 @@ test('L1-L3, L4, L18: idle hint, select orange, overlay and badges', async ({ pa
   await expect(st).toHaveAttribute('data-regions', '3');
   await expect(page.locator('#view-result')).toHaveAttribute('data-locating', String(i));
   await expect(btns.nth(i)).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#locate-text')).toContainText('3 areas');
-  await expect(page.locator('#locate-text')).toContainText('of the photo');
+  await expect(page.locator('#locate-text')).toHaveText(/^3 areas · \d+% of the photo$/);
+  // outlines are really rendered (SVG has no .hidden property: the attribute must be gone)
+  const ol = await page.evaluate(() => [...document.querySelectorAll('#locate-outline path')].map((p) => ({ d: getComputedStyle(p.ownerSVGElement).display, w: p.getBBox().width, cls: p.getAttribute('class') })));
+  expect(ol.length).toBe(6); expect(ol.every((o) => o.d !== 'none' && o.w > 0)).toBe(true);
+  expect(ol.slice(0, 3).every((o) => o.cls.includes('halo'))).toBe(true);
   await expect(page.locator('[data-role="locate-badge"]')).toHaveText(['1', '2', '3']);
   await expect(page.locator('#locate-areas li')).toHaveCount(3);
   await expect(page.locator('#locate-areas li').first()).toContainText('area 1 of 3');
