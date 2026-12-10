@@ -923,7 +923,8 @@ Notes on the copy:
 - **Optional hint (C6), off by default (`config.js` flag `locateHint`).** Text "Different shade? Try more colors." It would show as a quiet line after the status text only when the
   scattered share is large (Alex proposes a threshold, **not yet verified on real photos**: mark it unverified, and keep it off until Vera has checked it on the fixtures and real photos).
   It never replaces any other text and has no button of its own (the colors stepper is right below).
-- The dot ( · ) is decoration. In the markup the separator is `aria-hidden="true"` and is followed by a visually hidden ", " so a screen reader reads "3 areas, 14% of the photo".
+- The visible text of `#locate-text` reads exactly "3 areas · 14% of the photo", with the dot as plain text. There is **no** hidden comma or extra hidden text in that markup. Spoken text comes from the `#status` announcement ("Showing #…: 3 areas, 14 percent of the photo") and from `#locate-areas`.
+- In `many-capped` the count and the percent include **all** counted areas (up to 12), not only the 9 outlined ones (C1).
 - "Closest to" is deliberate (C2): the status line and every state say "the parts closest to this color", never "the color of that object".
 - "Choose the photo again" is accurate: choosing it again runs a new extraction, so the new palette can differ slightly from the saved one. The text does not promise the same colors.
 - No "we", no blame, no technical words (no mask, contour, pixel, k-means, cluster). Status lines have no final period; sentences do (section 5).
