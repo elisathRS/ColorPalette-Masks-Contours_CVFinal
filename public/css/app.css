@@ -664,8 +664,7 @@ img, video, canvas { max-width: 100%; display: block; }
      img.photo-preview__img                   the photo, untouched
      canvas#locate-overlay.region-layer       the dim: drawn from the label map, selected-color pixels fully transparent, all others --region-dim
      svg.region-layer.region-layer--outline   contours: black 4 px casing under a white 2 px core, then .region-badges with numbered badges
-     button.region-toggle.glass               the only glass over the photo
-   The status line (.region-chip) is NOT over the photo: it sits in normal flow under it.
+   Nothing over the photo is glass; the trigger is the per-swatch button.swatch__where, and the status line (.region-chip) sits in normal flow under the photo.
    Swatches are never dimmed, tinted or blurred, not even the non-selected ones. */
 
 /* Stage: sized to the photo's exact displayed rectangle. Loom sets style="--ar: <width/height>" (no letterbox, so layers need no math). */
@@ -743,39 +742,14 @@ img, video, canvas { max-width: 100%; display: block; }
 .region-chip__dot {   /* optional legend dot, exact --c, opaque, hairline edge (like a swatch). Inline style="--c:#E76F51" on the chip */
   grid-column: 1; grid-row: 1 / span 2; width: 16px; height: 16px; border-radius: 50%; background: var(--c, transparent); box-shadow: 0 0 0 1px var(--hairline);
 }
-/* Toggle: the only glass over the photo (regular variant, two-tone edge). Toolbar + toggle = 2 blurred layers. */
-.region-toggle {
-  position: absolute; z-index: 2; border: 1px solid var(--region-edge-light);
-  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 0 0 1px var(--region-edge-dark), var(--shadow-float);   /* light inner edge + dark outer ring: visible on white AND black photos */
-}
-.region-toggle {
-  appearance: none; inset-block-start: var(--space-3); inset-inline-end: var(--space-3);
-  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 44px; min-width: 44px; padding: 0 var(--space-4); margin: 0;
-  border-radius: var(--radius-pill); color: var(--text-primary); cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
-  font: var(--weight-semibold) var(--text-md)/1.2 var(--font-ui);
-  transition: transform var(--dur-fast) var(--ease-standard);
-}
-.region-toggle:hover { background-image: linear-gradient(var(--fill-quiet), var(--fill-quiet)); }   /* a layer on top, so the glass background-color is kept */
-.region-toggle:active { transform: scale(.97); }
-.region-toggle[aria-pressed="true"] { background: var(--accent); background-image: none; color: var(--on-accent); }
-.region-toggle[aria-pressed="true"]::before { content: "\2713" / ""; font-weight: var(--weight-bold); }
-@supports not (content: "x" / "") { .region-toggle[aria-pressed="true"]::before { content: "\2713"; } }
-/* Focus over a photo: white inner ring + focus-ring outer ring, so one of the two always contrasts with the photo (>= 3:1). */
-.region-toggle:focus-visible { outline: 3px solid var(--region-badge-ring); outline-offset: 0; box-shadow: 0 0 0 6px var(--focus-ring), var(--shadow-float); }
-/* A sheet or dialog is open over the page: drop the toggle's blur (keeps the blur budget at 3 or fewer). */
-:root:has(dialog[open]) .region-toggle:not([aria-pressed="true"]) { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--surface-solid); }
-
 @media (max-width: 480px) {
-  .region-toggle { inset-block-start: var(--space-2); inset-inline-end: var(--space-2); }
   .region-chip { padding-inline: var(--space-3); }
 }
 
 @media (prefers-contrast: more) {
   :root { --region-stroke-w: 3px; --region-halo-w: 6px; --region-dim: rgb(0 0 0 / .72); --region-badge-size: 28px; }
-  .region-toggle { border-color: currentColor; }
   .region-chip { box-shadow: 0 0 0 2px currentColor; }
   .photo-preview > .region-chip { box-shadow: none; border-top: 2px solid currentColor; }
-  .region-toggle[aria-pressed="true"] { border-color: var(--on-accent); }
   .swatch[data-selected="true"] {
     box-shadow: 0 0 0 1px currentColor, 0 0 0 var(--select-ring-gap) var(--bg), 0 0 0 calc(var(--select-ring-gap) + var(--select-ring-w) + 1px) currentColor;
   }
@@ -786,16 +760,12 @@ img, video, canvas { max-width: 100%; display: block; }
   .region-outline__halo { stroke: CanvasText; }
   .region-outline__line { stroke: Canvas; }
   .region-badge { forced-color-adjust: none; background: Highlight; color: HighlightText; box-shadow: none; outline: 2px solid Canvas; }
-  .region-chip, .region-toggle { border: 1px solid CanvasText; box-shadow: none; }
+  .region-chip { border: 1px solid CanvasText; box-shadow: none; }
   .region-chip__note { color: CanvasText; }
   .region-chip__dot { forced-color-adjust: none; box-shadow: none; outline: 2px solid CanvasText; }
-  .region-toggle[aria-pressed="true"] { background: Highlight; color: HighlightText; }
-  .region-toggle:focus-visible { outline: 3px solid Highlight; box-shadow: none; }
   .swatch[data-selected="true"] { outline: 3px solid Highlight; outline-offset: 2px; }
   .swatch__where { border-top: 1px solid CanvasText; color: LinkText; }
   .swatch__where[aria-pressed="true"] { background: Highlight; color: HighlightText; }
   .swatch__where[aria-pressed="true"]::before { color: HighlightText; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .region-toggle:active { transform: none; }   /* the 150 ms dim fade is already off via the global rule in section 17: the dim appears instantly */
-}
+/* prefers-reduced-motion: the 150 ms dim fade is already off via the global rule in section 17: the dim appears instantly. */

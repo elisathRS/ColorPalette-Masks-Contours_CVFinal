@@ -199,9 +199,8 @@ No existing class changed (round 2, Atlas ruling: dim = canvas overlay, no filte
 | Contours | `svg.region-layer.region-layer--outline` (`aria-hidden="true"`, `viewBox` = image pixels, `preserveAspectRatio="none"`) | Per region two `<path>`: `.region-outline__halo` and `.region-outline__line`. Put all halos (black casing) first, then all lines (white core). Stroke widths are screen px (non-scaling). No animation: shown and hidden with `data-mask` (and `data-outlines`), resting opacity 1 |
 | Badges | `div.region-badges` > `span.region-badge` | Text = region number, `aria-hidden="true"`. Inline `style="--x:42.5; --y:30"` = percent of the stage; place at a point inside the region. 24 px, solid (not glass). No animation |
 | Status line | `div.region-chip` > `__dot` (optional), `__text`, `__note` (optional) | **Not over the photo, not glass.** In normal flow directly under the photo (inside the `figure` after the stage = footer row with a top hairline, or right after the figure = its own card). Solid `--surface-solid`, height reserved for two lines (primary `--text-md` semibold + quiet note `--text-sm` `--text-secondary`, >= 6.6:1 light and dark) so nothing jumps. Text e.g. "3 areas · 14% of the photo"; note e.g. "Plus small scattered spots". Optional `style="--c:#E76F51"` for the dot (opaque, hairline). Not interactive, no `role`, no `aria-live`: the same text goes to `#status`. `.glass` on it is harmless (overridden). `.region-chip--top` is removed (nothing covers the photo any more) |
-| Toggle (glass) | `button.region-toggle.glass` | `aria-pressed`; pressed = solid `--accent` + check. Top right of the stage, 44 px. Controls `data-mask`. The only glass over the photo |
 | Status wrapper | `div#locate-status.locate-status[data-state]` > `.region-chip` + `.btn-row.locate-actions` | Round 3. In flow under the photo; flex-wrap, so Clear / Try again sit beside the card and wrap below at 320 px or 200 % text (card basis `min(100%, 16rem)`). `min-height` = the card's two-line height, so the swatches never jump. `data-state="error"` adds a 6 px `--danger` bar to the card (text carries the meaning). The idle hint is a `.region-chip__text` with no dot: the card then uses the full width. Further `__note` lines stack under `__text`. Actions are right-aligned, 44 px buttons |
-Do not use `.btn.glass`; `.region-toggle` is its own class. The toggle goes in the stage after the layers; the status line goes outside the stage.
+There is no toggle over the photo: the trigger is the per-swatch `button.swatch__where`, and nothing over the photo is glass. (The earlier glass `.region-toggle` was removed from CSS and this spec in review round 1.) The status line goes outside the stage.
 
 ### 8.2 Tokens (added; same value in light and dark, because the photo does not follow the theme)
 `--region-stroke` #ffffff (core) · `--region-halo` #000000 (casing) · `--region-stroke-w` 2px · `--region-halo-w` 4px · `--region-dim` black 55 % ·
@@ -211,18 +210,16 @@ Round 2: `--region-dim` replaces my unreleased `--region-mask-gray` / `--region-
 
 ### 8.3 Why two-tone
 - **Contour = opaque black casing (4 px) under an opaque white core (2 px)**, per Alex (color science, replaces my earlier blue idea). A single white, black or palette-colored stroke fails on some photos; with both tones one always differs from whatever is adjacent (worst case 4.58:1 against any sRGB color, above the 3:1 of WCAG 1.4.11). Black never below 85 % alpha. Widths are screen px (non-scaling), constant at any zoom. The `.region-outline__halo` class is the black casing and `.region-outline__line` the white core (names kept). Casings are drawn before all cores. Contours always come with a text cue (the chip text and numbered badges, SC 1.4.1). The dim only darkens other pixels; the selected region is never tinted.
-- **Toggle edge = light inner border + dark 1 px outer ring.** Glass tint alone has no boundary over a white photo (light scheme) or a black one (dark scheme); the dark ring shows on white (3.9:1), the light border on black.
 - **Status line is solid, not glass**, because it no longer floats over the photo: nothing to frame, and text on `--surface-solid` is >= 7:1 (primary) and >= 6.6:1 (note) with no dependence on the photo.
 - **Dim limit:** a selected region that is itself near black cannot stand out from a dimmed black background, so contours and badges always accompany the mask; do not offer the mask without them.
 
 ### 8.4 Settings and fallbacks
-- Light/dark: the status line and toggle follow the scheme through the tokens; contours, badges and the dim are identical in both.
+- Light/dark: the status line and swatch trigger follow the scheme through the tokens; contours, badges and the dim are identical in both.
 - `prefers-reduced-motion`: the 150 ms dim fade is off (the dim appears instantly). Nothing else animates.
-- `prefers-reduced-transparency` / `prefers-contrast: more`: toggle solid with `currentColor` border; status line gets a 2 px `currentColor` outline; stroke 3 px + casing 6 px, `--region-dim` 72 %, badges 28 px, selected ring 4 px of `currentColor`.
-- `forced-colors`: contours `Canvas` core over a `CanvasText` casing, badges `Highlight`/`HighlightText`, status line and toggle system colors; the photo and the dim canvas keep `forced-color-adjust: none`.
-- No `backdrop-filter`: `.glass` is solid. Blur budget: toolbar + toggle = 2; while a sheet or dialog is open the toggle drops its blur (CSS `:has(dialog[open])`).
-- Narrow (<= 480 px): toggle uses a `--space-2` inset; the status line keeps its two-line reserved height.
-- Toggle focus: white 3 px ring inside a 3 px `--focus-ring` ring (visible on any photo).
+- `prefers-reduced-transparency` / `prefers-contrast: more`: status line gets a 2 px `currentColor` outline; stroke 3 px + casing 6 px, `--region-dim` 72 %, badges 28 px, selected ring 4 px of `currentColor`.
+- `forced-colors`: contours `Canvas` core over a `CanvasText` casing, badges `Highlight`/`HighlightText`, status line system colors; the photo and the dim canvas keep `forced-color-adjust: none`.
+- No `backdrop-filter`: `.glass` is solid. Blur budget: this feature adds no blurred layer (toolbar only, 1 of the max 3); no `:has(dialog[open])` rule is needed.
+- Narrow (<= 480 px): the status line keeps its two-line reserved height.
 
 ### 8.5 Unverified (Vera to measure)
 Photo `<img>` pixels unchanged when the mask is on (screenshot of a selected-color pixel vs the unmasked photo, tolerance 0, with the canvas transparent there); dim canvas aligned with the photo at several widths; status line text contrast in light, dark and contrast-more; dim edge smoothing; two-tone contour visibility on a blue-sky and a night photo.
