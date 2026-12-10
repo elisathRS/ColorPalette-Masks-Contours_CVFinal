@@ -728,7 +728,7 @@ img, video, canvas { max-width: 100%; display: block; }
    in rem/em (it scales with text size) and by tier (the tiers are in rem too, so 320 px at 200 % text lands in the narrowest one):
      wide   (>= 36rem)  card column + actions column; card area = 2 text lines + 1 note line (error text on two lines, or text + note + indeterminate bar)
      mid    (<= 36rem)  card, then the actions row (1 row of buttons) below; reserved either way (idle, unavailable)
-     narrow (<= 18rem)  card area = 5 text lines + 2 note lines, actions area = 2 rows of buttons (320 px at ~200 % text)
+     narrow (<= 18rem)  card area = 9 text lines + 2 note lines, actions area = 2 rows of buttons (320 px at ~200 % text; always reserved, in every state)
    Each row is minmax(reserved, auto): it only grows for the documented exception (three note lines: capped + scattered + hint), never for a normal state.
    A taller idle is accepted (empty space under the hint card). Loom may leave .locate-actions out; the reserve does not depend on it.
    Line heights match .region-chip__text (--text-md x 1.3) and __note (--text-sm x 1.3). Hidden with the hidden attribute. */
@@ -751,7 +751,7 @@ img, video, canvas { max-width: 100%; display: block; }
 }
 @media (max-width: 18rem) {
   .locate-status {
-    --locate-card-h: calc(5 * var(--locate-t) + 2 * var(--locate-n) + var(--locate-pad));
+    --locate-card-h: calc(9 * var(--locate-t) + 2 * var(--locate-n) + var(--locate-pad));   /* the idle hint itself runs ~6-7 lines here and error ~+0.5 line more (measured), so 9 */
     --locate-actions-h: calc(2 * var(--locate-btn) + var(--space-2));
   }
 }
