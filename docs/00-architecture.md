@@ -252,6 +252,10 @@ Region fields: `area` = pixel count of the connected component on the color's op
 coordinates). `share` = `area / sampled`, the same denominator as color `share`, so the region shares of one color add up to **at most**
 that color's `share`. `bbox` = `[x, y, w, h]` in label-map pixels. `points` = outline polygon as a flat list of at most 200
 (`REGIONS.MAX_POINTS`) points, so `points.length ≤ 400`. All are plain numbers.
+`points` is `[]` (no outline) only for a true background frame: the region's `area` is at least 0.98 of the label map
+(`area >= 0.98 * width * height`), or its simplified contour is just the 4 image corners. A region that merely touches all four edges
+still gets its outline. The UI must not draw an empty polygon, but it still counts such a region and highlights its area
+(from `labelMap` for that color, or from `bbox`).
 The worker validates this contract (length, alignment, index range, caps, sort order, finite numbers, and one color's region shares adding up to at most its `share`). A violation is a pipeline bug and
 returns `error{code:'KMEANS_FAILED', message:'regions contract: …'}`, and the worker stays up. `CvClient` checks the shape
 (`labelMap.byteLength === width*height`, `regions.length === colors.length`) and passes the fields through untouched.
