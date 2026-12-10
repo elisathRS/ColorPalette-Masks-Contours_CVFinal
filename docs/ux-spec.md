@@ -100,7 +100,7 @@ the Back button (`#/extract`, `#/library`, `#/palette/<id>`, `#/camera`). No ser
 | `#btn-camera-cancel` | "Cancel" | Esc does the same |
 | `#camera-message` | Permission and device problems, with actions | |
 | `#view-result` | Result of an extraction (mode `unsaved`) and a saved palette (mode `saved`, `#/palette/<id>`) | `h1` `#result-title` is the palette name in saved mode and "Your palette" in unsaved mode. `data-mode="unsaved\|saved"` |
-| `#result-photo` | The photo (solid, true color, never tinted) | `alt` = "Your photo". In saved mode with no preview: placeholder (see 2.4). Nothing is ever drawn over it |
+| `#result-photo` | The photo (solid, true color, never tinted) | `alt` = "Your photo". In saved mode with no preview: placeholder (see 2.4). Nothing is ever drawn over it, except the temporary "Show in photo" overlay in section 10 |
 | `#result-status` | Inline status beside or under the photo and next to the palette ("Reading photo…", "Finding colors…", "6 colors found", errors) | Never over the photo. Plain text, not a live region (the same text goes to `#status`) |
 | `#palette-list` | `<ul>` of swatches | `aria-label="Palette, 6 colors"` |
 | Swatch (one `<li>` of `#palette-list` each) | Swatch component. See 2.3 | `data-index`, `data-hex`. Classes: see ui-spec crosswalk |
@@ -142,6 +142,7 @@ automatically (black or white) by Alex's contrast helper, never lower than 4.5:1
 - Visible text always shows: `#E76F51`, `rgb(231, 111, 81)`, `31%` (rounded to whole numbers; under 1% shows "<1%"). The share bar is decoration (`aria-hidden`).
 - States: default, hover, focus-visible, copied. When copied, a "Copied" tag appears **beside** the HEX text for 1.5 s (the HEX text stays visible and
   selectable, never replaced); the toast and live region also say it.
+- A third button, "Show in photo" (`button[data-role="locate"]`), follows Copy RGB in an unsaved or just-saved result. It is a toggle and the chip still copies. See section 10.
 - The palette list is ordered by share, largest first (color object contract).
 - Library tiles use a **palette strip** with proportional widths and the same names, not full swatches.
 
@@ -284,6 +285,7 @@ If a row elsewhere in this spec gives a different number, this table wins.
 | `restored`, `renamed`, `engine-restarted`, `reset-done` toasts | 3 s | Toast closes |
 | `saved`, `export-done`, `import-done` toasts | 6 s | Toast closes |
 | "Copied" tag beside HEX | 1.5 s | Tag disappears |
+| Finding the areas of a chosen color (`locate-preparing`, section 10) | 10 s | `locate-timeout` |
 
 Toasts and banners are not live regions; the text goes to `#status`. Toasts pause while hovered or focused.
 
@@ -395,7 +397,7 @@ owner should confirm on a real Mac.
 - **Punctuation:** status lines and button labels have no final period ("Finding colors…"). Full-sentence messages end with a period. Errors are full sentences
   that give a next step. Use "…" (one character) for waits. Use curly quotes around names: Deleted “Sunset”.
 - **Glossary (use only these words):** palette · color · library · photo · camera · extract (verb, button) · save · delete · undo · export · import · storage ·
-  color engine (for the OpenCV worker). American spelling ("color").
+  color engine (for the OpenCV worker) · area (one connected part of the photo closest to a color; section 10). American spelling ("color").
 - **Never in normal copy:** OpenCV, Wasm, WebAssembly, worker, IndexedDB, quota, k-means, cluster, centroid, Lab, heap, transaction, cache. Exceptions:
   `#repair-details` (OpenCV version, memory, database name) and the How it works page, which explains these words on purpose.
 - **Settings labels in plain words:**
@@ -424,7 +426,7 @@ Everything works without a pointer. Tab order follows reading order; no positive
 | Any | `#skip-link` → `#nav-extract` → `#nav-library` → `#btn-settings` → `#btn-repair` → banner buttons (if any) → view content → footer links (How it works → Resources → **Source code** → **`#btn-footer-reset`**, last tab stop of the page) |
 | `#view-start` | `#btn-choose-photo` → `#btn-use-camera` → any message button. Enter or Space on the primary opens the picker. The drop zone has no tab stop; dropping is a pointer extra |
 | `#view-camera` | `#btn-capture` → `#btn-camera-cancel` (Esc cancels). When an error shows, its buttons come first |
-| `#view-result` (unsaved) | Photo (not focusable) → swatches (each: copy HEX button, then Copy RGB) → `#btn-copy-all` → `#stepper-k` → `#btn-update` → `#input-name` → `#btn-save` → `#btn-new-photo` |
+| `#view-result` (unsaved) | Photo (not focusable) → swatches (each: copy HEX button, then Copy RGB, then Show in photo; section 10) → `#btn-copy-all` → `#stepper-k` → `#btn-update` → `#input-name` → `#btn-save` → `#btn-new-photo` |
 | `#view-library` | `#filter-favorites` → `#btn-export` → `#btn-import` → each tile (open, favorite, rename, delete) → "Show more" |
 | Sheets and dialogs | See 6.2 |
 
@@ -441,7 +443,7 @@ Everything works without a pointer. Tab order follows reading order; no positive
 | Not color only | The button says "Reset app data" and is underlined like the links, so red is not the only cue. The underline is 2 px thick under `prefers-contrast: more` (testable via computed `text-decoration-thickness`). In forced colors it uses system colors and keeps its text and underline |
 | Tab order | `#skip-link` … → "How it works" → "Resources" → "Source code" → `#btn-footer-reset` |
 
-Shortcuts: Ctrl/⌘+Z undoes the last delete while the toast is visible. No other single-key shortcuts (avoids 2.1.4 conflicts). Esc closes sheets and the camera.
+Shortcuts: Ctrl/⌘+Z undoes the last delete while the toast is visible. No other single-key shortcuts (avoids 2.1.4 conflicts). Esc closes sheets and the camera, and clears a selected color on the result view when no dialog is open (section 10.6).
 
 ### 6.2 Focus
 - **Focus is always visible:** a ring at least 2 px thick (Sable uses 3 px) using `--focus-ring`, 3:1 or better against both the glass chrome and the page, in light, dark and high contrast, offset
@@ -764,16 +766,16 @@ one above; Vera checks the new path before release.
 Added 2026-12-10 (Wren). Owner of the idea: Atlas. Readers: Loom builds, Sable styles, Vera tests (ids, copy and criteria L1 to L24 are the test targets).
 Sources: sections 2.3, 3, 5, 6 of this file · `knowledge/ux-designer-apple-hig/docs/01` to `05` · task card from Atlas (decisions D1 to D4 below).
 
-The idea in one line: choose a color, and the photo shows where that color is. Everything else on the photo goes dark, the areas of that color get a blue
-outline with a number, and a short line says how many areas there are and how much of the photo they cover. It is a way to look, not a way to change anything.
+The idea in one line: choose a color, and the photo shows where that color is. Everything else on the photo goes dark, the areas of that color get a black-and-white
+outline with a blue numbered badge, and a short line says how many areas there are and how much of the photo they cover. It is a way to look, not a way to change anything.
 
 **Copy rules from Alex (color science), adopted 2026-12-10 after the first draft:**
 - C1. **Two different percentages, never one label.** The swatch share (for example 31%) is the share of the photo that was sorted into that color, and it keeps its own
-  place on the swatch. The number on the status line is the share of the photo covered by the outlined areas only (for example 14%). It is never called "share" or "color",
+  place on the swatch. The number on the status line is the share of the photo covered by the counted areas only (for example 14%). It is never called "share" or "color",
   it is never renormalized to the swatch share, and the areas add up to at most the swatch share. The remainder is the scattered spots (C3).
 - C2. **"Closest to this color", never "the color of that object".** The sorting can merge similar hues (a yellow banana can land in an orange color). Copy says the parts of the photo
   *closest to* a color, and never says that a thing in the photo "is" that color.
-- C3. **Scattered spots.** When the share of the photo that belongs to the color but is outside every outlined area is 1% or more, a quiet second line says "Plus small scattered spots". It carries no number.
+- C3. **Scattered spots.** When the share of the photo that belongs to the color but is outside every counted area is 1% or more, a quiet second line says "Plus small scattered spots". It carries no number.
 - C4. **Say "areas", not "regions"** in copy (plainer). "Region" stays an internal word in this spec and in ids and `data-` attributes.
 - C5. **Each area has its own name for screen readers:** "Orange area 1 of 3, 7 percent of the photo" (10.6).
 - C6. **Optional hint** "Different shade? Try more colors." (10.5). Off by default.
@@ -785,7 +787,7 @@ Differences from my first draft: the status line now shows the **total** of the 
 - D3. The swatch already copies HEX on tap. This section decides how selection avoids that conflict (10.1).
 - D4. Copy is English.
 
-**What this section changes elsewhere (Atlas: please approve the one-line cross-references, I did not edit those sections).** Where this section and an
+**What this section changes elsewhere (Atlas approved these; each has a one-line cross-reference in 2.2, 2.3, 5, 6.1 and 3.8).** Where this section and an
 earlier one disagree about the points below, this section wins for this feature only.
 1. 2.2 `#result-photo` says "Nothing is ever drawn over it". New rule: nothing is drawn over the photo **except** the temporary overlay in 10.4, which the
    person asked for and can remove at any moment. The `<img>` itself is never filtered, tinted or re-encoded, and the overlay is a separate layer.
@@ -854,9 +856,9 @@ save, the stepper and navigation all keep working in every state.
 | `locate-idle` | idle | `palette-ready`, nothing selected, the photo and its mask are in memory | Photo normal. Each swatch has an unpressed "Show in photo". `#locate-status` holds a quiet hint | T: Choose Show in photo to see the parts of the photo closest to a color. | Press a button | – | – |
 | `locate-busy` | blocked | Update palette or a new photo is being processed (`extracting`) | The buttons are `aria-disabled="true"`. Any selection was already cleared. The hint stays | Same hint as `locate-idle` | Wait. The colors will come back with `palette-ready` | Follows `extracting` limits (3.8) | – (the palette announcements already cover it) |
 | `locate-preparing` | waiting | A color was chosen but its regions are not ready yet (they are computed right after the colors, so this is rare) | Button pressed. `#locate-status` shows an indeterminate indicator, the text and **Clear**. The photo is **not** dimmed yet (never dim before there is something to show) | T: Finding the parts closest to this color… · Btn: Clear | Clear cancels. The result is shown on its own when ready | 10 s → `locate-timeout` | Finding the parts closest to this color |
-| `locate-one` | success | Ready, exactly one area | Photo dimmed except the parts closest to that color. One blue outline with badge "1". Pressed button, selected swatch | T: 1 area · 12% of the photo · B (second line, only when the scattered share is 1% or more): Plus small scattered spots · Btn: Clear | Clear, press again, tap the photo, Esc | – | Showing #3A7CA5: 1 area, 12 percent of the photo |
+| `locate-one` | success | Ready, exactly one area | Photo dimmed except the parts closest to that color. One black-and-white outline with a blue badge "1". Pressed button, selected swatch | T: 1 area · 12% of the photo · B (second line, only when the scattered share is 1% or more): Plus small scattered spots · Btn: Clear | Clear, press again, tap the photo, Esc | – | Showing #3A7CA5: 1 area, 12 percent of the photo |
 | `locate-many` | success | Ready, 2 or more areas | Dim, one outline plus one badge per area (numbered by size, 1 = largest) | T: 3 areas · 14% of the photo (the total of the 3 areas) · B (second line, same rule): Plus small scattered spots · Btn: Clear | Same | – | Showing #3A7CA5: 3 areas, 14 percent of the photo |
-| `locate-many-capped` | success | More than 9 areas | As `locate-many`, but only the 9 largest get an outline and a badge. The count and the percent in the text still include every area | T: 14 areas · 30% of the photo · B (second line): Outlining the 9 largest. (then, on its own line, the scattered line when it applies) · Btn: Clear | Same | – | Showing #3A7CA5: 14 areas, 30 percent of the photo. Outlining the 9 largest |
+| `locate-many-capped` | success | 10 to 12 counted areas (the engine reports at most 12 areas per color; anything smaller or beyond the cap goes to the scattered remainder) | As `locate-many`, but only the 9 largest get an outline and a badge. The count and the percent in the text include every counted area (at most 12) | T: 11 areas · 30% of the photo · B (second line): Outlining the 9 largest. (then, on its own line, the scattered line when it applies) · Btn: Clear | Same | – | Showing #3A7CA5: 11 areas, 30 percent of the photo. Outlining the 9 largest |
 | `locate-small` | success (an honest "nothing to outline") | The color exists but no area reaches the minimum size (10.7), or the mask has no area at all | Photo **is** dimmed so the person still sees where the scattered pixels are. No outlines, no badges, no separate scattered line (the text already says it). If the mask has no pixels at all, the photo is not dimmed and the same text shows | T: Spread in small spots · B: No area is big enough to outline. · Btn: Clear | Same | – | #3A7CA5 is spread in small spots. No area to outline |
 | `locate-unavailable` | blocked | A palette opened from the library (saved mode), an imported palette, or any result whose photo is no longer in memory | **No "Show in photo" buttons are drawn** (a row of dead buttons would be noise). `#locate-status` shows the note, directly under the thumbnail or the placeholder strip. The saved thumbnail, if there is one, stays as it is, with no overlay | T: Color locations aren’t saved. Choose the photo again to see the parts closest to each color. | The existing "Choose another photo" button starts a new extraction (the palette in the library is not touched) | – | – (static text; read when reached) |
 | `locate-timeout` | error | 10 s in `locate-preparing` with no result | Photo not dimmed. Button not pressed (nothing is shown). `#locate-status` shows the text with the two buttons | T: This took too long. Try again. · Btn: Try again, Clear | **Try again** asks for the same color again. The "Show in photo" button of that color does the same (a keyboard user does not have to go back). Clear dismisses | – | This took too long |
@@ -875,10 +877,11 @@ event). No alert and no dialog anywhere in this feature.
 ### 10.4 The overlay, in words (Sable chooses exact values and token names)
 
 Layers, from the bottom: the photo (`<img>`, untouched), then `#locate-overlay` (dim and outlines), then `#locate-badges`.
-- **Dim:** every pixel that is not the chosen color is darkened (a black scrim of about 60%). Pixels of the chosen color are **not** changed in any way:
-  no tint, no brighten, no blur, so the true color stays visible. Under `prefers-contrast: more` the scrim is about 75%.
-- **Outline:** one closed outline around each region, two-tone: a blue core with a thin white edge on both sides, so it can be seen over a white sky, a
-  black shadow and a blue sea alike (WCAG 1.4.11, 3:1). Blue is the app accent. Under `prefers-contrast: more` the outline is thicker.
+- **Dim (contract, ruled by Atlas):** the photo `<img>` is never filtered, tinted or re-encoded. The dim is a separate overlay layer, a canvas drawn from the label map:
+  every pixel whose label is not the chosen color (scattered pixels of the chosen color count as chosen, so they stay lit) gets a black scrim of about 60%.
+  Pixels of the chosen color are **not** changed in any way: no tint, no brighten, no blur, so the true color stays visible. Under `prefers-contrast: more` the scrim is about 75%.
+- **Outline:** one closed outline around each counted area, two-tone **black and white** (color-rules §4, ui-spec §8.3): a black casing about 4 px under a white core about 2 px,
+  so it can be seen over a white sky, a black shadow and a blue sea alike (WCAG 1.4.11, 3:1 between its two tones). **Blue is for the badges only.** Under `prefers-contrast: more` the outline is thicker.
 - **Badge:** a solid blue circle with a white number, white ring, number at least 14 px and bold, text contrast at least 4.5:1 (white on the accent blue is
   5.4:1). One per region, placed inside the region (Iris supplies an anchor point), nudged so two badges never overlap. The number is the region's rank by
   size (1 = largest). A badge is not a button. It is only a label, so it does not need a 44 px target.
@@ -897,8 +900,8 @@ Layers, from the bottom: the photo (`<img>`, untouched), then `#locate-overlay` 
 | Idle hint | Choose Show in photo to see the parts of the photo closest to a color. |
 | Preparing | Finding the parts closest to this color… |
 | One area | 1 area · 12% of the photo |
-| Several areas | 3 areas · 14% of the photo (total of the outlined areas) |
-| Scattered spots, second line, only when the share outside the outlined areas is 1% or more | Plus small scattered spots |
+| Several areas | 3 areas · 14% of the photo (total of the counted areas) |
+| Scattered spots, second line, only when the share outside the counted areas is 1% or more | Plus small scattered spots |
 | Over 9 areas, extra line | Outlining the 9 largest. |
 | No area big enough | Spread in small spots / No area is big enough to outline. |
 | Optional hint (C6, off by default) | Different shade? Try more colors. |
@@ -911,7 +914,7 @@ Layers, from the bottom: the photo (`<img>`, untouched), then `#locate-overlay` 
 
 Notes on the copy:
 - "Photo", not "image", because the glossary (section 5) says photo. Atlas's example said "image": say if you want it back.
-- The percent on the status line is the share of the whole **photo** covered by the outlined areas together (C1). Whole numbers, "<1%" for less than 1 (same formatter as the swatch
+- The percent on the status line is the share of the whole **photo** covered by the counted areas together (C1). "Counted" means the areas the engine reports (at most 12 per color); 9 or fewer are outlined and numbered. Whole numbers, "<1%" for less than 1 (same formatter as the swatch
   share, so Loom reuses `formatShare`). It is never renormalized: a swatch that says 31% may sit next to a status line that says 14%, because the other 17% is spread in spots
   too small to outline. That gap is why the scattered line exists. The same "of the photo" wording is fine because the swatch number has no label text of its own; the status line never uses the word "share" or "color" for its number.
 - The sum must not exceed the swatch share (plus rounding of 1 point). If Iris returns more, that is a bug to fix in the data, not a number to hide.
@@ -945,6 +948,7 @@ focusable. In saved mode: no Show buttons (`locate-unavailable`); the note is pl
 - `Show in photo for color 1`, role button, state pressed or not pressed. When pressed, its description is the status text ("3 areas, 14% of the photo").
 - `#locate-overlay` and `#locate-badges` are `aria-hidden="true"`. A number floating over a photo means nothing without seeing the picture.
 - **Each area has a name (C5).** `#locate-areas` is a visually hidden `<ol>` inside `#locate-status`, one `<li>` per outlined area (at most 9), in badge order: `Orange area 1 of 3, 7 percent of the photo`.
+  **Accepted:** the per-area percents are rounded one by one, so they may not add up to the percent in the status line. No rule forces them to match.
   The color word comes from `describeColor` (6.4), the HEX when it returns nothing (`#3A7CA5 area 1 of 3, 7 percent of the photo`). "of 3" is the number of outlined areas.
   Percent is that one area's share of the whole photo. The list is for browsing with a screen reader and is not read out on its own (it is not a live region). In `small` and `unavailable` it is empty and absent.
   Nothing in it says what the thing in the photo is; it names the color the area is closest to.
@@ -978,7 +982,7 @@ An area (internally a region) is one connected set of the pixels closest to the 
 - **Forced colors:** the photo, dim, outlines and badge fills keep their colors (they carry the meaning; `forced-color-adjust: none` on the overlay). The status line and buttons use system colors. The badge keeps its number text.
 - **Contrast of text:** `#locate-text` at least 4.5:1 on its surface in light and dark. The idle hint uses secondary text at 4.5:1 or better. The selected-swatch ring and the pressed look of the button are at least 3:1 against what they touch.
 - **Zoom and reflow:** at 320 CSS px and at 200% text the overlay still lines up, the status line wraps to at most two lines, nothing scrolls sideways, "Show in photo" wraps under the share line without being cut off.
-- **Not by color alone:** the lit versus dimmed difference is brightness, not hue. The outline is two-tone and numbered. The selected swatch has a ring, a pressed check on its button, and the HEX in the description.
+- **Not by color alone:** the lit versus dimmed difference is brightness, not hue. The outline is two-tone (black and white) and numbered. The selected swatch has a ring, a pressed check on its button, and the HEX in the description.
 
 ### 10.9 Flow
 
@@ -1001,7 +1005,7 @@ An area (internally a region) is one connected set of the pixels closest to the 
 ### 10.10 Acceptance criteria for Vera
 
 Fixtures (to be built by Alex or Vera, generated, not downloaded): **F1** a photo where one palette color forms exactly 3 separate blocks of about 12%, 5% and 2% of the area. **F2** a
-photo where a color forms exactly 1 block of about 20%. **F3** a photo where a color is scattered as single pixels, none reaching 0.5% as one area. **F4** a photo with a color in 12 or more blocks of at least 0.6% each.
+photo where a color forms exactly 1 block of about 20%. **F3** a photo where a color is scattered as single pixels, none reaching 0.5% as one area. **F4** a photo with a color in 11 separate blocks of at least 0.6% each (the engine caps at 12 areas per color; a second variant with 14 blocks must report 12 counted areas, the two smallest going to the scattered remainder).
 **F5** a phone-style photo with a rotation flag (EXIF orientation 6). Tolerance for every percent: plus or minus 1 point.
 
 | # | Check | Expected |
@@ -1009,11 +1013,11 @@ photo where a color forms exactly 1 block of about 20%. **F3** a photo where a c
 | L1 | Result of F1 is ready | Each swatch `li` has one `button[data-role="locate"]`, visible text "Show in photo", accessible name `Show in photo for color N`, `aria-pressed="false"`. `#locate-status[data-state="idle"]` shows the idle hint |
 | L2 | The swatch chip still copies | Click the chip: clipboard has the HEX, toast "Copied #…", **no** overlay, `#view-result` has no `data-locating`. Copy RGB and Copy all unchanged |
 | L3 | Press Show in photo on the F1 color | Within 1 s: button `aria-pressed="true"`, `#view-result[data-locating]` = that index, `#locate-status[data-state="many"][data-regions="3"][data-covered="19"]`, text exactly "3 areas · 19% of the photo" (use the real total of the three blocks, 12+5+2), 3 `[data-role="locate-badge"]` with texts "1","2","3". `#locate-areas` has 3 items such as "Orange area 1 of 3, 12 percent of the photo". The covered percent is not equal to the swatch share (C1) and is never larger than it |
-| L4 | Overlay pixels | In `#locate-overlay`, a pixel inside a region has alpha 0, a pixel outside all regions has alpha about 0.6 (0.5 to 0.7). The `<img>` has no `filter`, `opacity` or `mix-blend-mode`, and the swatch backgrounds are unchanged |
+| L4 | Overlay pixels | The dim is a separate canvas drawn from the label map (the `<img>` is never filtered). In `#locate-overlay`, a pixel whose label is the chosen color (inside a counted area **or** scattered) has alpha 0 in the dim layer, and any other pixel has alpha about 0.6 (0.5 to 0.7). The `<img>` has no `filter`, `opacity` or `mix-blend-mode`, and the swatch backgrounds are unchanged |
 | L5 | Alignment | The overlay box equals the displayed photo box (±1 px) at 1280 px, at 320 px, and at 200% text. Also true for F5 (the rotated photo): the first region's badge lies inside the region as shown in the photo |
 | L6 | One area (F2) | `data-state="one"`, text "1 area · 20% of the photo", one badge "1" |
 | L7 | Small spots (F3) | `data-state="small"`, text "Spread in small spots" and "No area is big enough to outline.", photo dimmed, **0** badges, `#btn-locate-clear` present |
-| L8 | Over 9 areas (F4) | `data-state="many-capped"` with `data-regions` at least 12, exactly 9 badges ("1" to "9"), extra line "Outlining the 9 largest.", `#locate-areas` has 9 items |
+| L8 | Over 9 areas (F4) | `data-state="many-capped"` with `data-regions` 11 (never more than 12, also with the 14-block variant, where `data-regions` is 12), exactly 9 badges ("1" to "9"), extra line "Outlining the 9 largest.", `#locate-areas` has 9 items |
 | L8a | Scattered line (C3) | On F1 with extra scattered pixels worth 3% of the photo: "Plus small scattered spots" shows, `data-scattered="true"`, and the line has no digits. On F2 (nothing scattered): the line is absent. Covered percent plus scattered never exceeds the swatch share by more than 1 point |
 | L8b | Closest to (C2) | No visible or hidden string of this feature says "the color of", "is the color", "object" or "appears" as a claim about what is in the photo. The idle, preparing, error and library texts contain "closest to" |
 | L8c | Optional hint (C6) | With the `locateHint` flag off (default) "Different shade? Try more colors." never renders. With it on and a fixture over the threshold, it renders after the status text, is not focusable and has no `aria-live` |
@@ -1031,7 +1035,7 @@ photo where a color forms exactly 1 block of about 20%. **F3** a photo where a c
 | L20 | Names and ARIA | axe: no violations in the result view with a color selected. Overlay and badges have `aria-hidden="true"`. The pressed button has `aria-describedby="locate-text"`. Every `[data-role="locate"]` is at least 44 px high and at least 44 px wide (24 px minimum, WCAG 2.5.8) |
 | L21 | Keyboard only | Tab order per swatch is chip → Copy RGB → Show in photo. Space or Enter on Show selects, Enter again clears. Esc clears. No keyboard trap. Focus ring at least 3:1 and visible on the button |
 | L22 | Reduced motion | With `prefers-reduced-motion: reduce`, computed transition and animation durations on the overlay, badges and the status indicator are 0 (or none). Without it, the only transition is the 150 ms fade of the dim |
-| L23 | Contrast and modes | Light, dark, `prefers-contrast: more`, `prefers-reduced-transparency: reduce`, forced colors: `#locate-text` at least 4.5:1, badge text at least 4.5:1, outline visible (3:1 between its two tones and against a white-sky fixture and a black-shadow fixture). Under contrast more, dim alpha about 0.75. The two glass layers rule (6.5) is unaffected: `#locate-status` has no `.glass` |
+| L23 | Contrast and modes | Light, dark, `prefers-contrast: more`, `prefers-reduced-transparency: reduce`, forced colors: `#locate-text` at least 4.5:1, badge text at least 4.5:1, outline is a black casing (about 4 px) under a white core (about 2 px): black against white is at least 3:1 (it is 21:1), and the outline is visible against a white-sky fixture (the black casing shows) and a black-shadow fixture (the white core shows), sampled from the canvas. Badges are the only blue element: badge fill against white text at least 4.5:1. Under contrast more, dim alpha about 0.75. The two glass layers rule (6.5) is unaffected: `#locate-status` has no `.glass` |
 | L24 | Copy lint | All new strings pass the rules of section 5: no "we", no banned blame words, no mask, contour, pixel, k-means, cluster, OpenCV. Singular and plural correct for 1 and 2 areas. The word "region" appears in no visible or hidden string. Photos and swatches contain no text added by this feature |
 
 ### 10.12 Risks named in this section
