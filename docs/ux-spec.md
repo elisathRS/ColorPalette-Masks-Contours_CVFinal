@@ -845,6 +845,7 @@ columns below 600 px, and the buttons wrap under the share line.
 **10.2a No jumping layout.** The status line has a fixed minimum height from the moment the palette is ready (it holds the idle hint). If it grew only when a
 color is selected, the swatches would slide down under the person's finger and the next tap would hit the wrong button. The reserved room is two lines (main line plus the scattered line, or the main line wrapping once). Each line must fit
 on one line at 320 px wide and 200% text where possible; if a line wraps, the slot still must not grow after the first result appears.
+**Accepted exception (Atlas, 2026-12-10, round 2 review):** the rare stack of three note lines (the capped note, "Plus small scattered spots" and the optional hint, which is off by default) may grow the card by one line. Every other state stays inside the reserved room.
 
 ### 10.3 State inventory
 
