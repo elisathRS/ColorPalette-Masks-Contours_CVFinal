@@ -1,0 +1,1352 @@
+{
+  "version": 1,
+  "generator": "tests/eval/make-eval-set.mjs",
+  "params": {
+    "k": 6,
+    "colorSpace": "lab"
+  },
+  "images": [
+    {
+      "id": "01-ticking-stripes",
+      "file": "images/01-ticking-stripes.png",
+      "title": "Navy and mustard striped fabric",
+      "colors": [
+        {
+          "name": "cream",
+          "rgb": [
+            239,
+            230,
+            210
+          ],
+          "share": 0.5015
+        },
+        {
+          "name": "navy blue",
+          "rgb": [
+            39,
+            64,
+            107
+          ],
+          "share": 0.3324
+        },
+        {
+          "name": "mustard",
+          "rgb": [
+            217,
+            163,
+            43
+          ],
+          "share": 0.1661
+        }
+      ],
+      "target": {
+        "name": "navy blue",
+        "rgb": [
+          39,
+          64,
+          107
+        ],
+        "areas": 3
+      },
+      "notes": "Three wide navy stripes between cream and mustard, soft fold shadow and vignette. An easy fabric with clear edges. Closest pair of true colors: cream and mustard, ΔE2000 25.1."
+    },
+    {
+      "id": "02-polka-dots",
+      "file": "images/02-polka-dots.png",
+      "title": "Teal fabric with white and coral dots",
+      "colors": [
+        {
+          "name": "teal",
+          "rgb": [
+            30,
+            130,
+            130
+          ],
+          "share": 0.8123
+        },
+        {
+          "name": "white",
+          "rgb": [
+            245,
+            245,
+            240
+          ],
+          "share": 0.094
+        },
+        {
+          "name": "coral",
+          "rgb": [
+            236,
+            106,
+            92
+          ],
+          "share": 0.0938
+        }
+      ],
+      "target": {
+        "name": "white",
+        "rgb": [
+          245,
+          245,
+          240
+        ],
+        "areas": 6
+      },
+      "notes": "Six white and six coral dots (r 22 px) on teal, a soft highlight in the top left. Dots are well above the size limit. Closest pair of true colors: white and coral, ΔE2000 36.9."
+    },
+    {
+      "id": "03-gingham",
+      "file": "images/03-gingham.png",
+      "title": "Red gingham check",
+      "colors": [
+        {
+          "name": "light red",
+          "rgb": [
+            232,
+            150,
+            156
+          ],
+          "share": 0.496
+        },
+        {
+          "name": "white",
+          "rgb": [
+            244,
+            242,
+            238
+          ],
+          "share": 0.2557
+        },
+        {
+          "name": "red",
+          "rgb": [
+            190,
+            38,
+            45
+          ],
+          "share": 0.2484
+        }
+      ],
+      "target": {
+        "name": "red",
+        "rgb": [
+          190,
+          38,
+          45
+        ],
+        "areas": 12
+      },
+      "notes": "Three tones from one gingham weave: white, light red where one thread shows, red where both cross. Twelve separate red squares. Light red against white is a modest difference. Closest pair of true colors: light red and white, ΔE2000 28.4."
+    },
+    {
+      "id": "04-nine-patch-quilt",
+      "file": "images/04-nine-patch-quilt.png",
+      "title": "Nine-patch quilt block",
+      "colors": [
+        {
+          "name": "cream",
+          "rgb": [
+            236,
+            228,
+            206
+          ],
+          "share": 0.4487
+        },
+        {
+          "name": "rust",
+          "rgb": [
+            178,
+            84,
+            40
+          ],
+          "share": 0.3641
+        },
+        {
+          "name": "teal",
+          "rgb": [
+            34,
+            112,
+            120
+          ],
+          "share": 0.0833
+        },
+        {
+          "name": "sage green",
+          "rgb": [
+            140,
+            165,
+            125
+          ],
+          "share": 0.076
+        },
+        {
+          "name": "mustard",
+          "rgb": [
+            216,
+            164,
+            44
+          ],
+          "share": 0.0278
+        }
+      ],
+      "target": {
+        "name": "rust",
+        "rgb": [
+          178,
+          84,
+          40
+        ],
+        "areas": 4
+      },
+      "notes": "Five fabrics in a nine-patch. Four rust corner patches, each with a sage circle in it. Seams are not drawn; the weave and a soft shadow add texture. Closest pair of true colors: cream and sage green, ΔE2000 22.8."
+    },
+    {
+      "id": "05-half-square-triangles",
+      "file": "images/05-half-square-triangles.png",
+      "title": "Quilt of rust and indigo triangles",
+      "colors": [
+        {
+          "name": "cream",
+          "rgb": [
+            240,
+            232,
+            214
+          ],
+          "share": 0.6976
+        },
+        {
+          "name": "rust",
+          "rgb": [
+            178,
+            84,
+            40
+          ],
+          "share": 0.1513
+        },
+        {
+          "name": "indigo",
+          "rgb": [
+            52,
+            60,
+            140
+          ],
+          "share": 0.1511
+        }
+      ],
+      "target": {
+        "name": "rust",
+        "rgb": [
+          178,
+          84,
+          40
+        ],
+        "areas": 6
+      },
+      "notes": "Six rust and six indigo triangles, each set in a cream square, so none touch. Rust and indigo are far apart in hue. Closest pair of true colors: cream and rust, ΔE2000 42.0."
+    },
+    {
+      "id": "06-brick-patchwork",
+      "file": "images/06-brick-patchwork.png",
+      "title": "Brick patchwork of five fabrics",
+      "colors": [
+        {
+          "name": "sage green",
+          "rgb": [
+            140,
+            165,
+            125
+          ],
+          "share": 0.2103
+        },
+        {
+          "name": "rust",
+          "rgb": [
+            178,
+            84,
+            40
+          ],
+          "share": 0.1678
+        },
+        {
+          "name": "seam gap",
+          "rgb": [
+            205,
+            196,
+            178
+          ],
+          "share": 0.1675
+        },
+        {
+          "name": "indigo",
+          "rgb": [
+            52,
+            60,
+            140
+          ],
+          "share": 0.1659
+        },
+        {
+          "name": "cream",
+          "rgb": [
+            238,
+            230,
+            210
+          ],
+          "share": 0.1453
+        },
+        {
+          "name": "plum",
+          "rgb": [
+            110,
+            50,
+            92
+          ],
+          "share": 0.1432
+        }
+      ],
+      "target": {
+        "name": "sage green",
+        "rgb": [
+          140,
+          165,
+          125
+        ],
+        "areas": 4
+      },
+      "notes": "Randomly laid bricks (seeded) in five fabrics with a thin seam gap. Target is the fabric with the most bricks (4). Neighbours never share a fabric. The seam gap is a sixth paint (about 17 percent of the pixels, close to cream), so all six slots of k=6 are needed. Closest pair of true colors: seam gap and cream, ΔE2000 7.9."
+    },
+    {
+      "id": "07-red-mug-on-wood",
+      "file": "images/07-red-mug-on-wood.png",
+      "title": "Red mug on a wooden table",
+      "colors": [
+        {
+          "name": "wood brown",
+          "rgb": [
+            138,
+            90,
+            51
+          ],
+          "share": 0.7897
+        },
+        {
+          "name": "mug red",
+          "rgb": [
+            196,
+            50,
+            40
+          ],
+          "share": 0.1415
+        },
+        {
+          "name": "off-white saucer",
+          "rgb": [
+            236,
+            232,
+            222
+          ],
+          "share": 0.0552
+        },
+        {
+          "name": "coffee",
+          "rgb": [
+            70,
+            40,
+            25
+          ],
+          "share": 0.0135
+        }
+      ],
+      "target": {
+        "name": "mug red",
+        "rgb": [
+          196,
+          50,
+          40
+        ],
+        "areas": 1
+      },
+      "notes": "One red mug (body, rim, handle are one area) on a saucer on wood with strong grain. The mug is shaded like a cylinder, so its red runs from dark to bright with a small highlight. Closest pair of true colors: wood brown and mug red, ΔE2000 18.5."
+    },
+    {
+      "id": "08-lemons-in-bowl",
+      "file": "images/08-lemons-in-bowl.png",
+      "title": "Three lemons above a blue bowl",
+      "colors": [
+        {
+          "name": "pale linen",
+          "rgb": [
+            232,
+            228,
+            218
+          ],
+          "share": 0.6976
+        },
+        {
+          "name": "blue-gray bowl",
+          "rgb": [
+            88,
+            118,
+            150
+          ],
+          "share": 0.2038
+        },
+        {
+          "name": "lemon yellow",
+          "rgb": [
+            236,
+            200,
+            40
+          ],
+          "share": 0.0858
+        },
+        {
+          "name": "leaf green",
+          "rgb": [
+            70,
+            130,
+            60
+          ],
+          "share": 0.0128
+        }
+      ],
+      "target": {
+        "name": "lemon yellow",
+        "rgb": [
+          236,
+          200,
+          40
+        ],
+        "areas": 3
+      },
+      "notes": "Three separate lemons, the bowl hides their lower edge. Yellow against pale linen is a clear difference, the leaves are small (under 1 percent each). Closest pair of true colors: pale linen and lemon yellow, ΔE2000 25.7."
+    },
+    {
+      "id": "09-apples-on-green-cloth",
+      "file": "images/09-apples-on-green-cloth.png",
+      "title": "Four red apples and one green apple",
+      "colors": [
+        {
+          "name": "green cloth",
+          "rgb": [
+            76,
+            120,
+            70
+          ],
+          "share": 0.7888
+        },
+        {
+          "name": "apple red",
+          "rgb": [
+            186,
+            36,
+            40
+          ],
+          "share": 0.167
+        },
+        {
+          "name": "light green apple",
+          "rgb": [
+            160,
+            190,
+            80
+          ],
+          "share": 0.0418
+        }
+      ],
+      "target": {
+        "name": "apple red",
+        "rgb": [
+          186,
+          36,
+          40
+        ],
+        "areas": 4
+      },
+      "notes": "Four red apples and one light green apple on a green cloth: the green apple is close to the cloth in hue. Stems are tiny and below the listing limit. Closest pair of true colors: green cloth and light green apple, ΔE2000 26.3. Not listed (under 0.5 percent of the pixels): stem brown 0.24%."
+    },
+    {
+      "id": "10-buttons-on-linen",
+      "file": "images/10-buttons-on-linen.png",
+      "title": "Coral and teal buttons on linen",
+      "colors": [
+        {
+          "name": "linen beige",
+          "rgb": [
+            214,
+            196,
+            166
+          ],
+          "share": 0.8252
+        },
+        {
+          "name": "coral",
+          "rgb": [
+            226,
+            96,
+            84
+          ],
+          "share": 0.1033
+        },
+        {
+          "name": "teal",
+          "rgb": [
+            34,
+            128,
+            138
+          ],
+          "share": 0.0621
+        },
+        {
+          "name": "button holes",
+          "rgb": [
+            40,
+            35,
+            35
+          ],
+          "share": 0.0094
+        }
+      ],
+      "target": {
+        "name": "coral",
+        "rgb": [
+          226,
+          96,
+          84
+        ],
+        "areas": 5
+      },
+      "notes": "Five coral and three teal buttons on strongly woven linen. Each button has four tiny dark holes (about 28 px each) that no engine setting can keep as areas. Closest pair of true colors: linen beige and coral, ΔE2000 31.5."
+    },
+    {
+      "id": "11-coast-bands",
+      "file": "images/11-coast-bands.png",
+      "title": "Coast with sky, hills, sea and sand",
+      "colors": [
+        {
+          "name": "sky blue",
+          "rgb": [
+            120,
+            170,
+            215
+          ],
+          "share": 0.3324
+        },
+        {
+          "name": "sand",
+          "rgb": [
+            226,
+            205,
+            160
+          ],
+          "share": 0.3302
+        },
+        {
+          "name": "sea blue-green",
+          "rgb": [
+            30,
+            100,
+            140
+          ],
+          "share": 0.201
+        },
+        {
+          "name": "hill green",
+          "rgb": [
+            70,
+            110,
+            70
+          ],
+          "share": 0.0889
+        },
+        {
+          "name": "cloud white",
+          "rgb": [
+            244,
+            244,
+            242
+          ],
+          "share": 0.0475
+        }
+      ],
+      "target": {
+        "name": "sand",
+        "rgb": [
+          226,
+          205,
+          160
+        ],
+        "areas": 1
+      },
+      "notes": "Horizontal bands with a strong sky gradient from deep to pale. The sea and sky are both blue, with a lighter horizon band. Target is the one sand area. Closest pair of true colors: sand and cloud white, ΔE2000 17.4."
+    },
+    {
+      "id": "12-sunset-mountains",
+      "file": "images/12-sunset-mountains.png",
+      "title": "Sunset over two mountain ridges",
+      "colors": [
+        {
+          "name": "sunset orange",
+          "rgb": [
+            240,
+            140,
+            70
+          ],
+          "share": 0.4567
+        },
+        {
+          "name": "near ridge dark",
+          "rgb": [
+            50,
+            35,
+            70
+          ],
+          "share": 0.3459
+        },
+        {
+          "name": "far ridge purple",
+          "rgb": [
+            120,
+            80,
+            130
+          ],
+          "share": 0.1757
+        },
+        {
+          "name": "sun yellow",
+          "rgb": [
+            250,
+            215,
+            100
+          ],
+          "share": 0.0216
+        }
+      ],
+      "target": {
+        "name": "sun yellow",
+        "rgb": [
+          250,
+          215,
+          100
+        ],
+        "areas": 1
+      },
+      "notes": "Orange sky that brightens toward the horizon, a pale sun partly behind the far ridge, a purple ridge and a very dark ridge. A glow around the sun lightens the sky and the sun. Closest pair of true colors: near ridge dark and far ridge purple, ΔE2000 18.4."
+    },
+    {
+      "id": "13-trees-and-meadow",
+      "file": "images/13-trees-and-meadow.png",
+      "title": "Four fir trees on a meadow",
+      "colors": [
+        {
+          "name": "sky blue",
+          "rgb": [
+            140,
+            190,
+            230
+          ],
+          "share": 0.4927
+        },
+        {
+          "name": "meadow green",
+          "rgb": [
+            110,
+            160,
+            70
+          ],
+          "share": 0.3362
+        },
+        {
+          "name": "fir green",
+          "rgb": [
+            30,
+            85,
+            50
+          ],
+          "share": 0.1613
+        },
+        {
+          "name": "trunk brown",
+          "rgb": [
+            90,
+            60,
+            40
+          ],
+          "share": 0.0099
+        }
+      ],
+      "target": {
+        "name": "fir green",
+        "rgb": [
+          30,
+          85,
+          50
+        ],
+        "areas": 4
+      },
+      "notes": "Four dark triangular firs against sky and meadow. Trunks are narrow (each under 0.5 percent of the image). Closest pair of true colors: meadow green and fir green, ΔE2000 30.0."
+    },
+    {
+      "id": "14-autumn-leaves",
+      "file": "images/14-autumn-leaves.png",
+      "title": "Orange, red and yellow leaves on soil",
+      "colors": [
+        {
+          "name": "soil brown",
+          "rgb": [
+            96,
+            70,
+            48
+          ],
+          "share": 0.7758
+        },
+        {
+          "name": "orange leaf",
+          "rgb": [
+            224,
+            120,
+            36
+          ],
+          "share": 0.0934
+        },
+        {
+          "name": "red leaf",
+          "rgb": [
+            176,
+            40,
+            36
+          ],
+          "share": 0.0747
+        },
+        {
+          "name": "yellow leaf",
+          "rgb": [
+            230,
+            190,
+            50
+          ],
+          "share": 0.0561
+        }
+      ],
+      "target": {
+        "name": "orange leaf",
+        "rgb": [
+          224,
+          120,
+          36
+        ],
+        "areas": 5
+      },
+      "notes": "Twelve leaves in three warm colors on mottled soil: orange sits between red and yellow. A blotchy shadow band crosses the picture. Closest pair of true colors: soil brown and red leaf, ΔE2000 21.6."
+    },
+    {
+      "id": "15-daisies",
+      "file": "images/15-daisies.png",
+      "title": "Three daisies in grass",
+      "colors": [
+        {
+          "name": "grass green",
+          "rgb": [
+            70,
+            140,
+            60
+          ],
+          "share": 0.8199
+        },
+        {
+          "name": "petal white",
+          "rgb": [
+            245,
+            245,
+            240
+          ],
+          "share": 0.1554
+        },
+        {
+          "name": "center yellow",
+          "rgb": [
+            240,
+            190,
+            30
+          ],
+          "share": 0.0247
+        }
+      ],
+      "target": {
+        "name": "center yellow",
+        "rgb": [
+          240,
+          190,
+          30
+        ],
+        "areas": 3
+      },
+      "notes": "Three flowers: white petals around a yellow center, on coarse grass texture. The petal ring is one white area per flower. Closest pair of true colors: petal white and center yellow, ΔE2000 29.1."
+    },
+    {
+      "id": "16-shadow-across-stripes",
+      "file": "images/16-shadow-across-stripes.png",
+      "title": "Blue cloth with red stripes, diagonal shadow",
+      "colors": [
+        {
+          "name": "cobalt blue",
+          "rgb": [
+            30,
+            70,
+            160
+          ],
+          "share": 0.6672
+        },
+        {
+          "name": "red",
+          "rgb": [
+            200,
+            40,
+            50
+          ],
+          "share": 0.2218
+        },
+        {
+          "name": "cream",
+          "rgb": [
+            240,
+            230,
+            200
+          ],
+          "share": 0.1109
+        }
+      ],
+      "target": {
+        "name": "red",
+        "rgb": [
+          200,
+          40,
+          50
+        ],
+        "areas": 2
+      },
+      "notes": "Hard case: a strong diagonal shadow (it cuts the light to about 40 percent) crosses blue, red and cream. The shadowed blue is darker than the lit blue by a large step. Truth lists the unshadowed paints only. Closest pair of true colors: cobalt blue and red, ΔE2000 42.1."
+    },
+    {
+      "id": "17-two-close-beiges",
+      "file": "images/17-two-close-beiges.png",
+      "title": "Two nearly matching beige fabrics",
+      "colors": [
+        {
+          "name": "cream beige",
+          "rgb": [
+            232,
+            222,
+            196
+          ],
+          "share": 0.805
+        },
+        {
+          "name": "ecru beige",
+          "rgb": [
+            218,
+            205,
+            176
+          ],
+          "share": 0.1496
+        },
+        {
+          "name": "navy",
+          "rgb": [
+            40,
+            50,
+            80
+          ],
+          "share": 0.0453
+        }
+      ],
+      "target": {
+        "name": "ecru beige",
+        "rgb": [
+          218,
+          205,
+          176
+        ],
+        "areas": 4
+      },
+      "notes": "Hard case: cream and ecru beige differ by a small step (see the ΔE2000 for the closest pair at the end), with only mild lighting. Four ecru circles and a navy diamond. Closest pair of true colors: cream beige and ecru beige, ΔE2000 4.1."
+    },
+    {
+      "id": "18-thin-lines-and-squares",
+      "file": "images/18-thin-lines-and-squares.png",
+      "title": "Paper grid with thin red lines and two squares",
+      "colors": [
+        {
+          "name": "cream paper",
+          "rgb": [
+            242,
+            238,
+            226
+          ],
+          "share": 0.7945
+        },
+        {
+          "name": "dark red line",
+          "rgb": [
+            140,
+            30,
+            40
+          ],
+          "share": 0.0739
+        },
+        {
+          "name": "blue square",
+          "rgb": [
+            60,
+            100,
+            170
+          ],
+          "share": 0.0658
+        },
+        {
+          "name": "sage square",
+          "rgb": [
+            120,
+            160,
+            120
+          ],
+          "share": 0.0658
+        }
+      ],
+      "target": {
+        "name": "blue square",
+        "rgb": [
+          60,
+          100,
+          170
+        ],
+        "areas": 1
+      },
+      "notes": "Hard case: lines are 3 px wide, which is under 2 px after the 200 px downscale, so they blend with the paper and may not survive as a palette color. Two solid squares are easy. Closest pair of true colors: cream paper and sage square, ΔE2000 28.6."
+    },
+    {
+      "id": "19-tiny-buttons-and-ribbon",
+      "file": "images/19-tiny-buttons-and-ribbon.png",
+      "title": "Three small orange buttons on gray cloth",
+      "colors": [
+        {
+          "name": "gray cloth",
+          "rgb": [
+            120,
+            118,
+            112
+          ],
+          "share": 0.7704
+        },
+        {
+          "name": "navy ribbon",
+          "rgb": [
+            35,
+            45,
+            85
+          ],
+          "share": 0.2037
+        },
+        {
+          "name": "orange",
+          "rgb": [
+            230,
+            120,
+            50
+          ],
+          "share": 0.0218
+        }
+      ],
+      "target": {
+        "name": "orange",
+        "rgb": [
+          230,
+          120,
+          50
+        ],
+        "areas": 3
+      },
+      "notes": "Hard case: each button is about 0.7 percent of the image, only just above the 0.5 percent area limit. Eight tiny sequins are far below it. Closest pair of true colors: gray cloth and orange, ΔE2000 28.5. Not listed (under 0.5 percent of the pixels): silver sequin 0.42%."
+    },
+    {
+      "id": "20-white-plate-on-gray",
+      "file": "images/20-white-plate-on-gray.png",
+      "title": "White plate with a blue rim on a light table",
+      "colors": [
+        {
+          "name": "light gray table",
+          "rgb": [
+            214,
+            214,
+            208
+          ],
+          "share": 0.6232
+        },
+        {
+          "name": "plate white",
+          "rgb": [
+            244,
+            244,
+            240
+          ],
+          "share": 0.2618
+        },
+        {
+          "name": "blue rim",
+          "rgb": [
+            90,
+            130,
+            190
+          ],
+          "share": 0.115
+        }
+      ],
+      "target": {
+        "name": "blue rim",
+        "rgb": [
+          90,
+          130,
+          190
+        ],
+        "areas": 1
+      },
+      "notes": "Hard case: near-neutral white plate on a light gray table (a small ΔE) and a soft shadow on one side. The blue rim is one ring-shaped area. Closest pair of true colors: light gray table and plate white, ΔE2000 6.7."
+    },
+    {
+      "id": "21-folded-fabric-stack",
+      "file": "images/21-folded-fabric-stack.png",
+      "title": "Stack of five folded fabrics",
+      "colors": [
+        {
+          "name": "navy",
+          "rgb": [
+            30,
+            50,
+            100
+          ],
+          "share": 0.2023
+        },
+        {
+          "name": "cream",
+          "rgb": [
+            235,
+            226,
+            205
+          ],
+          "share": 0.2023
+        },
+        {
+          "name": "mustard",
+          "rgb": [
+            214,
+            160,
+            40
+          ],
+          "share": 0.1989
+        },
+        {
+          "name": "rust",
+          "rgb": [
+            170,
+            80,
+            45
+          ],
+          "share": 0.1987
+        },
+        {
+          "name": "sage green",
+          "rgb": [
+            130,
+            160,
+            120
+          ],
+          "share": 0.1978
+        }
+      ],
+      "target": {
+        "name": "mustard",
+        "rgb": [
+          214,
+          160,
+          40
+        ],
+        "areas": 1
+      },
+      "notes": "Portrait photo. Five stacked fabrics, each folded: a smooth shadow runs through every layer so each color is dark at the fold and bright at the top. Closest pair of true colors: cream and mustard, ΔE2000 24.9."
+    },
+    {
+      "id": "22-jelly-beans",
+      "file": "images/22-jelly-beans.png",
+      "title": "Pink, green and purple jelly beans",
+      "colors": [
+        {
+          "name": "cream plate",
+          "rgb": [
+            238,
+            230,
+            215
+          ],
+          "share": 0.8534
+        },
+        {
+          "name": "lime green",
+          "rgb": [
+            90,
+            180,
+            70
+          ],
+          "share": 0.0489
+        },
+        {
+          "name": "purple",
+          "rgb": [
+            120,
+            60,
+            150
+          ],
+          "share": 0.0489
+        },
+        {
+          "name": "pink",
+          "rgb": [
+            236,
+            120,
+            160
+          ],
+          "share": 0.0489
+        }
+      ],
+      "target": {
+        "name": "pink",
+        "rgb": [
+          236,
+          120,
+          160
+        ],
+        "areas": 4
+      },
+      "notes": "Twelve glossy beans, four of each color, each with a small highlight. Beans are about 1 percent each. Closest pair of true colors: cream plate and lime green, ΔE2000 30.9."
+    },
+    {
+      "id": "23-denim-patchwork",
+      "file": "images/23-denim-patchwork.png",
+      "title": "Patchwork of six denim blues",
+      "colors": [
+        {
+          "name": "light denim",
+          "rgb": [
+            95,
+            125,
+            165
+          ],
+          "share": 0.1874
+        },
+        {
+          "name": "faded denim",
+          "rgb": [
+            120,
+            150,
+            185
+          ],
+          "share": 0.1829
+        },
+        {
+          "name": "near twin denim",
+          "rgb": [
+            60,
+            82,
+            124
+          ],
+          "share": 0.1687
+        },
+        {
+          "name": "dark denim",
+          "rgb": [
+            50,
+            70,
+            110
+          ],
+          "share": 0.1616
+        },
+        {
+          "name": "ink denim",
+          "rgb": [
+            35,
+            50,
+            85
+          ],
+          "share": 0.1515
+        },
+        {
+          "name": "mid denim",
+          "rgb": [
+            70,
+            95,
+            140
+          ],
+          "share": 0.1479
+        }
+      ],
+      "target": {
+        "name": "dark denim",
+        "rgb": [
+          50,
+          70,
+          110
+        ],
+        "areas": 1
+      },
+      "notes": "Hard case: six denim blues in six patches, several close together (dark vs near twin, mid vs near twin). Six true colors fill all of k=6, so a lighting split would push one out. Closest pair of true colors: near twin denim and dark denim, ΔE2000 4.1."
+    },
+    {
+      "id": "24-floral-print",
+      "file": "images/24-floral-print.png",
+      "title": "Pink floral print with cream blooms",
+      "colors": [
+        {
+          "name": "dusty pink",
+          "rgb": [
+            222,
+            170,
+            170
+          ],
+          "share": 0.7529
+        },
+        {
+          "name": "cream",
+          "rgb": [
+            242,
+            234,
+            214
+          ],
+          "share": 0.1827
+        },
+        {
+          "name": "leaf green",
+          "rgb": [
+            100,
+            140,
+            100
+          ],
+          "share": 0.0488
+        },
+        {
+          "name": "navy center",
+          "rgb": [
+            40,
+            50,
+            90
+          ],
+          "share": 0.0156
+        }
+      ],
+      "target": {
+        "name": "cream",
+        "rgb": [
+          242,
+          234,
+          214
+        ],
+        "areas": 6
+      },
+      "notes": "A printed floral: six large cream blooms (one area each) with small navy centers and green leaves that are each under the area limit but add up. Closest pair of true colors: dusty pink and cream, ΔE2000 24.1."
+    },
+    {
+      "id": "25-glossy-balls",
+      "file": "images/25-glossy-balls.png",
+      "title": "Red and blue glossy balls on a gray floor",
+      "colors": [
+        {
+          "name": "gray floor",
+          "rgb": [
+            150,
+            150,
+            155
+          ],
+          "share": 0.786
+        },
+        {
+          "name": "ball red",
+          "rgb": [
+            190,
+            30,
+            35
+          ],
+          "share": 0.1163
+        },
+        {
+          "name": "ball blue",
+          "rgb": [
+            30,
+            70,
+            170
+          ],
+          "share": 0.0977
+        }
+      ],
+      "target": {
+        "name": "ball red",
+        "rgb": [
+          190,
+          30,
+          35
+        ],
+        "areas": 1
+      },
+      "notes": "Shiny spheres: shading runs from nearly black to bright over each ball and a white highlight sits on top. Each ball is one area. Closest pair of true colors: gray floor and ball red, ΔE2000 35.5."
+    },
+    {
+      "id": "26-quilt-in-window-light",
+      "file": "images/26-quilt-in-window-light.png",
+      "title": "Four-fabric quilt with sun and shadow",
+      "colors": [
+        {
+          "name": "plum",
+          "rgb": [
+            110,
+            50,
+            92
+          ],
+          "share": 0.3371
+        },
+        {
+          "name": "cream",
+          "rgb": [
+            238,
+            230,
+            210
+          ],
+          "share": 0.3308
+        },
+        {
+          "name": "sage green",
+          "rgb": [
+            140,
+            165,
+            125
+          ],
+          "share": 0.2209
+        },
+        {
+          "name": "rust",
+          "rgb": [
+            178,
+            84,
+            40
+          ],
+          "share": 0.1111
+        }
+      ],
+      "target": {
+        "name": "cream",
+        "rgb": [
+          238,
+          230,
+          210
+        ],
+        "areas": 3
+      },
+      "notes": "A three-by-three quilt in four fabrics lit by a sun patch (top right, washes colors toward white) and a window-frame shadow (lower left). Cream appears in three patches. Closest pair of true colors: cream and sage green, ΔE2000 23.5."
+    }
+  ]
+}
