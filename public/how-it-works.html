@@ -21,15 +21,33 @@
 <main id="page-how" class="page" tabindex="-1">
   <a class="btn btn--secondary page__back" href="/">Back to the app</a>
   <h1>How it works</h1>
-  <p class="page__lede">Follow one photo from the first tap to a saved palette.</p>
-  <p class="page__intro">Choose a photo or take one with your camera, and the app shows its main colors. Each color comes with a HEX code, its RGB numbers and the share of the photo it covers. Save the palette and it waits in a library on this device. Your photo is never sent anywhere: there is no upload and no account. The four parts below do the work.</p>
+  <p class="page__lede">Helps a quilter pick the fabric colors, and how much of each, from a phone photo.</p>
+  <p class="page__intro">It is for quilters and other fabric crafters who have a photo of a quilt, a fabric, a room or a landscape and want to know which fabric colors to buy, how much of each, and where each one sits. The app lists the photo’s main colors with the share of the photo each one covers, and Show in photo outlines where a color sits and counts its patches. The share is a guide to proportions, not yardage: the app does not measure fabric. Your photo is never sent anywhere: there is no upload and no account. Below, three techniques find and measure the colors, a test shows how well they work, and four parts run it all.</p>
 
   <ol class="journey" role="list" aria-label="The journey of one photo">
-    <li class="journey__step"><span class="journey__title">Your photo</span> <span class="journey__text">From a file or the camera, shrunk to 200 pixels.</span></li>
+    <li class="journey__step"><span class="journey__title">Your photo</span> <span class="journey__text">From a file or the camera, shrunk to 200 pixels on its long side (you can choose 150 to 400).</span></li>
     <li class="journey__step"><span class="journey__title">OpenCV.js</span> <span class="journey__text">Sorts the pixels into piles of similar color.</span></li>
     <li class="journey__step"><span class="journey__title">WebAssembly</span> <span class="journey__text">Runs the sorting at high speed without freezing the page.</span></li>
     <li class="journey__step"><span class="journey__title">IndexedDB</span> <span class="journey__text">Stores each saved palette in this browser, on this device.</span></li>
   </ol>
+
+  <h2 id="techniques">The three techniques</h2>
+  <p>The app finds colors and patches with three techniques from computer vision, the field of getting computers to understand images. Each builds on the one before.</p>
+
+  <h3 id="technique-kmeans">Color segmentation: sorting the photo into color piles</h3>
+  <p>Every tiny dot of the photo, called a pixel, joins the pile of dots with the most similar color. The method is called k-means, and “k” is the number of piles. Each pile gives one palette color: the average of its dots. <a href="#kmeans">See the four steps</a></p>
+  <p>The app writes each color as a HEX code and RGB numbers and measures how much of the photo its pile covers. Two piles that come out as the same HEX code are shown as one color.</p>
+  <p><strong>For you:</strong> this is your shopping list: the main colors of the photo, biggest first, with the share each one covers. A color with a large share is one to buy more of.</p>
+
+  <h3 id="technique-masks">Masks and morphology: finding the patches of one color</h3>
+  <p>A mask is a black-and-white copy of the photo: white where the dots belong to one chosen color, black everywhere else. Real fabric has texture and stitching, so the mask has stray white specks and thin white lines. Morphology cleans that up. The app uses one step called opening: it shrinks every white shape a little, which removes specks and lines less than three dots wide, then grows what is left back to about its size.</p>
+  <p>Connected components then looks at the clean mask and groups white dots that touch, even only at a corner, into one patch each. Each patch is one area of the photo closest to a color; the app calls them areas. The app ignores patches smaller than half a percent of the photo, then counts and measures up to the 12 largest.</p>
+  <p><strong>For you:</strong> this tells you how many patches a color forms and how big each is, with fabric texture ignored. Three small patches and one large patch call for different amounts of fabric.</p>
+
+  <h3 id="technique-contours">Contours: tracing the edge of each patch</h3>
+  <p>A contour is the line around the outer edge of a patch. <code>findContours</code> follows that edge in the cleaned mask; holes inside a patch are not traced. <code>arcLength</code> measures how long the line is, and the app uses that length to decide how closely the next step must follow the edge. <code>approxPolyDP</code> then replaces the jagged, dot-by-dot edge with straight sides, at most 200 corners, so the outline stays clean but true to the shape.</p>
+  <p>The app draws these outlines on your photo when you choose Show in photo, and numbers them, largest first, up to 9.</p>
+  <p><strong>For you:</strong> you see where each color sits, so you can check that the patches match the quilt you have in mind before you buy.</p>
 
   <h2 id="opencv">OpenCV.js: the color finder</h2>
   <p>OpenCV is a well-known open-source library for computer vision, the field of getting computers to understand images. OpenCV.js 4.13.0 is that same library prepared to run inside a web page.</p>

@@ -3,8 +3,8 @@
 const { test, expect } = require('@playwright/test');
 
 const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
-const H2_IDS = ['opencv', 'wasm', 'indexeddb', 'recover', 'where', 'a11y', 'credits'];
-const H3_IDS = ['lab', 'worker', 'memory', 'privacy-title', 'updates', 'safari'];
+const H2_IDS = ['techniques', 'opencv', 'wasm', 'indexeddb', 'recover', 'where', 'a11y', 'credits'];
+const H3_IDS = ['technique-kmeans', 'technique-masks', 'technique-contours', 'lab', 'worker', 'memory', 'privacy-title', 'updates', 'safari'];
 const OLD_IDS = ['page-how', 'opencv', 'kmeans', 'lab', 'wasm', 'worker', 'memory', 'indexeddb', 'privacy', 'updates', 'recover', 'where', 'a11y', 'credits'];
 
 /** Recovery text on the page (ux-spec 7.1 row 6): h2#recover is a direct child of main, so walk its following siblings:
@@ -113,8 +113,8 @@ for (const path of ['/how-it-works.html', '/how-it-works']) {
       await expect(journey.locator(':scope > li.journey__step')).toHaveCount(4);
 
       expect(await page.locator('main h2').evaluateAll((els) => els.map((e) => e.id)), 'h2 ids in order').toEqual(H2_IDS);
-      // Exactly 6 h3 in main, in this order (no unreviewed extra headings, none without an id).
-      await expect(page.locator('main h3')).toHaveCount(6);
+      // Exactly 9 h3 in main (ux-spec 11.2: 3 technique h3 + the 6 existing; 11.3 adds 4 later), in this order (no unreviewed extra headings, none without an id).
+      await expect(page.locator('main h3')).toHaveCount(9);
       // Safari block (log row 215): h3#safari, one p, ol.step-list with 3 items, at the END of section 6: right after the "Open the app" link p, right before h2#where.
       const shape = await page.evaluate(() => {
         const h = document.getElementById('safari'); const p = h.nextElementSibling; const ol = p && p.nextElementSibling;
@@ -237,7 +237,7 @@ for (const path of ['/how-it-works.html', '/how-it-works']) {
       expect(standalone.length, 'a.page__back + 2 a.link-card').toBe(3);
       expect(standalone.filter((l) => l.h < 44), 'standalone links shorter than 44 px').toEqual([]);
       const rest = links.filter((l) => !l.standalone);
-      expect(rest.length, 'inline links: Open the app, Resources page').toBe(2);
+      expect(rest.length, 'inline links: See the four steps, Open the app, Resources page').toBe(3);
       expect(rest.filter((l) => !l.inlineInP), 'non-standalone links must be inside a p with text around them').toEqual([]);
       // Inline links are 20 px line boxes; WCAG 2.5.8 exempts targets inside a sentence, so no height floor is asserted for them.
     });
