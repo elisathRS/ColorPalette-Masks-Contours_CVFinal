@@ -27,7 +27,12 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const EVAL = path.join(ROOT, 'public', 'eval');
 const RUNS = 5;
 const DELTA_E_LIMIT = 10;      // docs/evaluation.md section 5, T
-const THUMB_W = 192;           // shown at 96 CSS px (2x)
+const THUMB_W = 192;
+// --out <file>: write results.json somewhere else (thumbs and overlays still go to public/eval). Default: public/eval/results.json.
+const outIdx = process.argv.indexOf('--out');
+const OUT_FILE = outIdx > 0 ? path.resolve(process.argv[outIdx + 1]) : path.join(EVAL, 'results.json');
+// Hand-written texts (Alex) survive re-runs: names for every image, title/why for the failure images.
+const TEXTS = JSON.parse(fs.readFileSync(path.join(__dirname, 'failure-texts.json'), 'utf8'));           // shown at 96 CSS px (2x)
 
 // ---------- PNG (same writer/reader approach as make-eval-set.mjs: 8-bit RGB, filter 0) ----------
 function crc32(buf) { let c, crc = ~0; for (let i = 0; i < buf.length; i++) { c = (crc ^ buf[i]) & 0xff; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; crc = (crc >>> 8) ^ c; } return ~crc >>> 0; }
@@ -204,7 +209,7 @@ async function main() {
     fs.writeFileSync(path.join(EVAL, 'thumbs', ti.id + '.png'), png(resizeRGB(img.rgb, img.w, img.h, THUMB_W, th), THUMB_W, th));
 
     const entry = {
-      id: ti.id, name: ti.title, file: '/eval/' + ti.file, thumb: `/eval/thumbs/${ti.id}.png`, width: img.w, height: img.h, thumbWidth: THUMB_W, thumbHeight: th,
+      id: ti.id, name: TEXTS.names[ti.id] || ti.title, file: '/eval/' + ti.file, thumb: `/eval/thumbs/${ti.id}.png`, width: img.w, height: img.h, thumbWidth: THUMB_W, thumbHeight: th,
       alt: ti.title,
       trueColors: ti.colors.map((c, i) => ({ name: c.name, hex: hexOf(c.rgb), share: c.share,
         patches: c.name === ti.target.name && c.rgb.join() === ti.target.rgb.join() ? ti.target.areas : null,
@@ -250,13 +255,15 @@ async function main() {
       let d = Infinity, j = -1; res.colors.forEach((c, q) => { const v = dE(ti.colors[i].rgb, c.rgb); if (v < d) { d = v; j = q; } });
       return `${ti.colors[i].name} (nearest palette ${res.colors[j].hex}, dE ${d.toFixed(1)})`;
     });
+    const hand = TEXTS.failures[ti.id];
+    if (!hand) console.warn(`\n!!! WARNING: ${kind} failure image ${ti.id} has no hand-written text in tests/eval/failure-texts.json; results.json keeps the MACHINE NOTE. Ask Alex to write title and why, then add them.\n`);
     const spread = (a) => `${Math.min(...a)} to ${Math.max(...a)}`;
     return {
       imageId: ti.id, kind,
-      title: kind === 'palette' ? `MACHINE NOTE: missed true colors in ${ti.id}` : `MACHINE NOTE: patch count off in ${ti.id}`,
+      title: hand ? hand.title : kind === 'palette' ? `MACHINE NOTE: missed true colors in ${ti.id}` : `MACHINE NOTE: patch count off in ${ti.id}`,
       rightAnswer: `True colors: ${entry.trueColors.map((c) => `${c.name} ${c.hex} ${Math.round(c.share * 100)}%`).join('; ')}. Target ${ti.target.name}: ${ti.target.areas} patches.`,
       appSaid: `Palette (run ${entry.representativeRun + 1} of ${RUNS}): ${entry.appColors.map((c) => `${c.hex} ${Math.round(c.share * 100)}% ${c.areas} areas`).join('; ')}. Target ${ti.target.name} nearest palette color ${res.colors[R._ni].hex}: ${regs.length} patches.`,
-      why: `MACHINE NOTE (Alex rewrites): found ${entry.found} of ${entry.total} on average (per run ${entry.foundRuns.join(', ')}; range ${spread(entry.foundRuns)}). `
+      why: hand ? hand.why : `MACHINE NOTE (Alex rewrites): found ${entry.found} of ${entry.total} on average (per run ${entry.foundRuns.join(', ')}; range ${spread(entry.foundRuns)}). `
         + `Missed in the shown run: ${nearestMissed.length ? nearestMissed.join('; ') : 'none'}. Ever missed in the ${RUNS} runs: ${missedNames.join(', ') || 'none'}. `
         + `Target ${ti.target.name}: nearest palette color dE ${entry.target.nearestPaletteDE} on average (within limit in ${entry.target.nearestWithinLimitRuns} of ${RUNS} runs); `
         + `counted ${entry.target.appAreasRuns.join(', ')} patches in the ${RUNS} runs vs ${ti.target.areas} true (count MAE ${entry.countMae}).`,
@@ -274,7 +281,8 @@ async function main() {
       appColors: 'palette of the representativeRun (the run closest to the image mean)' },
     summary, images: images.map((e) => e), failures,
   };
-  fs.writeFileSync(path.join(EVAL, 'results.json'), JSON.stringify(out, null, 2) + '\n');
+  fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
+  fs.writeFileSync(OUT_FILE, JSON.stringify(out, null, 2) + '\n');
   console.log(`\nSUMMARY ${JSON.stringify(summary)}`);
   console.log(`FAILURES ${failures.map((f) => f.kind + ':' + f.imageId).join(', ')}  (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 }

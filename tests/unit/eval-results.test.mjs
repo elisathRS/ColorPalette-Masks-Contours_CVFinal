@@ -81,3 +81,7 @@ test('image, thumbnail files exist and thumbnails are small', () => {
   }
   assert.ok(bytes < 3 * 1024 * 1024, `thumbnails total ${bytes} bytes`);
 });
+
+test('no machine notes left: every title and why is hand-written', () => {
+  assert.ok(!JSON.stringify(R).includes('MACHINE NOTE'), 'results.json still contains a MACHINE NOTE (add the failure image to tests/eval/failure-texts.json)');
+});

@@ -1,0 +1,41 @@
+{
+  "_comment": "Hand-written by Alex. score.cjs merges these into results.json so a re-run keeps them. names: all images. failures: title/why keyed by image id; a failure image without an entry keeps its MACHINE NOTE and score.cjs warns loudly.",
+  "names": {
+    "01-ticking-stripes": "Ticking stripes",
+    "02-polka-dots": "Polka dots",
+    "03-gingham": "Gingham",
+    "04-nine-patch-quilt": "Nine-patch quilt",
+    "05-half-square-triangles": "Triangle quilt",
+    "06-brick-patchwork": "Brick patchwork",
+    "07-red-mug-on-wood": "Red mug",
+    "08-lemons-in-bowl": "Lemons in bowl",
+    "09-apples-on-green-cloth": "Apples on green",
+    "10-buttons-on-linen": "Buttons on linen",
+    "11-coast-bands": "Coast bands",
+    "12-sunset-mountains": "Sunset mountains",
+    "13-trees-and-meadow": "Trees and meadow",
+    "14-autumn-leaves": "Autumn leaves",
+    "15-daisies": "Daisies",
+    "16-shadow-across-stripes": "Shadow on stripes",
+    "17-two-close-beiges": "Two beiges",
+    "18-thin-lines-and-squares": "Thin lines",
+    "19-tiny-buttons-and-ribbon": "Tiny buttons",
+    "20-white-plate-on-gray": "White plate",
+    "21-folded-fabric-stack": "Folded fabrics",
+    "22-jelly-beans": "Jelly beans",
+    "23-denim-patchwork": "Denim patchwork",
+    "24-floral-print": "Floral print",
+    "25-glossy-balls": "Glossy balls",
+    "26-quilt-in-window-light": "Quilt in window light"
+  },
+  "failures": {
+    "11-coast-bands": {
+      "title": "Sky and clouds came out darker than their true colors",
+      "why": "The top of the photo is darker than the bottom, so the app reported the sky as two darker blues (#4D6F8B and #6189AD) and the white clouds as gray (#AFB2B1, about 5% of the photo, the clouds’ real share). The nearest blue misses the true sky color by 10.7 (the test allows 10) and the gray misses the cloud white by 15.9, because each palette color is the average of the pixels in its group, and shaded pixels pull that average darker. Asking for 10 or 12 colors found the sky in every run but never the clouds, and split the sky and sand into near-duplicate shades."
+    },
+    "03-gingham": {
+      "title": "Shaded red squares counted as a second red",
+      "why": "The photo is darker along the top and left edges, so the app split the red squares into two reds: a brighter #B8282E for the 7 lit squares and a darker #972327 for the 5 shaded ones. Show in photo counts only the red closest to the true red, so it found 7 or 8 squares instead of 12. Counting both reds together gives 12 squares in all 5 runs, so the cleanup step and the grouping of touching squares were not the cause; asking for 12 colors made it worse (6 squares)."
+    }
+  }
+}
