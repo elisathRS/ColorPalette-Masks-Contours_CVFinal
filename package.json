@@ -9,6 +9,7 @@
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "node tests/run-unit.mjs",
     "eval": "node tests/eval/score.cjs",
+    "build:eval-page": "node tests/eval/build-page.mjs",
     "test:e2e": "playwright test --trace off"
   },
   "devDependencies": {

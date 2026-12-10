@@ -538,7 +538,7 @@ adds the number ("1. ") before the title, so the copy has no digits.
 
 | Title (≤ 3 words) | Text (≤ 12 words) |
 |---|---|
-| Your photo | From a file or the camera, shrunk to 200 pixels. |
+| Your photo | From a file or the camera, shrunk to 200 pixels on its long side (you can choose 150 to 400). |
 | OpenCV.js | Sorts the pixels into piles of similar color. |
 | WebAssembly | Runs the sorting at high speed without freezing the page. |
 | IndexedDB | Stores each saved palette in this browser, on this device. |
