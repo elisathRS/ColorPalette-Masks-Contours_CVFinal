@@ -1,0 +1,28 @@
+{
+  "note": "F2: one orange block of 20% (8000 px)",
+  "size": [
+    200,
+    200
+  ],
+  "k": 3,
+  "bg": "#6b4a2f",
+  "orangeRgb": [
+    242,
+    140,
+    40
+  ],
+  "orangeShare": 0.2,
+  "blockShare": 0.2,
+  "scatteredShare": 0,
+  "orangeBlocks": [
+    {
+      "x": 20,
+      "y": 20,
+      "w": 100,
+      "h": 80,
+      "share": 0.2
+    }
+  ],
+  "counted": 1,
+  "coveredPercent": 20
+}

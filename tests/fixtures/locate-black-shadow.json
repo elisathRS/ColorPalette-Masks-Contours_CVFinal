@@ -1,0 +1,28 @@
+{
+  "note": "Black background, orange block 80x60 (12%) and a green box",
+  "size": [
+    200,
+    200
+  ],
+  "k": 3,
+  "bg": "#000000",
+  "orangeRgb": [
+    242,
+    140,
+    40
+  ],
+  "orangeShare": 0.12,
+  "blockShare": 0.12,
+  "scatteredShare": 0,
+  "orangeBlocks": [
+    {
+      "x": 30,
+      "y": 30,
+      "w": 80,
+      "h": 60,
+      "share": 0.12
+    }
+  ],
+  "counted": 1,
+  "coveredPercent": 12
+}

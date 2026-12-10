@@ -1,0 +1,20 @@
+{
+  "note": "F3: orange exists only as 1600 isolated single pixels (4%): \"Spread in small spots\"",
+  "size": [
+    200,
+    200
+  ],
+  "k": 3,
+  "bg": "#6b4a2f",
+  "orangeRgb": [
+    242,
+    140,
+    40
+  ],
+  "orangeShare": 0.04,
+  "blockShare": 0,
+  "scatteredShare": 0.04,
+  "orangeBlocks": [],
+  "counted": 0,
+  "coveredPercent": 0
+}

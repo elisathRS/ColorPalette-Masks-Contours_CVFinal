@@ -1,0 +1,42 @@
+{
+  "note": "F1: one color in exactly 3 blocks (12%, 5%, 2%), nothing scattered. Swatch share = covered = 19%",
+  "size": [
+    200,
+    200
+  ],
+  "k": 3,
+  "bg": "#6b4a2f",
+  "orangeRgb": [
+    242,
+    140,
+    40
+  ],
+  "orangeShare": 0.19,
+  "blockShare": 0.19,
+  "scatteredShare": 0,
+  "orangeBlocks": [
+    {
+      "x": 10,
+      "y": 10,
+      "w": 80,
+      "h": 60,
+      "share": 0.12
+    },
+    {
+      "x": 110,
+      "y": 20,
+      "w": 50,
+      "h": 40,
+      "share": 0.05
+    },
+    {
+      "x": 20,
+      "y": 120,
+      "w": 40,
+      "h": 20,
+      "share": 0.02
+    }
+  ],
+  "counted": 3,
+  "coveredPercent": 19
+}
