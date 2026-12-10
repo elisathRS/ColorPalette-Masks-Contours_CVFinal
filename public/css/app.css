@@ -711,7 +711,10 @@ img, video, canvas { max-width: 100%; display: block; }
   border: 0; border-top: 1px solid var(--hairline); background: transparent; color: var(--accent); cursor: pointer;
   font: var(--weight-semibold) var(--text-sm)/1.2 var(--font-ui); text-align: center;
 }
-.swatch__where:hover { background: var(--fill-quiet); }
+/* Hover: a faint accent wash on the solid card, NOT --fill-quiet (accent text on it measured 4.37:1 light, 3.91:1 dark). The sRGB mix keeps the text
+   >= 4.5:1 by calculation: #0a66d6 on 7 % accent over #fff = 4.9:1; #4c9dff on 10 % accent over #1c1c1e = 5.3:1. Pressed (below) overrides it. */
+.swatch__where:hover { background: color-mix(in srgb, var(--accent) 7%, var(--surface-solid)); }
+@media (prefers-color-scheme: dark) { .swatch__where:hover { background: color-mix(in srgb, var(--accent) 10%, var(--surface-solid)); } }
 .swatch__where:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
 .swatch__where[aria-pressed="true"] { background: color-mix(in oklab, var(--accent) 14%, var(--surface-solid)); color: var(--text-primary); }
 .swatch__where[aria-pressed="true"]::before { content: "\2713" / ""; font-weight: var(--weight-bold); color: var(--accent); }
@@ -721,22 +724,36 @@ img, video, canvas { max-width: 100%; display: block; }
    (primary + quiet note) so the layout never jumps when the note appears. Put it in the figure after the stage, or right after the figure.
    If the markup also carries .glass it is harmless: background, blur and shadow are overridden here. */
 /* #locate-status.locate-status: in-flow wrapper under the photo. Holds the .region-chip card and a .locate-actions row (Clear / Try again).
-   The layout is decided by the viewport (36rem, so it follows 200 % text), NOT by content, so selecting a color never changes the height:
-   wide = a grid with the card in column 1 and the actions in column 2 (height = the two-line card); narrow = the card, then the actions row below,
-   and the wrapper reserves card + gap + 44 px whether or not the buttons are there (idle, unavailable). Swatches below never move.
-   Loom may leave .locate-actions out in idle; the reserved height does not depend on it. Hidden with the hidden attribute. */
+   L18: selecting a color, preparing, an error or a timeout must never move the swatches (+-1 px). So the area is RESERVED for the tallest normal state,
+   in rem/em (it scales with text size) and by tier (the tiers are in rem too, so 320 px at 200 % text lands in the narrowest one):
+     wide   (>= 36rem)  card column + actions column; card area = 2 text lines + 1 note line (error text on two lines, or text + note + indeterminate bar)
+     mid    (<= 36rem)  card, then the actions row (1 row of buttons) below; reserved either way (idle, unavailable)
+     narrow (<= 18rem)  card area = 5 text lines + 2 note lines, actions area = 2 rows of buttons (320 px at ~200 % text)
+   Each row is minmax(reserved, auto): it only grows for the documented exception (three note lines: capped + scattered + hint), never for a normal state.
+   A taller idle is accepted (empty space under the hint card). Loom may leave .locate-actions out; the reserve does not depend on it.
+   Line heights match .region-chip__text (--text-md x 1.3) and __note (--text-sm x 1.3). Hidden with the hidden attribute. */
 .locate-status {
-  --locate-card-h: calc(var(--text-md) * 1.3 + var(--text-sm) * 1.3 + 2 * var(--space-2));
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: start; column-gap: 0; row-gap: var(--space-2);
-  min-height: max(var(--locate-card-h), 44px);
+  --locate-t: calc(var(--text-md) * 1.3); --locate-n: calc(var(--text-sm) * 1.3); --locate-pad: calc(2 * var(--space-2));
+  --locate-card-min: calc(var(--locate-t) + var(--locate-n) + var(--locate-pad));                    /* the idle one-line card (.region-chip min-height) */
+  --locate-btn: max(44px, calc(var(--text-md) * 1.2 + 2 * var(--space-2) + 2px));                  /* .btn--sm height: grows with text size */
+  --locate-card-h: calc(2 * var(--locate-t) + var(--locate-n) + var(--locate-pad));
+  --locate-actions-h: var(--locate-btn);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(var(--locate-card-h), auto);
+  align-items: start; align-content: start; column-gap: 0; row-gap: var(--space-2);
 }
 .locate-status > .region-chip { min-width: 0; }
-.locate-actions { justify-content: flex-end; gap: var(--space-2); }   /* .btn-row + .locate-actions; buttons keep their 44 px */
+.locate-actions { align-self: start; min-height: var(--locate-card-min); justify-content: flex-end; gap: var(--space-2); }   /* .btn-row + .locate-actions; wide: centred on the idle card height */
 .locate-actions:not(:empty) { padding-inline-start: var(--space-3); }
 @media (max-width: 36rem) {
-  .locate-status { grid-template-columns: minmax(0, 1fr); min-height: calc(var(--locate-card-h) + var(--space-2) + 44px); }
-  .locate-actions { min-height: 44px; }
+  .locate-status { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(var(--locate-card-h), auto) minmax(var(--locate-actions-h), auto); }
+  .locate-actions { min-height: var(--locate-actions-h); align-content: flex-start; }
   .locate-actions:not(:empty) { padding-inline-start: 0; }
+}
+@media (max-width: 18rem) {
+  .locate-status {
+    --locate-card-h: calc(5 * var(--locate-t) + 2 * var(--locate-n) + var(--locate-pad));
+    --locate-actions-h: calc(2 * var(--locate-btn) + var(--space-2));
+  }
 }
 .locate-status[data-state="error"] .region-chip { border-inline-start: 6px solid var(--danger); }   /* the text says what failed; the bar only backs it up */
 .region-chip {
