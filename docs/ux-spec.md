@@ -105,7 +105,7 @@ the Back button (`#/extract`, `#/library`, `#/palette/<id>`, `#/camera`). No ser
 | `#btn-camera-cancel` | "Cancel" | Esc does the same |
 | `#camera-message` | Permission and device problems, with actions | |
 | `#view-result` | Result of an extraction (mode `unsaved`) and a saved palette (mode `saved`, `#/palette/<id>`) | `h1` `#result-title` is the palette name in saved mode and "Your palette" in unsaved mode. `data-mode="unsaved\|saved"` |
-| `#result-photo` | The photo (solid, true color, never tinted) | `alt` = "Your photo". In saved mode with no preview: placeholder (see 2.4). Nothing is ever drawn over it, except the temporary "Show in photo" overlay in section 10 |
+| `#result-photo` | The photo (solid, true color, never tinted) | `alt` = "Sample quilt photo" on a result made from the sample photo, otherwise "Your photo" (saved palettes too). In saved mode with no preview: placeholder (see 2.4). Nothing is ever drawn over it, except the temporary "Show in photo" overlay in section 10 |
 | `#result-status` | Inline status beside or under the photo and next to the palette ("Reading photo…", "Finding colors…", "6 colors found", errors) | Never over the photo. Plain text, not a live region (the same text goes to `#status`) |
 | `#palette-list` | `<ul>` of swatches | `aria-label="Palette, 6 colors"` |
 | Swatch (one `<li>` of `#palette-list` each) | Swatch component. See 2.3 | `data-index`, `data-hex`. Classes: see ui-spec crosswalk |
