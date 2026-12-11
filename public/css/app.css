@@ -130,7 +130,9 @@ img, video, canvas { max-width: 100%; display: block; }
 .btn--destructive:hover { background: color-mix(in oklab, var(--danger) 10%, transparent); }
 .btn--destructive.btn--filled { background: var(--danger); color: var(--on-accent); }
 .btn--plain { background: transparent; color: var(--accent); padding: var(--space-2) var(--space-3); }
-.btn--plain:hover { background: var(--fill-quiet); }
+/* Hover: accent text on --fill-quiet measured 4.41:1 light, ~3.9:1 dark (axe). Any accent wash also fails on --bg (#0a66d6 is only 4.84:1 there before a fill),
+   so hover swaps the text to --text-primary (15.3:1 light / 9.8:1 dark on the fill) instead of tinting. Same color the toolbar and toast already use. */
+.btn--plain:hover { background: var(--fill-quiet); color: var(--text-primary); }
 /* Busy sample button (aria-disabled while the sample loads): the generic .45 opacity and the hover fill (#e8e8e8 light, #3d3d40 dark) failed
    4.5:1 (axe: 4.41 / 3.9). Keep full opacity, quiet text token, no hover fill; the banner spinner says "busy". */
 .drop-zone__sample .btn--plain[aria-disabled="true"], .drop-zone__sample .btn--plain[aria-disabled="true"]:hover {

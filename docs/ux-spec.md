@@ -208,6 +208,8 @@ rest of the UI. This mirrors `states.json`; differences are listed in 3.9.
 - **Offline.** No separate state. A failed request with no connection shows `sample-failed`, whose copy already says to check the connection.
 - **No second press.** While `sample-loading` shows, `#btn-sample-photo` and `#btn-empty-sample` do not start a second request.
 - **Reduced motion.** The spinner becomes static (6.5); the text "Loading sample photo…" carries the meaning.
+- **Not a photo.** A response that is not an image (for example an HTML page with status 200, as a catch-all rewrite or captive portal returns) counts as a failure: `sample-failed` shows, never a broken or blank photo. The check is on the response type, not only the status.
+- **Increased contrast.** Under `prefers-contrast: more`, the plain sample buttons (`#btn-sample-photo`, `#btn-empty-sample`; `app.css` `.drop-zone .btn--plain, .empty-state .btn--plain`) are underlined, so they read as buttons without relying on color or a glass edge. Testable: with `prefers-contrast: more` emulated, the computed `text-decoration-line` of both is `underline`; without it, `none`.
 
 If the photo has fewer distinct colors than the number requested, show the colors that exist and add under the list: "This photo has only 4 main colors."
 (no error).

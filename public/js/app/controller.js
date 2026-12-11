@@ -169,7 +169,8 @@ async function useSamplePhoto({ focusButton = false } = {}) {
     const res = await fetch(SAMPLE.url, { signal: ctrl.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const blob = await res.blob();
-    file = new File([blob], SAMPLE.fileName, { type: 'image/jpeg' });
+    if (!blob.type.startsWith('image/')) throw new Error(`not an image: ${blob.type || 'unknown type'}`);   // e.g. HTML fallback page served with 200
+    file = new File([blob], SAMPLE.fileName, { type: blob.type });
   } catch (e) {
     console.warn('sample photo failed', e);
     ctrl.abort();
