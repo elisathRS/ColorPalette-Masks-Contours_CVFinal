@@ -131,6 +131,11 @@ img, video, canvas { max-width: 100%; display: block; }
 .btn--destructive.btn--filled { background: var(--danger); color: var(--on-accent); }
 .btn--plain { background: transparent; color: var(--accent); padding: var(--space-2) var(--space-3); }
 .btn--plain:hover { background: var(--fill-quiet); }
+/* Busy sample button (aria-disabled while the sample loads): the generic .45 opacity and the hover fill (#e8e8e8 light, #3d3d40 dark) failed
+   4.5:1 (axe: 4.41 / 3.9). Keep full opacity, quiet text token, no hover fill; the banner spinner says "busy". */
+.drop-zone__sample .btn--plain[aria-disabled="true"], .drop-zone__sample .btn--plain[aria-disabled="true"]:hover {
+  opacity: 1; background: transparent; color: var(--text-secondary); cursor: progress;
+}
 .toolbar .btn--plain { color: var(--text-primary); }   /* accent on 72% glass measured ~2.7:1; icons follow currentColor */
 .btn--icon { padding: 0; width: 44px; }
 .btn--sm { font-size: var(--text-md); padding: var(--space-2) var(--space-4); }
