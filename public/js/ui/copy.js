@@ -21,7 +21,8 @@ export const COPY = Object.freeze({
   tooLargeAnnounce: 'This photo is too large',
   decoding: 'Reading photo…',
   sampleLoading: 'Loading sample photo…',
-  sampleFailed: 'The sample photo didn’t load. Check your connection and try again, or choose your own photo.',
+  sampleHint: 'No photo at hand? Try a sample quilt photo.',
+  sampleFailed: 'The sample photo didn’t load. Check your connection, then try again or choose your own photo.',
   sampleFailedAnnounce: 'The sample photo didn’t load',
   decodeFailed: 'Can’t read this photo. Try a JPEG, PNG or WebP image.',
   extracting: 'Finding colors…',
@@ -35,6 +36,7 @@ export const COPY = Object.freeze({
   paletteLabel: (n) => `Palette, ${n} color${n === 1 ? '' : 's'}`,
   yourPalette: 'Your palette',
   yourPhoto: 'Your photo',
+  samplePhotoAlt: 'Sample quilt photo',
   engineVersion: 'The page and the color engine don’t match. Reload the page to fix it.',
   engineVersionAnnounce: 'Reload the page to fix the color engine',
   // 10 "Show in photo" (ux-spec 10.5). "Closest to", never "the color of that object" (C2); "areas", never "regions" (C4).

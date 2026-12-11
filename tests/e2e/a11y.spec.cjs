@@ -46,6 +46,20 @@ test.describe('accessibility (axe, WCAG 2.2 AA)', () => {
         await axe(page, 'Repair sheet (details and help open)');
       });
 
+      test('start: sample loading and sample failed', async ({ page }) => {
+        await A.openApp(page);
+        await expect(page.locator('#banner-engine')).toBeHidden({ timeout: A.ENGINE_MS });
+        let release; const gate = new Promise((r) => { release = r; });
+        await page.route('**/samples/nine-patch-quilt.jpg', async (r) => { await gate; await r.fulfill({ status: 404, body: '' }); });
+        await page.locator('#btn-sample-photo').click();
+        await page.mouse.move(5, 5);   // not hovering: hover fill is a separate state
+        await expect(page.locator('#start-message')).toHaveAttribute('data-state', 'sample-loading');
+        await axe(page, 'start (sample-loading)');
+        release();
+        await expect(page.locator('#start-message')).toHaveAttribute('data-state', 'sample-failed');
+        await axe(page, 'start (sample-failed)');
+      });
+
       test('empty library, how-it-works, resources', async ({ page }) => {
         await A.openApp(page, '#/library');
         await expect(page.locator('#library-empty')).toBeVisible();

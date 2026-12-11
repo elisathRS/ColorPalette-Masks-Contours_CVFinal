@@ -43,7 +43,7 @@ Rules:
    `#view-start` this way follows the normal `#view-start` focus rules (6.2); no extra announcement.
 4. **Update palette** (re-run with a different number of colors) reuses the prepared photo that is still in memory. It is a secondary button next to a
    "Colors" stepper (2 to 12). It changes the number for this photo only and does not change the Settings default.
-5. Default palette name: the file name without its extension (max 60 characters), or "Camera photo, 4 Dec 2026" for the camera. The user can edit it before
+5. Default palette name: the file name without its extension (max 60 characters), or "Camera photo, 4 Dec 2026" for the camera, or "Nine-patch quilt (sample)" for the sample photo. The user can edit it before
    saving or rename it later.
 6. The original photo is never stored. Only the palette record and a small preview (thumbnail) are saved.
 
@@ -93,7 +93,12 @@ the Back button (`#/extract`, `#/library`, `#/palette/<id>`, `#/camera`). No ser
 | `#file-input` | `<input type="file" accept="image/*">` | Visually hidden, not `display:none`, triggered by the button. Also the target for the "Choose another photo" buttons |
 | `#btn-use-camera` | Secondary button | |
 | `#camera-purpose` | The line under the camera button | `aria-describedby` of `#btn-use-camera` |
-| `#start-message` | Inline message area on the start view (unsupported file, camera problems) | |
+| Sample group (wrapper `.drop-zone__sample`, no id, no ARIA role) | Last block inside `#drop-zone`, after the camera button and `#camera-purpose`. Holds `#btn-sample-photo` and `#sample-purpose` | Class belongs to Sable (crosswalk). Visually quieter than the two buttons above it |
+| `#btn-sample-photo` | "Try a sample photo" (plain style, `btn--plain`; never primary) | `<button type="button">`, `aria-describedby="sample-purpose"`. While a sample loads it is `aria-disabled="true"` and stays focusable (like `#btn-save` after saving). Activating it then does nothing and announces nothing |
+| `#sample-purpose` | The hint under the button: "No photo at hand? Try a sample quilt photo." | Plain text, visible always, `aria-describedby` target of `#btn-sample-photo` |
+| `#start-message` | Inline message area on the start view (unsupported file, camera problems, sample photo loading and failure) | Carries `data-state="sample-loading"` or `data-state="sample-failed"` while it shows those states (3.2). Not a live region (6.3). Buttons inside: `#btn-sample-retry` ("Try again", primary inside the message), `#btn-sample-choose` ("Choose photo") |
+| `#btn-sample-retry`, `#btn-sample-choose` | Buttons of `sample-failed` | Exist only while `sample-failed` shows. Retry re-runs the same flow. Choose clears the message and opens the file picker (3.2) |
+| `#btn-empty-sample` | "Try a sample photo" (plain style, `btn--plain`) in `#library-empty`, below "Choose photo" and "Use camera" | Goes to `#view-start` and runs the same sample flow (3.2). Never primary |
 | `#view-camera` | Full-screen camera | `h1` "Camera" |
 | `#camera-preview` | `<video>` (muted, `playsinline`) | |
 | `#btn-capture` | "Take photo" (primary) | Always has the visible text label "Take photo", not an icon-only shutter (Sable keeps contrast of the label on the live video) |
@@ -116,7 +121,7 @@ the Back button (`#/extract`, `#/library`, `#/palette/<id>`, `#/camera`). No ser
 | `#filter-favorites` | Toggle "Favorites only" | `aria-pressed` |
 | `#library-grid` | `<ul>` of tiles | |
 | Library tile (one `<li>` of `#library-grid` each) | Library tile | `data-id`. Buttons: open, favorite (`aria-pressed`), rename, delete. Classes: see ui-spec crosswalk |
-| `#library-empty` | Empty library card | Buttons "Choose photo", "Use camera" |
+| `#library-empty` | Empty library card | Buttons "Choose photo", "Use camera", then the plain "Try a sample photo" (`#btn-empty-sample`) |
 | `#library-loading` | "Loading library…" | |
 | `#btn-export`, `#btn-import`, `#input-import` | Export and Import (the file input is hidden like `#file-input`, accepts `.json`) | |
 | `#toast-region` | Container for one toast | `#toast` inside it; Undo button `#toast-undo`. Not a live region. It is a top-layer popover (`popover="manual"`, shown with `showPopover()`), so it can sit above an open `<dialog>`; but see 3.10: feedback for actions inside a dialog is inline |
@@ -174,14 +179,35 @@ rest of the UI. This mirrors `states.json`; differences are listed in 3.9.
 
 | id | kind | Trigger | User sees (where) | Copy | Recovery | Timeout → next | Announce |
 |---|---|---|---|---|---|---|---|
-| `empty-library` | idle | Library has no palettes | `#library-empty` card. The same text is the tip on the start view's empty state (no onboarding flow) | T: Choose a photo to extract its colors · B: Palettes you save appear here. Your library lives only in this browser on this device. · Btn: Choose photo, Use camera | The two buttons | – | – |
+| `empty-library` | idle | Library has no palettes | `#library-empty` card. The same text is the tip on the start view's empty state (no onboarding flow) | T: Choose a photo to extract its colors · B: Palettes you save appear here. Your library lives only in this browser on this device. · Btn: Choose photo, Use camera, Try a sample photo (`#btn-empty-sample`, plain) | The three buttons. Try a sample photo goes to `#view-start`, focus on `#btn-sample-photo` (not the `h1`; the person pressed a button that started a wait, and that button's twin is where the status and any error will appear), and starts `sample-loading` at once | – | – |
 | `unsupported-file` | error | The file is not `image/*`, or it is over 30 MB | `#start-message` under the drop zone (inline, close to the problem; not a toast, because the user needs time to read it) | Not an image: T: This file isn’t a photo. Choose a JPEG, PNG or WebP image. · Too large: T: This photo is larger than 30 MB. Choose a smaller one. · Btn: Choose another photo | Opens the picker again | – | This file isn’t a photo (or: This photo is too large) |
+| `sample-loading` | waiting | Press `#btn-sample-photo` (start view), `#btn-empty-sample` (library empty state), or Try again in `sample-failed` | Inline info banner with a small spinner (decorative, `aria-hidden`) in `#start-message` (`data-state="sample-loading"`), close to the button. `#btn-sample-photo` becomes `aria-disabled="true"` (still focusable). Choose photo, Use camera, the toolbar and the footer stay enabled. Nothing else blocks | T: Loading sample photo… | Choosing a photo, using the camera, or leaving the start view cancels the wait (see "Stale results" below) | One overall 10 s deadline for the request and reading the photo data together → `sample-failed`. On timeout the request is aborted. Constant `TIMEOUTS.sampleMs` = 10000, one budget, not one per step | Loading sample photo |
+| `sample-failed` | error | `sample-loading` times out, the network fails, the server answers with an error, or the data can’t be read as an image | Inline error in `#start-message` (`data-state="sample-failed"`), replacing the loading banner. Not a toast (the person needs time to read it). `#btn-sample-photo` is enabled again | T: The sample photo didn’t load. Check your connection, then try again or choose your own photo. · Btn: Try again (`#btn-sample-retry`, primary inside the message), Choose photo (`#btn-sample-choose`) | Try again re-runs `sample-loading`. Choose photo clears the message, moves focus to `#btn-choose-photo`, then opens the file picker (if the picker is cancelled, focus is already on `#btn-choose-photo`) | – | The sample photo didn’t load |
 | `decoding` | waiting | A valid file or a camera frame is being read and shrunk | The photo area shows the photo as soon as it can, with the inline status beside or under it (never over the photo) | T: Reading photo… | – | 10 s → `decode-failed` | Reading photo |
 | `decode-failed` | error | `createImageBitmap` rejects, or 10 s | Photo area | T: Can’t read this photo. Try a JPEG, PNG or WebP image. · Btn: Choose another photo | New photo | – | Can’t read this photo |
 | `extracting` | waiting | Job sent to the engine (auto after a photo, or Update palette) | `#result-status` beside the palette area, indeterminate indicator. The photo stays visible. Choose another photo and Settings stay enabled; Save is disabled | T: Finding colors… | A new photo or Update cancels the wait (the engine is restarted behind the scenes if needed) | 20 s (scales with the image size) → `extract-timeout` | Finding colors |
 | `extract-timeout` | error | 20 s without a result. The engine is restarted automatically | `#result-status` in the palette area. The photo stays | T: This took too long. Try fewer colors or a smaller size. · Btn: Try again, Settings | Try again repeats the job. Settings opens `#sheet-settings` focused on Image size | – | Extraction took too long |
 | `extract-error` | error | Engine returns `error` (`BAD_INPUT`, `KMEANS_FAILED`, `OOM`, `PROTOCOL`) | `#result-status` | T: Couldn’t find colors in this photo. Try another photo or fewer colors. · Btn: Try again, Choose another photo | As the buttons say | – | Couldn’t find colors in this photo |
 | `palette-ready` | success | `result` received | `#palette-list` filled. Focus moves to `#result-title` (see 6.2). Save becomes enabled | T: 6 colors found (use "1 color found" if singular) · Btn: Save to library, Copy all, Update palette | Optional re-run | – | Palette ready, 6 colors |
+
+**Sample photo flow (applies to `sample-loading`, `sample-failed` and the start view's sample group).**
+- **What it is.** One bundled photo, `public/samples/nine-patch-quilt.jpg` (generated, CC0), for a person with no photo at hand. It is the same file for everyone, and
+  it is fetched from this site only. It is never stored in the library; only a palette the person saves is (rule 6).
+- **Success.** The fetched photo goes through the same path as an uploaded photo: `decoding` → `extracting` → `palette-ready` (focus to `#result-title`, 6.2).
+  The default palette name is "Nine-patch quilt (sample)" (rule 5). The photo’s `alt` on `#result-photo` is "Sample quilt photo" (instead of "Your photo"), so a person
+  who hears it knows it is not theirs. No other special case: the person can Update palette, Save, or choose another photo as usual.
+- **Focus on Try again.** Pressing `#btn-sample-retry` removes its own banner, so first move focus to `#btn-sample-photo` (focusable although `aria-disabled`), then
+  show `sample-loading`. Focus is never left on `<body>`.
+- **Focus after a failure.** If focus is still in the flow (on `#btn-sample-photo`, or anywhere inside `#start-message`, or `#view-start` was just entered by
+  `#btn-empty-sample`), move it to `#btn-sample-retry` when `sample-failed` shows, because the error is the next thing to act on. If the person has moved focus
+  elsewhere (for example into Choose photo or the toolbar), do not move it: the error text is still announced.
+- **Stale results.** If the person leaves `#view-start` during the wait (Library tab, Use camera; Settings does not count because it is a dialog over the
+  same view), or chooses their own photo, the request is cancelled and a late answer is dropped without effect: no photo appears, no error shows, nothing is
+  announced, and no message is left behind on `#start-message`. Coming back later shows a clean start view (no leftover loading or error). A late error is dropped the same way.
+- **One deadline.** The request and reading the photo data share a single 10 s budget (`TIMEOUTS.sampleMs`). When it runs out, the fetch is aborted and `sample-failed` shows. A slow body can no longer add a second 10 s wait.
+- **Offline.** No separate state. A failed request with no connection shows `sample-failed`, whose copy already says to check the connection.
+- **No second press.** While `sample-loading` shows, `#btn-sample-photo` and `#btn-empty-sample` do not start a second request.
+- **Reduced motion.** The spinner becomes static (6.5); the text "Loading sample photo…" carries the meaning.
 
 If the photo has fewer distinct colors than the number requested, show the colors that exist and add under the list: "This photo has only 4 main colors."
 (no error).
@@ -271,6 +297,7 @@ If a row elsewhere in this spec gives a different number, this table wins.
 |---|---|---|
 | Engine start (`cv-ready`) | 30 s | `engine-failed` / `engine-offline` |
 | Engine restart | 30 s | `engine-failed` |
+| Sample photo (`sample-loading`): the request and reading the photo data together | 10 s overall (`TIMEOUTS.sampleMs`), the fetch is aborted on timeout | `sample-failed` |
 | Reading photo | 10 s | `decode-failed` |
 | Finding colors | 20 s (scale with image size) | `extract-timeout` |
 | Camera permission | 15 s | `camera-no-answer` |
@@ -424,7 +451,7 @@ Everything works without a pointer. Tab order follows reading order; no positive
 | View | Order |
 |---|---|
 | Any | `#skip-link` → `#nav-extract` → `#nav-library` → `#btn-settings` → `#btn-repair` → banner buttons (if any) → view content → footer links (How it works → Resources → **Source code** → **`#btn-footer-reset`**, last tab stop of the page) |
-| `#view-start` | `#btn-choose-photo` → `#btn-use-camera` → any message button. Enter or Space on the primary opens the picker. The drop zone has no tab stop; dropping is a pointer extra |
+| `#view-start` | `#btn-choose-photo` → `#btn-use-camera` → `#btn-sample-photo` → any message button (`#btn-sample-retry` → `#btn-sample-choose` in `sample-failed`). Enter or Space on the primary opens the picker. The drop zone has no tab stop; dropping is a pointer extra |
 | `#view-camera` | `#btn-capture` → `#btn-camera-cancel` (Esc cancels). When an error shows, its buttons come first |
 | `#view-result` (unsaved) | Photo (not focusable) → swatches (each: copy HEX button, then Copy RGB, then Show in photo; section 10) → `#btn-copy-all` → `#stepper-k` → `#btn-update` → `#input-name` → `#btn-save` → `#btn-new-photo` |
 | `#view-library` | `#filter-favorites` → `#btn-export` → `#btn-import` → each tile (open, favorite, rename, delete) → "Show more" |
@@ -458,13 +485,15 @@ Shortcuts: Ctrl/⌘+Z undoes the last delete while the toast is visible. No othe
 - **Focus after the reset dialog closes:** when it was opened from the footer, focus returns to `#btn-footer-reset`. If the opener of a Settings or Repair reset is gone,
   focus goes to the current view's h1, never to the footer button. Focus is never left on `<body>`.
 - Dropping a file moves focus to the result heading once the result is ready.
+- Sample photo: `#btn-empty-sample` moves focus to `#btn-sample-photo` on `#view-start` (the one exception to "focus the `h1` after a view change"). Try again moves
+  focus to `#btn-sample-photo` before its banner is replaced. After `sample-failed`, focus goes to `#btn-sample-retry` if the person is still in this flow. Details in 3.2.
 
 ### 6.3 Status and live regions
 - **One** polite region, `#status` (`role="status"`, `aria-live="polite"`, `aria-atomic="true"`), present from first paint. Everything in the "Announce" column
   goes there. To re-announce the same text, clear it and set it in the next frame (as in `examples/02-delete-with-undo/library.js`). Toasts and banners are **not**
   live regions (no double announcing). Visible status text (`#result-status`, banners, dialog feedback lines) is plain text, not live.
 - **Assertive**, `#status-urgent` (`role="alert"`): only when a person might wrongly believe their data is safe or they cannot continue: `save-error`, `storage-full`,
-  `db-open-failed`. Everything else, including `extract-timeout` and camera errors, is polite because the user is already looking at that area.
+  `db-open-failed`. Everything else, including `extract-timeout`, camera errors, `sample-loading` and `sample-failed`, is polite because the user is already looking at that area.
 - Progress announcements are short and not repeated: say "Finding colors" once, not every stage.
 
 ### 6.4 Names and text alternatives
@@ -472,7 +501,8 @@ Shortcuts: Ctrl/⌘+Z undoes the last delete while the toast is visible. No othe
   `{description}` comes from Alex's function (assumed `describeColor(rgb) → string`, e.g. "terracotta-ish orange"; the exact name and signature are Alex's to
   define). If it returns nothing, drop that part (`Color 1 of 5, #E76F51, 31 percent`). Share is a whole number; under 1 shows "less than 1 percent".
 - Palette list: `aria-label="Palette, 6 colors"`. Tile open button: `{name}, {n} colors, saved {date}`. Delete / Rename / Favorite include the palette
-  name. `#btn-use-camera` describes its purpose line. Dialog titles name the task.
+  name. `#btn-use-camera` describes its purpose line. `#btn-sample-photo` (name "Try a sample photo") is described by `#sample-purpose`; `#btn-empty-sample` has the same visible name and
+  needs no description. Dialog titles name the task.
 - Photo `alt`: "Your photo". Library thumbnails: `alt=""` (the tile button already has the name). The share bar is `aria-hidden`.
 - **Never color alone:** every swatch shows its HEX and percent as text. Error and success states have words and an icon, not color only. Camera
   problems are explained in text (not only a camera icon).
@@ -759,7 +789,8 @@ one above; Vera checks the new path before release.
   copy file (`js/ui/copy.js`, which Loom builds from section 3 and which mirrors `states.json`).
 - One primary button per screen: start = Choose photo · camera = Take photo · result (unsaved) = Save to library, (saved) = none (Copy all is secondary), after
   save = Choose another photo · library = none (Choose photo only in the empty state) · Settings = Done · Repair = none (Restart engine is first but not primary) ·
-  Reset step 2 = Cancel is the default and Delete all app data is destructive.
+  Reset step 2 = Cancel is the default and Delete all app data is destructive. Sample photo: the sample buttons are plain, never primary. Only in `sample-failed` does
+  Try again take the primary style, inside the message, as the next step of that error (same pattern as the other error rows; Choose photo stays primary of the screen).
 - No technical words in normal copy, no "we", no banned blame words (lint with the same regexes as `states.json` verify).
 - Section 10 (below) adds its own acceptance criteria (L1 to L24) and also counts toward this definition of done.
 

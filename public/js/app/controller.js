@@ -57,11 +57,18 @@ function applyView({ view, result }) {
   set('nav-extract', !inLibrary); set('nav-library', inLibrary);
 }
 
+/** #result-photo alt: sample photo gets its own text, everything else (upload, camera, saved thumbnail) "Your photo". */
+function syncPhotoAlt() {
+  const r = store.get().result;
+  $('result-photo').alt = r && r.mode === 'unsaved' && photo?.isSample ? COPY.samplePhotoAlt : COPY.yourPhoto;
+}
+
 function clearSavedView() {
   const r = store.get().result;
   if (r && r.mode === 'saved') store.set({ result: held });
   held = null;
   if (savedUrl) { URL.revokeObjectURL(savedUrl); savedUrl = null; }
+  syncPhotoAlt();
 }
 
 /** A result that was saved is done: once the user leaves Extract, release the photo and start fresh next time. */
@@ -107,6 +114,7 @@ async function showSaved(id, { focus }) {
     savedUrl = blob ? URL.createObjectURL(blob) : null;
     store.set({ result: { mode: 'saved', id: palette.id, name: palette.name, colors: palette.colors, k: palette.params?.k ?? palette.colors.length, requestedK: null,
       previewUrl: savedUrl, hasPrepared: false, saveStatus: 'saved', favorite: palette.favorite, createdAt: palette.createdAt }, job: { phase: 'idle', error: null } });
+    syncPhotoAlt();
     showView('result', { focus, title: palette.name });
   } catch {
     history.replaceState(null, '', '#/library');
@@ -122,7 +130,7 @@ function showStartMessage({ id, text, announceText, buttons }) {
 }
 const openPicker = () => $('file-input').click();
 
-async function handleFile(file) {
+async function handleFile(file, { sample = false } = {}) {
   const problem = validateFile(file);
   if (problem) {
     go('#/start');
@@ -132,38 +140,53 @@ async function handleFile(file) {
     return;
   }
   hideMessage($('start-message'));
-  return startPhoto({ kind: 'upload', file });
+  return startPhoto({ kind: 'upload', file, sample });
 }
 
 // Bundled sample photo (generated, CC0: public/samples/README.md). Same-origin fetch, so the page CSP (connect-src 'self') allows it.
 const SAMPLE = Object.freeze({ url: '/samples/nine-patch-quilt.jpg', fileName: 'Nine-patch quilt (sample).jpg' });
 let sampleBusy = false;
 
-async function useSamplePhoto() {
+async function useSamplePhoto({ focusButton = false } = {}) {
   if (sampleBusy) return;
   sampleBusy = true;
   const btn = $('btn-sample-photo');
+  const msg = $('start-message');
+  // The user is driving this flow when focus is on the sample button or inside the banner (e.g. "Try again").
+  const active = document.activeElement;
+  const driving = focusButton || active === btn || msg.contains(active);
+  if (driving) btn.focus();                       // before the banner content is replaced, so focus is never lost
+  const seq = jobSeq;
+  const stale = () => seq !== jobSeq || $('view-start').hidden;
   btn.setAttribute('aria-disabled', 'true');
-  hideMessage($('start-message'));
+  msg.dataset.state = 'sample-loading';
+  renderBanner(msg, { kind: 'info', wait: true, text: COPY.sampleLoading, inline: true });
   announce(COPY.sampleLoading.replace('…', ''));
   const ctrl = new AbortController();
+  const deadline = setTimeout(() => ctrl.abort(), TIMEOUTS.sampleMs);   // one deadline for request + body; abort rejects both awaits
   let file;
   try {
-    const res = await withTimeout(fetch(SAMPLE.url, { signal: ctrl.signal, cache: 'force-cache' }), TIMEOUTS.sampleMs, 'SAMPLE_TIMEOUT');
+    const res = await fetch(SAMPLE.url, { signal: ctrl.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const blob = await withTimeout(res.blob(), TIMEOUTS.sampleMs, 'SAMPLE_TIMEOUT');
-    file = new File([blob], SAMPLE.fileName, { type: blob.type || 'image/jpeg' });
-  } catch {
+    const blob = await res.blob();
+    file = new File([blob], SAMPLE.fileName, { type: 'image/jpeg' });
+  } catch (e) {
+    console.warn('sample photo failed', e);
     ctrl.abort();
+    if (stale()) { if (msg.dataset.state === 'sample-loading') hideMessage(msg); return; }
     go('#/start');
     showStartMessage({ id: 'sample-failed', text: COPY.sampleFailed, announceText: COPY.sampleFailedAnnounce,
-      buttons: [{ label: 'Try again', id: 'btn-sample-retry', onClick: useSamplePhoto, primary: true }, { label: 'Choose photo', id: 'btn-sample-choose', onClick: openPicker }] });
+      buttons: [{ label: 'Try again', id: 'btn-sample-retry', onClick: () => useSamplePhoto(), primary: true }, { label: 'Choose photo', id: 'btn-sample-choose', onClick: () => { hideMessage(msg); focusEl($('btn-choose-photo')); openPicker(); } }] });
+    if (driving || msg.contains(document.activeElement)) focusEl($('btn-sample-retry'));
     return;
   } finally {
+    clearTimeout(deadline);
     sampleBusy = false;
     btn.removeAttribute('aria-disabled');
   }
-  return handleFile(file);
+  if (stale()) { if (msg.dataset.state === 'sample-loading') hideMessage(msg); return; }
+  hideMessage(msg);
+  return handleFile(file, { sample: true });
 }
 
 /** After a failure, move focus to the result title (the error banner follows it in reading order). */
@@ -191,8 +214,9 @@ async function startPhoto(source) {
   const { settings } = store.get();
   const isCam = source.kind === 'webcam';
   const previewUrl = isCam ? null : URL.createObjectURL(source.file);
-  photo = { previewUrl, prepared: null, thumb: null, source: { kind: source.kind, fileName: isCam ? null : source.file.name, width: 0, height: 0 } };
+  photo = { previewUrl, isSample: !!source.sample, prepared: null, thumb: null, source: { kind: source.kind, fileName: isCam ? null : source.file.name, width: 0, height: 0 } };
   store.set({ result: freshResult(isCam ? COPY.cameraPhotoName(formatDate(Date.now())) : defaultName(source.file.name), previewUrl) });
+  syncPhotoAlt();
   setJob('decoding');
   go('#/extract');
   announce(COPY.decoding.replace('…', ''));
@@ -585,7 +609,8 @@ function wireEvents() {
 
   // start
   $('btn-choose-photo').addEventListener('click', openPicker);
-  $('btn-sample-photo').addEventListener('click', useSamplePhoto);
+  $('btn-sample-photo').addEventListener('click', () => useSamplePhoto());
+  $('btn-empty-sample').addEventListener('click', () => { go('#/start'); useSamplePhoto({ focusButton: true }); });
   $('btn-empty-choose').addEventListener('click', () => { go('#/start'); openPicker(); });
   $('file-input').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) handleFile(f); });
   for (const id of ['btn-use-camera', 'btn-empty-camera']) {
