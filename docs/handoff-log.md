@@ -357,3 +357,4 @@ The format and the reviewer pairings are in the `peer-review-protocol` skill (`.
 | 347 | 2026-12-11 | Wren → Atlas | review | Sample photo, round 2 | APPROVE WITH NITS | Nits applied: non-image response → sample-failed (Loom), spec lines for contrast underline and non-image (Wren). |
 | 348 | 2026-12-11 | Vera → Atlas | hand-off | `test.fail` removed, HTML-200 test, underline none/underline checks | unit 49/0, e2e 311/0 | Longest main-thread task 125 ms. |
 | 349 | 2026-12-11 | Atlas | accept | "Try a sample photo" (start view + empty library) | unit 49/0 + e2e 311/0 | ACCEPTED on `claude/sharp-faraday-r9yis8`. Not merged to `main`. Proposed for Quill: knowledge notes on axe + infinite animations and on retry buttons inside a banner they clear. |
+| 350 | 2026-12-11 | User → Atlas | decision | Push "Try a sample photo" to `main` | – | Owner approved. Fast-forward 7f71f6d..2273fe2; Netlify production deploys from `main`. |
