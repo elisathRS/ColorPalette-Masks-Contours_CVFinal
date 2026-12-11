@@ -6,7 +6,7 @@ const A = require('./helpers/app.cjs');
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 async function axe(page, label) {
   // let sheet/toast animations finish: axe would otherwise sample half-transparent colors mid-animation (false contrast failures)
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
   const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   const summary = r.violations.map((v) => `${v.id} (${v.impact}): ${v.help}\n   ` + v.nodes.slice(0, 4).map((n) => n.target.join(' ') + ' :: ' + (n.failureSummary || '').split('\n').slice(0, 3).join(' | ')).join('\n   '));
   expect(r.violations, `axe violations on ${label}:\n${summary.join('\n')}`).toEqual([]);
@@ -46,17 +46,26 @@ test.describe('accessibility (axe, WCAG 2.2 AA)', () => {
         await axe(page, 'Repair sheet (details and help open)');
       });
 
+      // KNOWN BUG (Sable, app.css .btn--plain:hover): accent text on the hover fill is 4.41:1 light / 3.9:1 dark. test.fail flips to red when fixed: then drop it.
+      test('start: hovered quiet "Try a sample photo" button keeps 4.5:1', async ({ page }) => {
+        test.fail(true, '.btn--plain:hover fill gives accent text < 4.5:1');
+        await A.openApp(page);
+        await expect(page.locator('#banner-engine')).toBeHidden({ timeout: A.ENGINE_MS });
+        await page.locator('#btn-sample-photo').hover();
+        await axe(page, 'start (sample button hovered)');
+      });
+
       test('start: sample loading and sample failed', async ({ page }) => {
         await A.openApp(page);
         await expect(page.locator('#banner-engine')).toBeHidden({ timeout: A.ENGINE_MS });
         let release; const gate = new Promise((r) => { release = r; });
         await page.route('**/samples/nine-patch-quilt.jpg', async (r) => { await gate; await r.fulfill({ status: 404, body: '' }); });
         await page.locator('#btn-sample-photo').click();
-        await page.mouse.move(5, 5);   // not hovering: hover fill is a separate state
         await expect(page.locator('#start-message')).toHaveAttribute('data-state', 'sample-loading');
-        await axe(page, 'start (sample-loading)');
+        await axe(page, 'start (sample-loading, pointer still over the busy button)');
         release();
         await expect(page.locator('#start-message')).toHaveAttribute('data-state', 'sample-failed');
+        await page.mouse.move(5, 5);
         await axe(page, 'start (sample-failed)');
       });
 
