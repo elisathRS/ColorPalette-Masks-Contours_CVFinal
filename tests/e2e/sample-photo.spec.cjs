@@ -143,8 +143,28 @@ test('sample photo: buttons are at least 44 px tall (touch target)', async ({ pa
   expect(await h('#btn-sample-choose'), 'Choose photo height').toBeGreaterThanOrEqual(44);
 });
 
-test.describe('sample photo: prefers-contrast: more', () => {
-  test('quiet sample button is underlined', async ({ page }) => {
+test('sample photo: a 200 text/html response (not an image) ends in sample-failed, and Try again works after unrouting', async ({ page }) => {
+  await ready(page);
+  await page.route(SAMPLE_GLOB, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>x</title>' }));
+  await page.locator('#btn-sample-photo').click();
+  await expect(page.locator('#start-message')).toHaveAttribute('data-state', 'sample-failed');
+  await expect(page.locator('#start-message')).toContainText('The sample photo didn’t load');
+  await expect(page.locator('#btn-sample-photo')).not.toHaveAttribute('aria-disabled', 'true');
+  await page.unroute(SAMPLE_GLOB);
+  await page.locator('#btn-sample-retry').click();
+  await A.waitPalette(page);
+  await expect(page.locator('#input-name')).toHaveValue('Nine-patch quilt (sample)');
+});
+
+test.describe('sample photo: prefers-contrast', () => {
+  test('quiet sample button is not underlined by default', async ({ page }) => {
+    await page.emulateMedia({ contrast: 'no-preference' });
+    await ready(page);
+    expect(await page.evaluate(() => matchMedia('(prefers-contrast: more)').matches)).toBe(false);
+    const deco = await page.locator('#btn-sample-photo').evaluate((e) => getComputedStyle(e).textDecorationLine);
+    expect(deco).toBe('none');
+  });
+  test('quiet sample button is underlined under prefers-contrast: more', async ({ page }) => {
     await page.emulateMedia({ contrast: 'more' });
     await ready(page);
     expect(await page.evaluate(() => matchMedia('(prefers-contrast: more)').matches), 'engine supports prefers-contrast emulation').toBe(true);

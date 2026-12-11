@@ -46,9 +46,8 @@ test.describe('accessibility (axe, WCAG 2.2 AA)', () => {
         await axe(page, 'Repair sheet (details and help open)');
       });
 
-      // KNOWN BUG (Sable, app.css .btn--plain:hover): accent text on the hover fill is 4.41:1 light / 3.9:1 dark. test.fail flips to red when fixed: then drop it.
+      // Regression guard: .btn--plain:hover used accent text on --fill-quiet (4.41:1 light / 3.9:1 dark); now --text-primary.
       test('start: hovered quiet "Try a sample photo" button keeps 4.5:1', async ({ page }) => {
-        test.fail(true, '.btn--plain:hover fill gives accent text < 4.5:1');
         await A.openApp(page);
         await expect(page.locator('#banner-engine')).toBeHidden({ timeout: A.ENGINE_MS });
         await page.locator('#btn-sample-photo').hover();
