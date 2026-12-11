@@ -1423,7 +1423,7 @@ Field notes for Atlas and Vera:
 | Q8 | Failure cards | Exactly 2 `article` in `#wrong`, each with `h4`, an image with `alt`, `dl` with the three `dt`s ("The right answer", "What the app said", "Why"), and a link back to `#results-table`. Each card's `imageId` exists, its row in the table has a "See why" link to the card, and the two cards have different `kind` where the data allows |
 | Q9 | Images local | All image `src` values are same-origin and return 200; no third-party origin (CSP unchanged) |
 | Q10 | Reflow | 320 px: no horizontal page scroll with the table; 1280 px at 200% text: nothing cut off |
-| Q11 | Contrast and modes | Text 4.5:1, borders 3:1 in light and dark, forced colors; swatches in cards are solid true-color (sampled pixel equals the HEX) |
+| Q11 | Contrast and modes | Text 4.5:1, borders 3:1 in light and dark, forced colors; swatches in cards are solid true-color (sampled pixel equals the HEX). With `prefers-contrast: more`, `#btn-sample-photo` and `#btn-empty-sample` have computed `text-decoration-line: underline` (none otherwise) |
 | Q12 | Copy lint | No "we" or "our" as words; no banned blame words (5); technical words appear only in `#techniques` and the existing How it works sections, never in the app UI. "patch" appears on the pages and README, "area" in the app |
 | Q13 | No wait, no script | If static: no `<script>` in `main`, no `fetch` of the JSON, page text complete with JS off. If fetch is chosen: the 8 s timeout and error copy in 11.3.7 exist and are tested by blocking the file |
 | Q14 | Console | 0 errors on `/how-it-works.html` |
