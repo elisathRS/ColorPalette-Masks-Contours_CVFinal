@@ -135,6 +135,37 @@ async function handleFile(file) {
   return startPhoto({ kind: 'upload', file });
 }
 
+// Bundled sample photo (generated, CC0: public/samples/README.md). Same-origin fetch, so the page CSP (connect-src 'self') allows it.
+const SAMPLE = Object.freeze({ url: '/samples/nine-patch-quilt.jpg', fileName: 'Nine-patch quilt (sample).jpg' });
+let sampleBusy = false;
+
+async function useSamplePhoto() {
+  if (sampleBusy) return;
+  sampleBusy = true;
+  const btn = $('btn-sample-photo');
+  btn.setAttribute('aria-disabled', 'true');
+  hideMessage($('start-message'));
+  announce(COPY.sampleLoading.replace('…', ''));
+  const ctrl = new AbortController();
+  let file;
+  try {
+    const res = await withTimeout(fetch(SAMPLE.url, { signal: ctrl.signal, cache: 'force-cache' }), TIMEOUTS.sampleMs, 'SAMPLE_TIMEOUT');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const blob = await withTimeout(res.blob(), TIMEOUTS.sampleMs, 'SAMPLE_TIMEOUT');
+    file = new File([blob], SAMPLE.fileName, { type: blob.type || 'image/jpeg' });
+  } catch {
+    ctrl.abort();
+    go('#/start');
+    showStartMessage({ id: 'sample-failed', text: COPY.sampleFailed, announceText: COPY.sampleFailedAnnounce,
+      buttons: [{ label: 'Try again', id: 'btn-sample-retry', onClick: useSamplePhoto, primary: true }, { label: 'Choose photo', id: 'btn-sample-choose', onClick: openPicker }] });
+    return;
+  } finally {
+    sampleBusy = false;
+    btn.removeAttribute('aria-disabled');
+  }
+  return handleFile(file);
+}
+
 /** After a failure, move focus to the result title (the error banner follows it in reading order). */
 function focusAfterError() { if (!modalOpen()) focusEl($('result-title')); }
 
@@ -554,6 +585,7 @@ function wireEvents() {
 
   // start
   $('btn-choose-photo').addEventListener('click', openPicker);
+  $('btn-sample-photo').addEventListener('click', useSamplePhoto);
   $('btn-empty-choose').addEventListener('click', () => { go('#/start'); openPicker(); });
   $('file-input').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) handleFile(f); });
   for (const id of ['btn-use-camera', 'btn-empty-camera']) {

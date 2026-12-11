@@ -6,6 +6,7 @@ export const TIMEOUTS = Object.freeze({
   engineStartMs: 30000,   // cv-ready  -> engine-failed / engine-offline
   engineRestartMs: 30000, // restart   -> engine-failed
   decodeMs: 10000,        // reading + shrinking a photo -> decode-failed
+  sampleMs: 10000,        // downloading the bundled sample photo -> sample-failed
   extractMs: 20000,       // base value, scaled by image size (see extractTimeoutFor)
   cameraMs: 15000,        // permission prompt -> camera-no-answer
   cameraStartMs: 10000,   // stream granted but no video frames -> camera-unavailable
